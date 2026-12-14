@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<title>まなびアプリラボ｜先生のための学習アプリ置き場</title>
+<meta name="description" content="小学校の先生の「あったらいいな」から生まれた、授業で使える学習アプリ置き場。教科・学年ごとにアプリを探せます。">
+<meta property="og:title" content="まなびアプリラボ｜先生のための学習アプリ置き場">
+<meta property="og:description" content="小学校の先生の「あったらいいな」から生まれた、授業で使える学習アプリ置き場。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://manabiapplab.github.io/">
+<style>
+  :root{
+    --bg:#FFF7E6; --navy:#1F2A44; --orange:#FF8A3D; --teal:#2BB3A3;
+    --yellow:#FFD34D; --card:#FFFFFF; --muted:#5A6478;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:var(--bg); color:var(--navy);
+    font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    line-height:1.7; padding-bottom:56px;}
+  header{text-align:center; padding:48px 20px 8px;}
+  .label{display:inline-block; background:var(--teal); color:#fff; font-weight:700;
+    font-size:14px; padding:6px 18px; border-radius:999px; margin-bottom:18px;}
+  h1{font-size:34px; line-height:1.35; margin-bottom:14px;}
+  h1 .accent{color:var(--orange);}
+  .lead{color:var(--muted); max-width:640px; margin:0 auto; font-size:16px;}
+  main{max-width:960px; margin:0 auto; padding:0 20px;}
+  .page{display:none;}
+  .page.active{display:block;}
+  .back{display:inline-block; margin-top:28px; color:var(--navy); font-weight:700;
+    font-size:15px; cursor:pointer; background:none; border:none; font-family:inherit;}
+  .subjects{display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:18px; margin-top:36px;}
+  .subject{background:var(--card); border:2px solid var(--navy); border-radius:20px; padding:28px 20px;
+    text-align:center; cursor:pointer; box-shadow:6px 6px 0 rgba(31,42,68,.08); font-family:inherit; color:var(--navy);}
+  .subject .icon{font-size:40px; display:block; margin-bottom:8px;}
+  .subject .name{font-size:24px; font-weight:700; display:block;}
+  .subject .count{color:var(--muted); font-size:13px; display:block; margin-top:4px;}
+  /* 折りたたみ（アコーディオン） */
+  .accordion{margin-top:28px; display:flex; flex-direction:column; gap:14px;}
+  .acc-item{background:#fff; border:2px solid var(--navy); border-radius:18px; overflow:hidden;
+    box-shadow:4px 4px 0 rgba(31,42,68,.07);}
+  .acc-head{width:100%; display:flex; align-items:center; gap:12px; background:#fff; border:none;
+    padding:18px 22px; cursor:pointer; font-family:inherit; color:var(--navy); text-align:left;}
+  .acc-head .grade{font-size:21px; font-weight:700;}
+  .acc-head .num{color:var(--muted); font-size:13px; font-weight:700;}
+  .acc-head .chev{margin-left:auto; font-size:18px; transition:transform .25s;}
+  .acc-item.open .acc-head .chev{transform:rotate(180deg);}
+  .acc-body{display:none; padding:4px 22px 22px;}
+  .acc-item.open .acc-body{display:block;}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:18px;}
+  .card{background:var(--card); border:2px solid var(--navy); border-radius:20px;
+    padding:22px; box-shadow:6px 6px 0 rgba(31,42,68,.08); display:flex; flex-direction:column; gap:10px;}
+  .card h3{font-size:20px; line-height:1.4;}
+  .card p{color:var(--muted); font-size:14px; flex:1;}
+  .tags{display:flex; gap:6px; flex-wrap:wrap;}
+  .tag{display:inline-block; background:#FFF0DF; color:#C25E10;
+    font-size:12px; font-weight:700; padding:3px 10px; border-radius:999px;}
+  .tag.grade{background:#E2F4F1; color:#177A6E;}
+  .actions{display:flex; gap:10px; margin-top:6px;}
+  .btn{flex:1; text-align:center; text-decoration:none; font-weight:700; font-size:15px;
+    padding:11px 8px; border-radius:999px; border:2px solid var(--navy); cursor:pointer;}
+  .btn-main{background:var(--orange); color:#fff; border-color:var(--orange);}
+  .btn-copy{background:#fff; color:var(--navy); font-family:inherit;}
+  .empty{color:var(--muted); font-size:14px;}
+  .collect{margin-top:56px; background:#fff; border:2px solid var(--navy); border-radius:24px;
+    padding:30px 24px; text-align:center;}
+  .collect h2{font-size:24px; margin-bottom:6px;}
+  .collect p{color:var(--muted); max-width:560px; margin:8px auto 0; font-size:15px;}
+  .collect .btn-form{display:inline-block; margin-top:16px; background:var(--orange); color:#fff;
+    text-decoration:none; font-weight:700; font-size:15px; padding:12px 22px; border-radius:14px;}
+  footer{text-align:center; color:var(--muted); font-size:13px; margin-top:44px; padding:0 20px;}
+  .updates{margin-top:36px; background:#fff; border:2px solid var(--orange); border-radius:20px;
+    padding:20px 22px; box-shadow:6px 6px 0 rgba(255,138,61,.15); text-align:left;}
+  .updates h2{font-size:20px; margin-bottom:10px;}
+  .updates h2::before{background:var(--orange);}
+  .update-item{display:flex; gap:10px; align-items:center; width:100%; background:none; border:none;
+    border-top:1px solid #F0E4CE; padding:11px 4px; cursor:pointer; font-family:inherit;
+    color:var(--navy); text-align:left; font-size:15px;}
+  .update-item .badge{flex:none; font-size:12px; font-weight:700; color:#fff; background:var(--orange);
+    padding:3px 10px; border-radius:999px;}
+  .update-item .badge.fix{background:var(--teal);}
+  .update-item .date{flex:none; color:var(--muted); font-size:13px; font-weight:700;}
+  .update-item .arrow{margin-left:auto; color:var(--muted); flex:none;}
+  .update-item.static{cursor:default;}
+  .card.flash{animation:flash 1.6s ease;}
+  @keyframes flash{0%,60%{box-shadow:0 0 0 6px var(--yellow);}100%{box-shadow:6px 6px 0 rgba(31,42,68,.08);}}
+  .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(80px);
+    background:var(--navy); color:#fff; padding:12px 22px; border-radius:999px; font-size:14px;
+    font-weight:700; transition:transform .3s; z-index:10;}
+  .toast.show{transform:translateX(-50%) translateY(0);}
+  @media (prefers-reduced-motion: reduce){
+    .acc-head .chev, .toast{transition:none;}
+    .card.flash{animation:none;}
+  }
+</style>
+</head>
+<body>
+<!-- ===== トップページ：教科一覧 ===== -->
+<div class="page active" id="page-home">
+  <header>
+    <span class="label">小学校の先生が作る学習アプリ</span>
+    <h1>先生のための<br><span class="accent">学習アプリ</span>置き場</h1>
+    <p class="lead">教科を選ぶと、学年ごとにアプリが並んでいます。各アプリのURLをコピーして、Google Classroomやロイロノートなどでそのまま配れます。</p>
+  </header>
+  <main>
+    <section class="updates">
+      <h2>📢 更新のお知らせ</h2>
+      <div id="update-list"></div>
+    </section>
+    <div class="subjects" id="subject-list"></div>
+    <div class="collect">
+      <h2>「あったらいいな」を募集中</h2>
+      <p>授業で「こんなアプリがあったらいいな」と思う場面があれば、フォームから教えてください（匿名OK・1分ほど）。InstagramのコメントやDMでも大丈夫です。集まった声から、次のアプリを作ります。</p>
+      <a class="btn-form" href="https://forms.gle/DnaeT2LNzRWaqwGz5" target="_blank" rel="noopener">📝 フォームで答える</a>
+    </div>
+  </main>
+</div>
+
+<!-- ===== 教科ページ（共通テンプレート） ===== -->
+<div class="page" id="page-subject">
+  <main>
+    <button class="back" type="button" id="back-btn">← 教科一覧にもどる</button>
+    <header style="padding-top:20px;">
+      <span class="label" id="subject-label">教科</span>
+      <h1 id="subject-title">教科のアプリ</h1>
+      <p class="lead" id="subject-lead">学年を押すと、その学年のアプリが開きます。</p>
+    </header>
+    <div class="accordion" id="accordion"></div>
+    <div class="collect">
+      <h2>「あったらいいな」を募集中</h2>
+      <p>授業で「こんなアプリがあったらいいな」と思う場面があれば、フォームから教えてください（匿名OK・1分ほど）。InstagramのコメントやDMでも大丈夫です。集まった声から、次のアプリを作ります。</p>
+      <a class="btn-form" href="https://forms.gle/DnaeT2LNzRWaqwGz5" target="_blank" rel="noopener">📝 フォームで答える</a>
+    </div>
+  </main>
+</div>
+
+<footer>先生のための学習アプリ置き場（試作）｜教科 → 学年の順に探せます</footer>
+<div class="toast" id="toast">試作のため、URLはまだ設定されていません</div>
+
+<script>
+// ===== データ =====
+// 学年の振り分けは仮置きです。アプリを足すときは、ここに1行追加するだけです。
+var GRADES = ["1年生","2年生","3年生","4年生","5年生","6年生","学年共通"];
+var SUBJECTS = {
+  kokugo: { name:"国語", icon:"📖", apps:[
+    { grade:"2年生", tag:"類義語・対義語", name:"ことばの ふしぎずかん", desc:"ことばを入れるだけで、AI（Gemini）が「にた意味」と「はんたいの意味」のことばを大きなカードで見せてくれる国語アプリです（小学2年生を中心に）。カードをタップするとれいぶんが切り替わるので、文の中でどう使うか比べながら覚えられます。調べたことばは「あつめたことばリスト」にたまっていくので、集める楽しさで次々と調べたくなります。使うには、Gemini APIキーの設定が必要です。", url:"https://manabiapplab.github.io/kotoba-fushigi-zukan/" },
+    { grade:"学年共通", tag:"文づくり", name:"ことばあわせ ★ 文づくりチャレンジ", desc:"名詞・動詞・形容詞の色分けカードを使って文を作る練習アプリです（全学年対象）。カードだけを見て口頭やノートで文を作る「カードだけ」モードと、画面上で助詞ボタン（が・を・に・で・と・は・へ・から）をタップして文を作る「文づくりチャレンジ」モードの2つがあります。出た単語を全部使えたら花丸がもらえ、作った文は記録に残してコピーもできるので、白紙を前に手が止まってしまう子どもの「何から書けばいいか」を助けます。", url:"https://manabiapplab.github.io/kotoba-awase/" }
+  ]},
+  sansuu: { name:"算数", icon:"🔢", apps:[
+    { grade:"1年生", tag:"たし算", name:"10のまとまり たしざん", desc:"1桁＋1桁の繰り上がりのあるたし算を、3つのステップで丁寧に練習できるアプリです。大きい数に何を足したら10になるかを考え、小さい数を分けて答えを出すので、繰り上がりにつまずいた子どもでもやり方を何度も繰り返し練習でき、プリントの準備もいりません。", url:"https://manabiapplab.github.io/tashizan-10/" },
+    { grade:"1年生", tag:"100マス計算", name:"ひゃくます けいさん", desc:"1桁＋1桁のたし算と、1桁－1桁のひき算の100マス計算アプリです。繰り上がりなしのレベル1から始まり、同じステージを5回クリアすると次が開くステージ制なので、繰り上がりや繰り下がりをまだ習っていない子どもでも自分の力で最後まで進められます。くり返し挑戦するうちに、集中力と計算の速さが育ちます。", url:"https://manabiapplab.github.io/hyakumasu/" },
+    { grade:"1年生", tag:"ひき算", name:"10のまとまり ひきざん", desc:"繰り下がりのあるひき算を、さくらんぼ計算の3つのステップで丁寧に練習できるアプリです。引かれる数を10と一の位に分け、10から引く数を引いて、残りと一の位を合わせる流れを、色付きの線とアニメーションで視覚化しているので、繰り下がりにつまずいた子どもでもやり方を何度も繰り返し練習でき、プリントの準備もいりません。", url:"https://manabiapplab.github.io/hikizan-10/" },
+    { grade:"1年生", tag:"大きな数", name:"かずとけいさんドリル", desc:"「100より大きい数」の計算ドリルです（1年生3学期ごろ〜2年生向け）。カウンターで+1・+10・+100と数を増やしたり減らしたりして位の変わり方を目と指で確かめられ、レベル1（何十どうし）からレベル3（何百どうし）まで3段階で何十・何百のたし算・ひき算を練習できます。大きな数字パッドをタップして答えるので書く作業に時間を取られず、ひき算は答えがマイナスにならない問題だけが出ます。", url:"https://manabiapplab.github.io/kazuto-keisan/" },
+    { grade:"2年生", tag:"九九", name:"九九練習", desc:"九九の答えを数字で打って入力するパターンと、九九の読みを選ぶパターンの2つで練習できるアプリです。", url:"https://manabiapplab.github.io/kuku/" },
+    { grade:"2年生", tag:"かけ算", name:"おはじきかけ算", desc:"数字だけでは計算しにくい子どものために、おはじきを動かしてかけ算の答えと仕組みが分かりやすく学べるアプリです。本物のおはじきを準備しなくてよいのも便利です。", url:"https://manabiapplab.github.io/ohajiki-kakezan/" },
+    { grade:"2年生", tag:"九九", name:"九九AI文章題ドリル", desc:"AIが毎回ちがう文章題を作る、九九の文章題ドリルです。式と答えを分けて入力し、間違えたらどこが違うかヒントが出ます。使う前に、最初の1回だけGemini APIキー（無料）の設定が必要です。", url:"https://manabiapplab.github.io/kakezan-ai/" },
+    { grade:"2年生", tag:"大きな数", name:"かずとけいさんドリル", desc:"「100より大きい数」の計算ドリルです（1年生3学期ごろ〜2年生向け）。カウンターで+1・+10・+100と数を増やしたり減らしたりして位の変わり方を目と指で確かめられ、レベル1（何十どうし）からレベル3（何百どうし）まで3段階で何十・何百のたし算・ひき算を練習できます。大きな数字パッドをタップして答えるので書く作業に時間を取られず、ひき算は答えがマイナスにならない問題だけが出ます。", url:"https://manabiapplab.github.io/kazuto-keisan/" },
+    { grade:"2年生", tag:"九九", name:"かけざんれんしゅう", desc:"九九のフラッシュカードアプリです。練習したい段を複数選べて、練習画面には大きな式だけが表示されるので、問題文やボタンに気を取られず集中できます。読み方は答えの部分が色分けで表示され、タップで自分のペースで進む方法と、リズムよく自動で進む方法を選べるので、その日の気分や力に合わせて繰り返し練習できます。", url:"https://manabiapplab.github.io/kakezan-renshu/" },
+    { grade:"2年生", tag:"100のかたまり", name:"かずの変身ラボ! 100のかたまりを作ろう!", desc:"「100のかたまり」を身につけるためのアプリです（2〜4年生向け）。10×10の100マスで「あといくつで100になるか」を当てる「100あなうめ」、98+45のように100に近い数を変身させて計算する「近い数の変身」、25×4=100のかたまりを作る「かけ算ペア」、60秒タイムアタックの「チャレンジ道場」の4つのモードで、きりのいい数を使った計算の工夫を楽しく練習できます。", url:"https://manabiapplab.github.io/kazuno-henshin/" },
+    { grade:"3年生", tag:"かけ算の筆算", name:"AI筆算ドリル", desc:"かけ算の筆算の手書きドリルです（3〜4年生向け）。マスに指やペンで書くとAIが活字に変えてくれるので、位ごとに順番に丸つけしてもらえます。くり上がりの数字を書く専用マスがあるので、書き忘れで止まることが減ります。2けた×1けたと3けた×1けたのレベルに加えて、くり上がりあり・なしが混ざる「まぜまぜ」モードもついています。", url:"https://manabiapplab.github.io/ai-hissan/" },
+    { grade:"3年生", tag:"100のかたまり", name:"かずの変身ラボ! 100のかたまりを作ろう!", desc:"「100のかたまり」を身につけるためのアプリです（2〜4年生向け）。10×10の100マスで「あといくつで100になるか」を当てる「100あなうめ」、98+45のように100に近い数を変身させて計算する「近い数の変身」、25×4=100のかたまりを作る「かけ算ペア」、60秒タイムアタックの「チャレンジ道場」の4つのモードで、きりのいい数を使った計算の工夫を楽しく練習できます。", url:"https://manabiapplab.github.io/kazuno-henshin/" },
+    { grade:"3年生", tag:"大きな数", name:"大きな数マスター", desc:"1から何千万までの大きな数を練習できるアプリです（3年生向け）。くらいどり表の色分けで万のグループと一のグループを調べられる「たんけん」、漢数字をテンキー入力で数字に直す練習、数字の読みを4択で選ぶ練習の3つのモードで、漢数字の読み書きを繰り返し練習できます。途中に0が入る数でも、位ごとに確かめながら進められます。", url:"https://manabiapplab.github.io/ookina-kazu/" },
+    { grade:"4年生", tag:"かけ算の筆算", name:"AI筆算ドリル", desc:"かけ算の筆算の手書きドリルです（3〜4年生向け）。マスに指やペンで書くとAIが活字に変えてくれるので、位ごとに順番に丸つけしてもらえます。くり上がりの数字を書く専用マスがあるので、書き忘れで止まることが減ります。2けた×1けたと3けた×1けたのレベルに加えて、くり上がりあり・なしが混ざる「まぜまぜ」モードもついています。", url:"https://manabiapplab.github.io/ai-hissan/" },
+    { grade:"4年生", tag:"100のかたまり", name:"かずの変身ラボ! 100のかたまりを作ろう!", desc:"「100のかたまり」を身につけるためのアプリです（2〜4年生向け）。10×10の100マスで「あといくつで100になるか」を当てる「100あなうめ」、98+45のように100に近い数を変身させて計算する「近い数の変身」、25×4=100のかたまりを作る「かけ算ペア」、60秒タイムアタックの「チャレンジ道場」の4つのモードで、きりのいい数を使った計算の工夫を楽しく練習できます。", url:"https://manabiapplab.github.io/kazuno-henshin/" },
+    { grade:"1年生", tag:"位取り", name:"くらいどりファクトリー", desc:"位の部屋にブロックを出し入れして数を表すアプリです（小学1年生〜5年生向け）。空っぽの位には「0のシャッター」が下りて空位の0が目で分かり、10こ合体・1こ分解の両替や、位の数字が実際はいくつ分か当てる4択クイズで、10のまとまりから一億までの大きな数と小数まで練習できます。全6コース、各6問で、全問クリアでメダルがもらえます。", url:"https://manabiapplab.github.io/kuraidori/" },
+    { grade:"2年生", tag:"位取り", name:"くらいどりファクトリー", desc:"位の部屋にブロックを出し入れして数を表すアプリです（小学1年生〜5年生向け）。空っぽの位には「0のシャッター」が下りて空位の0が目で分かり、10こ合体・1こ分解の両替や、位の数字が実際はいくつ分か当てる4択クイズで、10のまとまりから一億までの大きな数と小数まで練習できます。全6コース、各6問で、全問クリアでメダルがもらえます。", url:"https://manabiapplab.github.io/kuraidori/" },
+    { grade:"3年生", tag:"位取り", name:"くらいどりファクトリー", desc:"位の部屋にブロックを出し入れして数を表すアプリです（小学1年生〜5年生向け）。空っぽの位には「0のシャッター」が下りて空位の0が目で分かり、10こ合体・1こ分解の両替や、位の数字が実際はいくつ分か当てる4択クイズで、10のまとまりから一億までの大きな数と小数まで練習できます。全6コース、各6問で、全問クリアでメダルがもらえます。", url:"https://manabiapplab.github.io/kuraidori/" },
+    { grade:"4年生", tag:"位取り", name:"くらいどりファクトリー", desc:"位の部屋にブロックを出し入れして数を表すアプリです（小学1年生〜5年生向け）。空っぽの位には「0のシャッター」が下りて空位の0が目で分かり、10こ合体・1こ分解の両替や、位の数字が実際はいくつ分か当てる4択クイズで、10のまとまりから一億までの大きな数と小数まで練習できます。全6コース、各6問で、全問クリアでメダルがもらえます。", url:"https://manabiapplab.github.io/kuraidori/" },
+    { grade:"5年生", tag:"位取り", name:"くらいどりファクトリー", desc:"位の部屋にブロックを出し入れして数を表すアプリです（小学1年生〜5年生向け）。空っぽの位には「0のシャッター」が下りて空位の0が目で分かり、10こ合体・1こ分解の両替や、位の数字が実際はいくつ分か当てる4択クイズで、10のまとまりから一億までの大きな数と小数まで練習できます。全6コース、各6問で、全問クリアでメダルがもらえます。", url:"https://manabiapplab.github.io/kuraidori/" }
+  ]},
+  rika:   { name:"理科", icon:"🔬", apps:[] },
+  shakai: { name:"社会", icon:"🌏", apps:[
+    { grade:"6年生", tag:"歴史", name:"れきし探検ずかん", desc:"歴史の言葉を時代タブや検索で探し、画像と短い解説で調べられる辞書アプリです（小学6年生向け）。全233語を収録し、案内フクロウ「たびまる」のひと言と、関連語をたどる「つながりチェーン」で、言葉どうしの関係を見比べながら理解をつなげられます。調べた分だけ探検ランクやバッジも増えます。横画面のタブレットで使うのがおすすめです。", url:"https://manabiapplab.github.io/rekishi-zukan/" }
+  ]},
+  // その他の中は、教科ごとに分けて置いていきます
+  sonota: { name:"その他", icon:"📦", bySubject:true, subjects:{
+    "生活": [], "外国語": [], "体育": [], "音楽": [
+      { tag:"鍵盤ハーモニカ", name:"けんばんマスター！ドレミリズム", desc:"鍵盤ハーモニカの練習アプリ。黒鍵の並びを目印に『ド』の場所を形で覚えるクイズと、落ちてくる音符に合わせてタップするリズムゲーム（全8曲）", url:"https://manabiapplab.github.io/kenban-master/" }
+    ], "図画工作": [], "道徳": []
+  }, apps:[] },
+  // 教科とは別枠：先生向けの校務・授業づくり支援ツール
+  koumu: { name:"校務・授業づくり支援", icon:"📋", bySubject:true,
+    title:"校務・授業づくり支援",
+    lead:"校務や授業づくりに役立つ、先生向けのツールを置いています。項目を押すと開きます。",
+    subjects:{
+    "授業づくり": [
+      { tag:"板書計画", name:"板書計画メーカー", desc:"PCの1画面で、授業情報と構造的な板書計画を作れる先生用ツールです。各枠に画像を貼り付けて保存でき、A4横で印刷もできます。電子黒板モードでは、画像の全画面拡大や目隠しシート、チョークペンでの描き込みができ、授業当日の提示にもそのまま使えます。", url:"https://manabiapplab.github.io/bansho-maker/" }
+    ]
+  }, apps:[] }
+};
+
+// ===== 更新のお知らせ =====
+// お知らせを足すときは、この先頭に1件追加するだけです。
+// app があるものは、押すとそのアプリの場所まで自動で開いて案内します。
+var UPDATES = [
+  { date:"12/11", badge:"追加", subject:"kokugo", grade:"2年生", app:"ことばの ふしぎずかん", text:"国語・2年生に「ことばの ふしぎずかん」を追加しました" },
+  { date:"12/11", badge:"追加", subject:"shakai", grade:"6年生", app:"れきし探検ずかん", text:"社会・6年生に「れきし探検ずかん」を追加しました" },
+  { date:"12/7", badge:"追加", subject:"sansuu", grade:"1年生", app:"くらいどりファクトリー", text:"算数・1年生〜5年生に「くらいどりファクトリー」を追加しました" },
+  { date:"12/7", badge:"追加", subject:"sansuu", grade:"3年生", app:"大きな数マスター", text:"算数・3年生に「大きな数マスター」を追加しました" },
+  { date:"12/2", badge:"追加", subject:"kokugo", grade:"学年共通", app:"ことばあわせ ★ 文づくりチャレンジ", text:"国語・全学年に「ことばあわせ ★ 文づくりチャレンジ」を追加しました" },
+  { date:"12/2", badge:"追加", subject:"sansuu", grade:"2年生", app:"かずの変身ラボ! 100のかたまりを作ろう!", text:"算数・2年生〜4年生に「かずの変身ラボ! 100のかたまりを作ろう!」を追加しました" },
+  { date:"12/1", badge:"追加", subject:"sansuu", grade:"2年生", app:"かけざんれんしゅう", text:"算数・2年生に「かけざんれんしゅう」を追加しました" },
+  { date:"11/27", badge:"追加", subject:"sansuu", grade:"3年生", app:"AI筆算ドリル", text:"算数・3〜4年生に「AI筆算ドリル」を追加しました" },
+  { date:"11/24", badge:"追加", subject:"sansuu", grade:"1年生", app:"かずとけいさんドリル", text:"算数・1〜2年生に「かずとけいさんドリル」を追加しました" },
+  { date:"11/20", badge:"追加", subject:"sansuu", grade:"2年生", app:"九九AI文章題ドリル", text:"算数・2年生に「九九AI文章題ドリル」を追加しました" },
+  { date:"11/20", badge:"追加", subject:"sonota", grade:"音楽", app:"けんばんマスター！ドレミリズム", text:"その他・音楽（全学年）に「けんばんマスター！ドレミリズム」を追加しました" },
+  { date:"11/19", badge:"追加", subject:"koumu", grade:"授業づくり", app:"板書計画メーカー", text:"校務・授業づくり支援に「板書計画メーカー」を追加しました" },
+  { date:"11/16", badge:"追加", subject:"sansuu", grade:"1年生", app:"10のまとまり ひきざん", text:"算数・1年生に「10のまとまり ひきざん」を追加しました" },
+  { date:"11/10", badge:"追加", subject:"sansuu", grade:"1年生", app:"ひゃくます けいさん", text:"算数・1年生に「ひゃくます けいさん」を追加しました" },
+  { date:"11/9", badge:"追加", subject:"sansuu", grade:"1年生", app:"10のまとまり たしざん", text:"算数・1年生に「10のまとまり たしざん」を追加しました" },
+  { date:"11/6", badge:"追加", subject:"sansuu", grade:"2年生", app:"おはじきかけ算", text:"算数・2年生に「おはじきかけ算」を追加しました" },
+  { date:"11/5", badge:"追加", subject:"sansuu", grade:"2年生", app:"九九練習", text:"算数・2年生に「九九練習」を追加しました" }
+];
+var updEl = document.getElementById('update-list');
+UPDATES.forEach(function(u){
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'update-item' + (u.app ? '' : ' static');
+  b.innerHTML = '<span class="badge' + (u.badge === '追加' ? '' : ' fix') + '">' + u.badge + '</span>'
+    + '<span class="date">' + u.date + '</span><span>' + u.text + '</span>'
+    + (u.app ? '<span class="arrow">→</span>' : '');
+  if (u.app) b.addEventListener('click', function(){
+    openSubject(u.subject, u.grade);
+    setTimeout(function(){
+      var el = document.querySelector('[data-app="' + u.app + '"]');
+      if (el){
+        var card = el.closest('.card');
+        card.scrollIntoView({behavior:'smooth', block:'center'});
+        card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+      }
+    }, 60);
+  });
+  updEl.appendChild(b);
+});
+
+// ===== トップ：教科カード =====
+var listEl = document.getElementById('subject-list');
+Object.keys(SUBJECTS).forEach(function(key){
+  var s = SUBJECTS[key];
+  var btn = document.createElement('button');
+  btn.className = 'subject'; btn.type = 'button';
+  var count;
+  if (s.bySubject){
+    var total = Object.keys(s.subjects).reduce(function(n, k){ return n + s.subjects[k].length; }, 0);
+    count = total ? "アプリ " + total + "個" : "教科ごとに収集中";
+  } else {
+    var uniq = s.apps.filter(function(a, i){ return s.apps.findIndex(function(b){ return b.name===a.name; })===i; }).length;
+    count = uniq ? "アプリ " + uniq + "個" : "準備中";
+  }
+  btn.innerHTML = '<span class="icon">' + s.icon + '</span><span class="name">' + s.name + '</span><span class="count">' + count + '</span>';
+  btn.addEventListener('click', function(){ openSubject(key); });
+  listEl.appendChild(btn);
+});
+
+// ===== ページ切り替え =====
+function gotoPage(id){
+  document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+document.getElementById('back-btn').addEventListener('click', function(){ gotoPage('page-home'); });
+
+// ===== 教科ページを組み立てる =====
+function cardHTML(app, groupLabel){
+  return '<article class="card">'
+    + '<div class="tags"><span class="tag grade">' + groupLabel + '</span><span class="tag">' + app.tag + '</span></div>'
+    + '<h3>' + app.name + '</h3><p>' + app.desc + '</p>'
+    + '<div class="actions">'
+    + '<a class="btn btn-main" href="' + (app.url || '#') + '" data-app="' + app.name + '"' + (app.url ? ' data-url="' + app.url + '" target="_blank" rel="noopener"' : '') + '>アプリを使う</a>'
+    + '<button class="btn btn-copy" type="button" data-app="' + app.name + '"' + (app.url ? ' data-url="' + app.url + '"' : '') + '>URLをコピー</button>'
+    + '</div></article>';
+}
+function accItemHTML(label, apps){
+  var inner = apps.length
+    ? '<div class="grid">' + apps.map(function(a){ return cardHTML(a, label); }).join('') + '</div>'
+    : '<p class="empty">この' + label + 'のアプリはまだありません。これから追加していきます。</p>';
+  return '<div class="acc-item"><button class="acc-head" type="button">'
+    + '<span class="grade">' + label + '</span>'
+    + '<span class="num">アプリ ' + apps.length + '個</span>'
+    + '<span class="chev">▼</span></button>'
+    + '<div class="acc-body">' + inner + '</div></div>';
+}
+function openSubject(key, openLabel){
+  var s = SUBJECTS[key];
+  document.getElementById('subject-label').textContent = s.name;
+  document.getElementById('subject-title').textContent = s.title || (s.name + "のアプリ");
+  var acc = document.getElementById('accordion');
+  if (s.bySubject){
+    document.getElementById('subject-lead').textContent = s.lead || "その他の教科は、教科ごとに分けて置いています。教科を押すと開きます。";
+    acc.innerHTML = Object.keys(s.subjects).map(function(subj){ return accItemHTML(subj, s.subjects[subj]); }).join('');
+  } else {
+    document.getElementById('subject-lead').textContent = "学年を押すと、その学年のアプリが開きます。";
+    acc.innerHTML = GRADES.map(function(g){ return accItemHTML(g, s.apps.filter(function(a){ return a.grade===g; })); }).join('');
+  }
+  // 折りたたみの開閉
+  acc.querySelectorAll('.acc-head').forEach(function(head){
+    head.addEventListener('click', function(){ head.parentElement.classList.toggle('open'); });
+  });
+  // お知らせから来たときは、対象のグループを開いておく
+  if (openLabel){
+    acc.querySelectorAll('.acc-item').forEach(function(item){
+      var lab = item.querySelector('.grade');
+      if (lab && lab.textContent === openLabel) item.classList.add('open');
+    });
+  }
+  gotoPage('page-subject');
+}
+
+// ===== 試作用トースト（本番では各アプリのURLが入ります） =====
+var toast = document.getElementById('toast');
+var timer;
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(timer);
+  timer = setTimeout(function(){ toast.classList.remove('show'); }, 2600);
+}
+document.addEventListener('click', function(e){
+  var btn = e.target.closest('[data-app]');
+  if (!btn) return;
+  if (btn.dataset.url){
+    if (btn.classList.contains('btn-copy')){
+      e.preventDefault();
+      if (navigator.clipboard) navigator.clipboard.writeText(btn.dataset.url).then(function(){ showToast('URLをコピーしました'); }, function(){ showToast(btn.dataset.url); });
+      else showToast(btn.dataset.url);
+    }
+    return; // 「アプリを使う」はリンク先をそのまま開く
+  }
+  e.preventDefault();
+  showToast('「' + btn.dataset.app + '」のURLはまだ設定されていません');
+});
+</script>
+</body>
+</html>

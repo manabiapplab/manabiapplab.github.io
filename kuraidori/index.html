@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>くらいどりファクトリー - 完全版</title>
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        manGroup: '#ECFDF5',
+        manBorder: '#10B981',
+        ichiGroup: '#F0F9FF',
+        ichiBorder: '#0284C7',
+      },
+      fontFamily: {
+        sans: ['"M PLUS Rounded 1c"', '"Hiragino Maru Gothic ProN"', '"Hiragino Sans"', 'Arial', 'sans-serif'],
+      }
+    }
+  }
+}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+body {
+  font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  overflow: hidden;
+  background-color: #E0F2FE;
+}
+.btn-3d {
+  transition: all 0.1s ease;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.18);
+}
+.btn-3d:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.18);
+}
+.btn-3d:disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.room-card {
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.08), 0 6px 16px rgba(0,0,0,0.08);
+}
+/* 0のシャッター表示 */
+.shutter-overlay {
+  background: linear-gradient(135deg, rgba(255,255,255,0.85) 0%, rgba(220,235,245,0.92) 100%);
+  backdrop-filter: blur(2px);
+  transition: opacity 0.3s ease;
+}
+/* 4桁区切り太境界線 */
+.group-divider {
+  border-right: 5px dashed #059669 !important;
+}
+/* ブロックのグリッド模様 */
+.hundred-grid {
+  background-size: 10% 10%;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.4) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.4) 1px, transparent 1px);
+}
+.ten-rod-grid {
+  background-size: 100% 10%;
+  background-image: linear-gradient(to bottom, rgba(255, 255, 255, 0.4) 1px, transparent 1px);
+}
+/* 正解時のハイライトアニメーション */
+@keyframes popGlow {
+  0% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.04); filter: brightness(1.12); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+.highlight-pop {
+  animation: popGlow 0.6s ease-in-out infinite alternate;
+}
+/* スポットライト矢印のアニメーション */
+@keyframes arrowBounce {
+  0%, 100% { transform: translate(-50%, -2px); }
+  50% { transform: translate(-50%, 3px); }
+}
+.animate-arrow {
+  animation: arrowBounce 0.8s ease-in-out infinite;
+}
+/* 紙吹雪アニメーション */
+@keyframes confettiFall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+}
+.confetti-piece {
+  position: fixed;
+  top: -20px;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  z-index: 60;
+  pointer-events: none;
+  animation: confettiFall linear forwards;
+}
+/* 縦画面時の回転案内オーバーレイ */
+@media (orientation: portrait) {
+  #portrait-warning { display: flex !important; }
+}
+</style>
+</head>
+<body class="h-screen w-screen p-2 md:p-3 flex flex-col justify-between bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100">
+
+<!-- 縦画面警告オーバーレイ -->
+<div id="portrait-warning" class="hidden fixed inset-0 bg-sky-900/95 text-white z-50 flex-col items-center justify-center p-6 text-center">
+  <div class="text-6xl mb-4 animate-bounce">📱🔄</div>
+  <h2 class="text-2xl font-black mb-2">タブレットをよこむきにしてね！</h2>
+  <p class="text-sky-200 font-bold">「くらいどりファクトリー」はよこがめんであそぶアプリだよ。</p>
+</div>
+
+<!-- トップメニュー画面 -->
+<div id="screen-top" class="h-full flex flex-col justify-between">
+  <!-- トップヘッダー -->
+  <div class="bg-white/90 backdrop-blur rounded-3xl p-3 px-6 shadow-sm flex items-center justify-between border-2 border-sky-200">
+    <div class="flex items-center gap-3">
+      <span class="text-3xl md:text-4xl">🏭</span>
+      <div>
+        <h1 class="text-xl md:text-3xl font-black text-sky-900 tracking-wide">くらいどりファクトリー</h1>
+        <p class="text-xs md:text-sm font-bold text-slate-500">10のまとまりとくらいのしくみをマスターしよう！</p>
+      </div>
+    </div>
+    <!-- 獲得メダル・サウンド -->
+    <div class="flex items-center gap-4">
+      <div class="bg-amber-100 border-2 border-amber-300 rounded-2xl px-4 py-1.5 flex items-center gap-2">
+        <span class="text-2xl">🏅</span>
+        <span id="top-medals" class="font-black text-amber-900 text-lg">0 / 6</span>
+      </div>
+      <button onclick="toggleSound()" id="top-btn-sound" aria-label="おとのきりかえ" class="btn-3d bg-white p-2.5 rounded-2xl text-2xl border-2 border-slate-300">
+        🔊
+      </button>
+    </div>
+  </div>
+
+  <!-- コース選択グリッド -->
+  <div class="my-auto py-2 grid grid-cols-3 gap-3 md:gap-4 max-w-6xl mx-auto w-full">
+    <!-- Level 1 -->
+    <button onclick="selectLevel(1)" class="btn-3d bg-white hover:bg-orange-50 border-4 border-orange-400 rounded-3xl p-3.5 flex flex-col justify-between text-left shadow-lg">
+      <div class="flex justify-between items-center w-full">
+        <span class="bg-orange-500 text-white text-xs font-black px-2.5 py-1 rounded-full">1ねんせい</span>
+        <span id="medal-lvl1" class="text-xl">⚪</span>
+      </div>
+      <div class="my-2">
+        <h3 class="text-lg md:text-xl font-black text-orange-700">Lv.1 【10のまとまり】</h3>
+        <p class="text-xs text-slate-600 font-bold mt-1">10〜99のかず / 10こで「じゅうのくらい」へへんしん！</p>
+      </div>
+      <div class="text-right text-orange-600 font-black text-xs">すたーと →</div>
+    </button>
+
+    <!-- Level 2 -->
+    <button onclick="selectLevel(2)" class="btn-3d bg-white hover:bg-sky-50 border-4 border-sky-400 rounded-3xl p-3.5 flex flex-col justify-between text-left shadow-lg">
+      <div class="flex justify-between items-center w-full">
+        <span class="bg-sky-500 text-white text-xs font-black px-2.5 py-1 rounded-full">2ねんせい</span>
+        <span id="medal-lvl2" class="text-xl">⚪</span>
+      </div>
+      <div class="my-2">
+        <h3 class="text-lg md:text-xl font-black text-sky-700">Lv.2 【からっぽの0】</h3>
+        <p class="text-xs text-slate-600 font-bold mt-1">100〜9999 / 漢字の読みと「0」のシャッター</p>
+      </div>
+      <div class="text-right text-sky-600 font-black text-xs">すたーと →</div>
+    </button>
+
+    <!-- Level 3 -->
+    <button onclick="selectLevel(3)" class="btn-3d bg-white hover:bg-emerald-50 border-4 border-emerald-400 rounded-3xl p-3.5 flex flex-col justify-between text-left shadow-lg">
+      <div class="flex justify-between items-center w-full">
+        <span class="bg-emerald-500 text-white text-xs font-black px-2.5 py-1 rounded-full">2〜3ねんせい</span>
+        <span id="medal-lvl3" class="text-xl">⚪</span>
+      </div>
+      <div class="my-2">
+        <h3 class="text-lg md:text-xl font-black text-emerald-700">Lv.3 【10や100のあつまり】</h3>
+        <p class="text-xs text-slate-600 font-bold mt-1">10を 14こあつめると？ / 合体と分解（両替）</p>
+      </div>
+      <div class="text-right text-emerald-600 font-black text-xs">すたーと →</div>
+    </button>
+
+    <!-- Level 4 -->
+    <button onclick="selectLevel(4)" class="btn-3d bg-white hover:bg-teal-50 border-4 border-teal-500 rounded-3xl p-3.5 flex flex-col justify-between text-left shadow-lg">
+      <div class="flex justify-between items-center w-full">
+        <span class="bg-teal-600 text-white text-xs font-black px-2.5 py-1 rounded-full">3〜4ねんせい</span>
+        <span id="medal-lvl4" class="text-xl">⚪</span>
+      </div>
+      <div class="my-2">
+        <h3 class="text-lg md:text-xl font-black text-teal-800">Lv.4 【一億までのおおきな数】</h3>
+        <p class="text-xs text-slate-600 font-bold mt-1">「万のグループ」と「一のグループ」4けた区切り</p>
+      </div>
+      <div class="text-right text-teal-600 font-black text-xs">すたーと →</div>
+    </button>
+
+    <!-- Level 5 -->
+    <button onclick="selectLevel(5)" class="btn-3d bg-white hover:bg-purple-50 border-4 border-purple-400 rounded-3xl p-3.5 flex flex-col justify-between text-left shadow-lg">
+      <div class="flex justify-between items-center w-full">
+        <span class="bg-purple-500 text-white text-xs font-black px-2.5 py-1 rounded-full">4〜5ねんせい</span>
+        <span id="medal-lvl5" class="text-xl">⚪</span>
+      </div>
+      <div class="my-2">
+        <h3 class="text-lg md:text-xl font-black text-purple-700">Lv.5 【しょうすうのせかい】</h3>
+        <p class="text-xs text-slate-600 font-bold mt-1">0.1 や 0.01 / 小数点『・』のゲートをこえよう！</p>
+      </div>
+      <div class="text-right text-purple-600 font-black text-xs">すたーと →</div>
+    </button>
+
+    <!-- Special Quiz Challenge -->
+    <button onclick="selectLevel('quiz')" class="btn-3d bg-gradient-to-r from-amber-400 to-rose-400 hover:from-amber-500 hover:to-rose-500 text-white rounded-3xl p-3.5 flex flex-col justify-between text-left shadow-lg border-4 border-amber-300">
+      <div class="flex justify-between items-center w-full">
+        <span class="bg-rose-600 text-white text-xs font-black px-2.5 py-1 rounded-full">とくべつ</span>
+        <span id="medal-lvlquiz" class="text-xl">⚪</span>
+      </div>
+      <div class="my-2">
+        <h3 class="text-lg md:text-xl font-black drop-shadow">この数はじっさいはいくつ？</h3>
+        <p class="text-xs text-amber-950 font-extrabold mt-1">スポットライトのくらいのおおきさをあてよう！</p>
+      </div>
+      <div class="text-right font-black text-xs text-white">ちょうせんする →</div>
+    </button>
+  </div>
+</div>
+
+<!-- ゲーム メイン画面 -->
+<div id="screen-game" class="h-full flex flex-col justify-between hidden">
+  <!-- ゲームヘッダー -->
+  <header class="bg-white/90 backdrop-blur rounded-2xl p-2 px-4 shadow-sm flex items-center justify-between border-2 border-sky-200">
+    <div class="flex items-center gap-3">
+      <button onclick="showTopMenu()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-800 font-black px-3 py-1.5 rounded-xl text-xs md:text-sm border-b-2 border-slate-400">
+        🏠 とっぷ
+      </button>
+      <div id="game-level-badge" class="bg-sky-500 text-white font-black px-3 py-1.5 rounded-xl text-xs md:text-sm">
+        Lv.1 10のまとまり
+      </div>
+    </div>
+
+    <!-- 星進捗 -->
+    <div id="stars-container" class="flex gap-1.5 text-2xl md:text-3xl"></div>
+
+    <button onclick="toggleSound()" id="game-btn-sound" aria-label="おとのきりかえ" class="btn-3d bg-slate-100 p-1.5 rounded-xl text-xl border border-slate-300">
+      🔊
+    </button>
+  </header>
+
+  <!-- お題 / クイズ表示エリア -->
+  <main class="flex-1 my-1.5 flex flex-col justify-between gap-2 overflow-hidden">
+    <div id="question-card" class="bg-amber-100/95 border-2 border-amber-300 rounded-2xl p-2.5 px-5 flex items-center justify-between shadow-md min-h-[76px] md:min-h-[86px]">
+      <div class="flex items-center gap-4 w-full">
+        <span id="q-index-badge" class="bg-amber-500 text-white font-black px-3.5 py-1.5 rounded-full text-xs md:text-sm shrink-0">
+          だい 1 もん
+        </span>
+        <div id="q-text-container" class="flex-1 text-lg md:text-2xl font-black text-amber-950 flex items-center gap-3 flex-wrap">
+          <!-- お題テキストまたは特大ハイライトカード -->
+        </div>
+      </div>
+      <div id="hint-bubble" class="hidden bg-white text-rose-600 font-black px-4 py-1.5 rounded-2xl text-xs md:text-sm border-2 border-rose-300 shadow shrink-0 ml-2">
+        💡 ヒント
+      </div>
+    </div>
+
+    <!-- 4択選択肢エリア（クイズモード用: 特大押しやすいボタン） -->
+    <div id="quiz-options-container" class="hidden grid grid-cols-4 gap-3 my-1">
+      <!-- 4つの大きな選択肢ボタン -->
+    </div>
+
+    <!-- 位の部屋 コンテナ -->
+    <div id="rooms-wrapper" class="flex-1 grid gap-2 h-full min-h-0">
+      <!-- 動的に部屋が挿入されます -->
+    </div>
+  </main>
+
+  <!-- フッター -->
+  <footer class="bg-white/90 backdrop-blur rounded-2xl p-2 px-4 shadow-sm flex items-center justify-between border-2 border-sky-200">
+    <div class="flex items-center gap-3">
+      <span class="text-xs md:text-sm font-bold text-slate-500">いまのかず:</span>
+      <div id="total-count-display" class="bg-slate-900 text-amber-400 font-black px-4 py-1 rounded-xl text-xl md:text-2xl tracking-wider font-mono">
+        0
+      </div>
+      <button id="btn-reset" onclick="resetRoomCounts()" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-3 py-1.5 rounded-xl text-xs md:text-sm border-b-2 border-slate-400">
+        🔄 やりなおす
+      </button>
+    </div>
+
+    <!-- メッセージバナー -->
+    <div id="info-banner" class="hidden text-xs md:text-sm font-black text-emerald-700 bg-emerald-100 px-4 py-1 rounded-full border border-emerald-300 animate-pulse">
+      ✨ メッセージ
+    </div>
+
+    <!-- 解答決定ボタン -->
+    <div id="action-btn-container">
+      <button id="btn-submit" onclick="checkAnswer()" class="btn-3d bg-emerald-500 hover:bg-emerald-600 text-white font-black text-base md:text-xl px-7 py-2 rounded-2xl border-b-4 border-emerald-700">
+        できた！（こたえる）
+      </button>
+    </div>
+  </footer>
+</div>
+
+<!-- クリアおめでとうモーダル -->
+<div id="modal-clear" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+  <div class="bg-white border-4 border-amber-400 rounded-3xl p-6 max-w-md w-full text-center shadow-2xl">
+    <div class="text-6xl mb-2 animate-bounce">🏆</div>
+    <h2 class="text-2xl font-black text-amber-600 mb-2">レベルクリア！</h2>
+    <p id="clear-modal-text" class="text-slate-600 font-bold mb-6">すばらしい！メダルをゲットしたよ！</p>
+    <div class="flex justify-center gap-4">
+      <button onclick="closeClearModal(); showTopMenu();" class="btn-3d bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-base px-5 py-2.5 rounded-2xl border-b-4 border-slate-400">
+        とっぷへ
+      </button>
+      <button onclick="closeClearModal(); startSession();" class="btn-3d bg-amber-500 hover:bg-amber-600 text-white font-black text-base px-6 py-2.5 rounded-2xl border-b-4 border-amber-700">
+        もういちど
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Web Audio API & Logic JavaScript -->
+<script>
+// --- サウンド合成システム ---
+class SoundSystem {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+  init() {
+    if (!this.ctx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioContext();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  }
+  playPop(freq = 440) {
+    if (!this.enabled) return;
+    this.init();
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(freq * 1.4, this.ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.25, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.08);
+  }
+  playMerge() {
+    if (!this.enabled) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    [440, 554.37, 659.25, 880].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.05);
+      gain.gain.setValueAtTime(0.2, now + idx * 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.05 + 0.12);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + idx * 0.05);
+      osc.stop(now + idx * 0.05 + 0.12);
+    });
+  }
+  playSplit() {
+    if (!this.enabled) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    [880, 659.25, 440].forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+      gain.gain.setValueAtTime(0.2, now + idx * 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.04 + 0.1);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + idx * 0.04);
+      osc.stop(now + idx * 0.04 + 0.1);
+    });
+  }
+  playCorrect() {
+    if (!this.enabled) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    [{f: 523.25, t: 0}, {f: 659.25, t: 0.08}, {f: 783.99, t: 0.16}, {f: 1046.5, t: 0.24}].forEach(n => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(n.f, now + n.t);
+      gain.gain.setValueAtTime(0.3, now + n.t);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + n.t + 0.15);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + 0.15);
+    });
+  }
+  playWrong() {
+    if (!this.enabled) return;
+    this.init();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(160, now);
+    osc.frequency.linearRampToValueAtTime(110, now + 0.2);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(now + 0.2);
+  }
+}
+
+const sound = new SoundSystem();
+
+function toggleSound() {
+  sound.enabled = !sound.enabled;
+  const icon = sound.enabled ? '🔊' : '🔇';
+  document.getElementById('top-btn-sound').innerText = icon;
+  document.getElementById('game-btn-sound').innerText = icon;
+}
+
+// --- アプリデータ構造定義 ---
+const PLACE_CONFIGS = {
+  '10000000': { key: '10000000', label: '千万', hiraLabel: 'せんまん', group: 'man', color: 'emerald', val: 10000000 },
+  '1000000':  { key: '1000000',  label: '百万', hiraLabel: 'ひゃくまん', group: 'man', color: 'emerald', val: 1000000 },
+  '100000':   { key: '100000',   label: '十万', hiraLabel: 'じゅうまん', group: 'man', color: 'emerald', val: 100000 },
+  '10000':    { key: '10000',    label: '一万', hiraLabel: 'いちまん', group: 'man', color: 'emerald', val: 10000 },
+  '1000':     { key: '1000',     label: '千のくらい', hiraLabel: 'せんのくらい', group: 'ichi', color: 'teal', val: 1000 },
+  '100':      { key: '100',      label: '百のくらい', hiraLabel: 'ひゃくのくらい', group: 'ichi', color: 'sky', val: 100 },
+  '10':       { key: '10',       label: '十のくらい', hiraLabel: 'じゅうのくらい', group: 'ichi', color: 'indigo', val: 10 },
+  '1':        { key: '1',        label: '一のくらい', hiraLabel: 'いちのくらい', group: 'ichi', color: 'orange', val: 1 },
+  '0.1':      { key: '0.1',      label: '1/10 (0.1)', hiraLabel: '1/10 (0.1)', group: 'ichi', color: 'purple', val: 0.1 },
+  '0.01':     { key: '0.01',     label: '1/100 (0.01)', hiraLabel: '1/100 (0.01)', group: 'ichi', color: 'fuchsia', val: 0.01 }
+};
+
+// レベル別使用キー
+const LEVEL_ROOMS = {
+  1: ['10', '1'],
+  2: ['1000', '100', '10', '1'],
+  3: ['1000', '100', '10', '1'],
+  4: ['10000000', '1000000', '100000', '10000', '1000', '100', '10', '1'],
+  5: ['10', '1', '0.1', '0.01'],
+  'quiz': ['1000', '100', '10', '1']
+};
+
+// ゲーム状態
+let currentLevel = 1;
+let qIndex = 0;
+const TOTAL_QUESTIONS = 6;
+let starResults = [];
+let roomCounts = {};
+let currentProblem = null;
+let isAnswering = false;
+
+// localStorage メダル管理
+function loadMedals() {
+  let medals = {};
+  try {
+    medals = JSON.parse(localStorage.getItem('kuraidori_medals') || '{}');
+  } catch (e) {
+    medals = {};
+  }
+  let count = 0;
+  [1, 2, 3, 4, 5, 'quiz'].forEach(lvl => {
+    const badge = document.getElementById(`medal-lvl${lvl}`);
+    if (badge) {
+      if (medals[lvl]) {
+        badge.innerText = '🏅';
+        count++;
+      } else {
+        badge.innerText = '⚪';
+      }
+    }
+  });
+  const topMedals = document.getElementById('top-medals');
+  if (topMedals) topMedals.innerText = `${count} / 6`;
+}
+
+function saveMedal(lvl) {
+  try {
+    let medals = JSON.parse(localStorage.getItem('kuraidori_medals') || '{}');
+    medals[lvl] = true;
+    localStorage.setItem('kuraidori_medals', JSON.stringify(medals));
+  } catch (e) {
+    // ストレージ制限時は無視
+  }
+}
+
+loadMedals();
+window.addEventListener('load', () => {
+  loadMedals();
+});
+
+function showTopMenu() {
+  document.getElementById('screen-top').classList.remove('hidden');
+  document.getElementById('screen-game').classList.add('hidden');
+  loadMedals();
+}
+
+function selectLevel(lvl) {
+  currentLevel = lvl;
+  document.getElementById('screen-top').classList.add('hidden');
+  document.getElementById('screen-game').classList.remove('hidden');
+
+  const badgeNames = {
+    1: 'Lv.1 10のまとまり（2けた）',
+    2: 'Lv.2 からっぽの0（4けた）',
+    3: 'Lv.3 10や100のあつまり',
+    4: 'Lv.4 一億までの大きな数',
+    5: 'Lv.5 しょうすうの世界',
+    'quiz': '特別チャレンジ：この数は実際はいくつ？'
+  };
+  document.getElementById('game-level-badge').innerText = badgeNames[lvl] || '';
+  startSession();
+}
+
+function startSession() {
+  qIndex = 0;
+  isAnswering = false;
+  starResults = new Array(TOTAL_QUESTIONS).fill(false);
+  renderStars();
+  nextQuestion();
+}
+
+function renderStars() {
+  const container = document.getElementById('stars-container');
+  container.innerHTML = starResults.map(p => p ? '⭐' : '☆').join('');
+}
+
+// --- 問題生成フロー ---
+function nextQuestion() {
+  isAnswering = false;
+  hideHint();
+  resetRoomCounts();
+
+  if (qIndex >= TOTAL_QUESTIONS) {
+    saveMedal(currentLevel);
+    showClearModal();
+    return;
+  }
+
+  document.getElementById('q-index-badge').innerText = `だい ${qIndex + 1} もん`;
+  document.getElementById('quiz-options-container').classList.add('hidden');
+  document.getElementById('action-btn-container').classList.remove('hidden');
+  document.getElementById('btn-reset').classList.remove('hidden');
+
+  const activeKeys = LEVEL_ROOMS[currentLevel];
+  buildRoomLayout(activeKeys);
+
+  if (currentLevel === 'quiz') {
+    generatePositionValueQuiz();
+    return;
+  }
+
+  // 通常レベルの問題分岐 (全6問)
+  if (qIndex < 2) {
+    generateBuildProblem(false);
+  } else if (qIndex < 4) {
+    generatePositionValueQuiz();
+  } else {
+    if (currentLevel === 3) {
+      generateRelativeProblem();
+    } else if (currentLevel === 5) {
+      generateDecimalProblem();
+    } else {
+      // 第5・6問は「読み（ひらがな/漢字）」から数を作る問題
+      generateBuildProblem(true);
+    }
+  }
+}
+
+// 部屋のレイアウト構築
+function buildRoomLayout(keys) {
+  const wrapper = document.getElementById('rooms-wrapper');
+  wrapper.innerHTML = '';
+
+  let cols = keys.length;
+  if (currentLevel === 5) cols = 5; // 小数点用ゲートを間に挿入
+
+  const isCompact = keys.length >= 8; // Lv.4（8部屋）用コンパクト調整
+  wrapper.className = `flex-1 grid ${isCompact ? 'gap-1' : 'gap-1.5 md:gap-2'} h-full min-h-0`;
+  wrapper.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+
+  keys.forEach((key, idx) => {
+    const conf = PLACE_CONFIGS[key];
+    const displayLabel = (currentLevel === 1) ? conf.hiraLabel : conf.label;
+
+    // 小数点ゲート挿入 (Level 5の一の位と1/10の位の間)
+    if (currentLevel === 5 && key === '0.1') {
+      const dotGate = document.createElement('div');
+      dotGate.className = 'flex flex-col items-center justify-center bg-rose-200 border-2 border-rose-400 rounded-2xl p-1 text-center font-black';
+      dotGate.innerHTML = '<span class="text-4xl text-rose-600 animate-ping">・</span><span class="text-xs text-rose-800 mt-1">しょうすうてん</span>';
+      wrapper.appendChild(dotGate);
+    }
+
+    const isManGroup = conf.group === 'man';
+    const cardBg = isManGroup ? 'bg-emerald-50/90 border-emerald-400' : 'bg-sky-50/90 border-sky-400';
+    const divider = (key === '10000') ? 'group-divider' : '';
+
+    const room = document.createElement('div');
+    room.id = `room-${key}`;
+    room.className = `room-card ${cardBg} ${divider} border-2 md:border-4 rounded-2xl ${isCompact ? 'p-1' : 'p-1.5 md:p-2'} flex flex-col justify-between relative overflow-hidden transition-all duration-300`;
+
+    const showExchange = (currentLevel === 3 || currentLevel === 5);
+    const canMerge = idx > 0;
+    const canSplit = idx < keys.length - 1;
+
+    const btnSizeClass = isCompact ? 'w-6 h-7 md:w-7 md:h-8 text-base' : 'w-8 h-8 md:w-9 md:h-9 text-xl';
+    const numSizeClass = isCompact ? 'text-base md:text-lg' : 'text-xl md:text-2xl';
+    const headerTextClass = isCompact ? 'text-[10px] md:text-xs px-1.5' : 'text-xs px-2';
+
+    room.innerHTML = `
+      <div class="flex justify-between items-center bg-slate-800 text-white font-black ${headerTextClass} py-0.5 rounded-xl">
+        <span>${displayLabel}</span>
+        ${isCompact ? '' : `<span class="text-[10px] text-amber-300">${conf.val}</span>`}
+      </div>
+
+      <!-- ブロック表示エリア -->
+      <div id="container-${key}" class="flex-1 my-1 flex flex-wrap content-center justify-center gap-1 items-center relative min-h-0 overflow-y-auto"></div>
+
+      <!-- 0シャッター -->
+      <div id="shutter-${key}" class="shutter-overlay absolute inset-0 flex flex-col items-center justify-center pointer-events-none opacity-0">
+        <span class="text-5xl md:text-6xl font-black text-slate-400/40">0</span>
+      </div>
+
+      <!-- コントロール部 -->
+      <div class="z-10 mt-1 flex flex-col gap-1">
+        ${showExchange ? `
+          <div class="flex justify-between gap-1 text-[10px]">
+            ${canMerge ? `<button onclick="mergeBlocks('${key}', '${keys[idx-1]}')" class="btn-3d bg-amber-400 hover:bg-amber-500 text-amber-950 px-1.5 py-0.5 rounded-lg font-bold">10こ合体</button>` : '<span></span>'}
+            ${canSplit ? `<button onclick="splitBlock('${key}', '${keys[idx+1]}')" class="btn-3d bg-purple-400 hover:bg-purple-500 text-white px-1.5 py-0.5 rounded-lg font-bold">1こ分解</button>` : '<span></span>'}
+          </div>` : ''}
+        <div class="flex items-center justify-between bg-white/90 p-0.5 rounded-xl border border-slate-300">
+          <button onclick="changeBlockCount('${key}', -1)" class="btn-3d ${btnSizeClass} bg-rose-500 hover:bg-rose-600 text-white font-black rounded-lg border-b-2 border-rose-700 flex items-center justify-center">-</button>
+          <span id="num-display-${key}" class="${numSizeClass} font-black text-slate-800">0</span>
+          <button onclick="changeBlockCount('${key}', 1)" class="btn-3d ${btnSizeClass} bg-emerald-500 hover:bg-emerald-600 text-white font-black rounded-lg border-b-2 border-emerald-700 flex items-center justify-center">+</button>
+        </div>
+      </div>
+    `;
+    wrapper.appendChild(room);
+  });
+}
+
+// --- 問題生成ロジック群 ---
+
+// 1. ブロック作成問題
+function generateBuildProblem(isReading = false) {
+  let target = 0;
+
+  if (currentLevel === 1) {
+    target = Math.floor(Math.random() * 89) + 10; // 10~99
+  } else if (currentLevel === 2) {
+    target = [305, 2040, 5008, 1230, 407, 7604, 3090, 8002][Math.floor(Math.random() * 8)];
+  } else if (currentLevel === 3) {
+    // Lv.3 前半: 10を11~19個集めた数 (110~190)
+    const tensCount = Math.floor(Math.random() * 9) + 11;
+    target = tensCount * 10;
+    currentProblem = { type: 'build', targetNumber: target };
+    document.getElementById('q-text-container').innerHTML =
+      `<span class="flex items-center gap-2 flex-wrap">10を 【<strong class="text-emerald-600 text-2xl md:text-3xl font-black bg-white px-3 py-0.5 rounded-xl border border-emerald-300 shadow-sm">${tensCount}こ</strong>】 あつめたかずをつくろう！</span>`;
+    return;
+  } else if (currentLevel === 4) {
+    target = [30400500, 12005000, 5000400, 8040005, 45003000, 60080200][Math.floor(Math.random() * 6)];
+  } else if (currentLevel === 5) {
+    // 浮動小数点誤差のないクリーンな2桁小数を生成 (各桁1~7)
+    const ones = Math.floor(Math.random() * 7) + 1;
+    const tenths = Math.floor(Math.random() * 7) + 1;
+    const hundredths = Math.floor(Math.random() * 7) + 1;
+    target = (ones * 100 + tenths * 10 + hundredths) / 100;
+  }
+
+  currentProblem = { type: 'build', targetNumber: target };
+  const displayStr = isReading ? numberToReading(target, currentLevel === 1) : target.toLocaleString();
+  const promptTail = (currentLevel === 1) ? 'になるように ブロックをつくろう！' : 'になるようにブロックを作ろう！';
+
+  document.getElementById('q-text-container').innerHTML =
+    `<span class="flex items-center gap-2 flex-wrap">【<strong class="text-sky-600 text-2xl md:text-3xl font-black bg-white px-3 py-0.5 rounded-xl border border-sky-300 shadow-sm font-mono">${displayStr}</strong>】 ${promptTail}</span>`;
+}
+
+// 2. 「この位の数は実際はいくつ？」位置クイズ（非ゼロ桁の確実な選択＆特大カード）
+function generatePositionValueQuiz() {
+  let targetNum = 0;
+
+  if (currentLevel === 1) {
+    targetNum = (Math.floor(Math.random() * 9) + 1) * 10 + (Math.floor(Math.random() * 9) + 1);
+  } else if (currentLevel === 2 || currentLevel === 'quiz') {
+    const th = Math.floor(Math.random() * 9) + 1;
+    const h = Math.floor(Math.random() * 10);
+    const t = Math.floor(Math.random() * 10);
+    const o = Math.floor(Math.random() * 10);
+    targetNum = th * 1000 + h * 100 + t * 10 + o;
+  } else if (currentLevel === 3) {
+    const th = Math.floor(Math.random() * 9) + 1;
+    const h = Math.floor(Math.random() * 9) + 1;
+    const t = Math.floor(Math.random() * 9) + 1;
+    targetNum = th * 1000 + h * 100 + t * 10;
+  } else if (currentLevel === 4) {
+    const pool = [34200500, 18260500, 54910400, 82470005, 45933000];
+    targetNum = pool[Math.floor(Math.random() * pool.length)];
+  } else if (currentLevel === 5) {
+    const ones = Math.floor(Math.random() * 9) + 1;
+    const tenths = Math.floor(Math.random() * 9) + 1;
+    const hundredths = Math.floor(Math.random() * 9) + 1;
+    targetNum = (ones * 100 + tenths * 10 + hundredths) / 100;
+  }
+
+  const levelKey = currentLevel === 'quiz' ? 'quiz' : currentLevel;
+  const activeRooms = LEVEL_ROOMS[levelKey];
+  const digits = getDigitsFromNumber(targetNum, levelKey);
+
+  // 必ず1~9の数字が入っている位を矢印の対象に選ぶ (0の位を除外)
+  const nonZeroKeys = activeRooms.filter(k => (digits[k] || 0) > 0);
+  const candidateKeys = nonZeroKeys.length > 0 ? nonZeroKeys : activeRooms;
+  const targetKey = candidateKeys[Math.floor(Math.random() * candidateKeys.length)];
+
+  const digitVal = digits[targetKey];
+  const actualValue = Math.round(digitVal * PLACE_CONFIGS[targetKey].val * 100) / 100;
+
+  currentProblem = {
+    type: 'position_quiz',
+    targetNumber: targetNum,
+    targetKey: targetKey,
+    correctAnswer: actualValue
+  };
+
+  // 特大数字カード UI 構築 (矢印見切れ防止のためpt-7を確保)
+  let cardHTML = `<span class="mr-2 text-base md:text-xl font-bold">きいろい矢印の「<strong class="text-amber-600 text-2xl md:text-3xl font-black">${digitVal}</strong>」はじっさいはいくつ？</span>`;
+  cardHTML += '<div class="flex items-center gap-1.5 bg-slate-900 text-white px-4 pt-7 pb-2 rounded-2xl tracking-widest text-2xl md:text-4xl font-mono shadow-inner relative">';
+
+  activeRooms.forEach(k => {
+    const d = digits[k] !== undefined ? digits[k] : 0;
+    if (k === '0.1') cardHTML += '<span class="text-rose-400 font-black text-3xl">.</span>';
+    if (k === targetKey) {
+      cardHTML += `<div class="relative px-2 py-0.5 bg-amber-400 text-slate-950 font-black rounded-xl shadow-lg border-2 border-amber-200">
+        ${d}
+        <div class="absolute -top-6 left-1/2 text-amber-400 text-base md:text-lg animate-arrow font-sans">▼</div>
+      </div>`;
+    } else {
+      cardHTML += `<span class="px-1 opacity-60 font-semibold">${d}</span>`;
+    }
+  });
+  cardHTML += '</div>';
+
+  document.getElementById('q-text-container').innerHTML = cardHTML;
+  setupQuizOptions(actualValue, targetKey);
+  document.getElementById('quiz-options-container').classList.remove('hidden');
+  document.getElementById('action-btn-container').classList.add('hidden');
+  document.getElementById('btn-reset').classList.add('hidden');
+}
+
+// 4択選択肢のダミー生成（教育効果の高い「位違い」選択肢を優先生成）
+function setupQuizOptions(correctVal, targetKey) {
+  const placeVal = PLACE_CONFIGS[targetKey].val;
+  const digit = Math.round(correctVal / placeVal);
+  const levelKey = currentLevel === 'quiz' ? 'quiz' : currentLevel;
+  const activeRooms = LEVEL_ROOMS[levelKey];
+
+  let options = new Set();
+  options.add(correctVal);
+
+  // 同じ数字(digit)を別の位に当てはめた値をダミー候補にする
+  activeRooms.forEach(k => {
+    const candidate = Math.round(digit * PLACE_CONFIGS[k].val * 100) / 100;
+    options.add(candidate);
+  });
+
+  // 候補が4つ未満の場合の補完
+  options.add(digit);
+  options.add(Math.round(correctVal * 10 * 100) / 100);
+  options.add(placeVal);
+
+  let optionsArr = Array.from(options).slice(0, 4);
+  let step = 1;
+  while (optionsArr.length < 4) {
+    const fallback = Math.round((correctVal + placeVal * step) * 100) / 100;
+    if (!optionsArr.includes(fallback)) optionsArr.push(fallback);
+    step++;
+  }
+
+  optionsArr.sort(() => Math.random() - 0.5);
+
+  const container = document.getElementById('quiz-options-container');
+  container.innerHTML = '';
+  optionsArr.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'btn-3d bg-white hover:bg-amber-50 border-2 md:border-4 border-amber-400 rounded-2xl py-2.5 md:py-3 px-2 text-xl md:text-3xl font-black text-amber-950 shadow-md font-mono flex items-center justify-center';
+    btn.innerText = opt.toLocaleString();
+    btn.onclick = () => answerQuizOption(opt);
+    container.appendChild(btn);
+  });
+}
+
+// 4択タップ時（正解時に部屋にブロックが出現する視覚フィードバック）
+function answerQuizOption(selectedVal) {
+  if (isAnswering) return;
+
+  if (selectedVal === currentProblem.correctAnswer) {
+    isAnswering = true;
+    sound.playCorrect();
+    starResults[qIndex] = true;
+    renderStars();
+
+    const key = currentProblem.targetKey;
+    const conf = PLACE_CONFIGS[key];
+    const digit = Math.round(currentProblem.correctAnswer / conf.val);
+    const labelText = (currentLevel === 1) ? conf.hiraLabel : conf.label;
+
+    resetRoomCounts();
+    roomCounts[key] = digit;
+    renderAllRooms();
+
+    const roomEl = document.getElementById(`room-${key}`);
+    if (roomEl) roomEl.classList.add('highlight-pop');
+
+    showHint(`⭕ せいかい！ ${labelText}に ${digit}こ あるから 【${selectedVal.toLocaleString()}】 だね！`, 'text-emerald-600 border-emerald-300');
+
+    setTimeout(() => {
+      if (roomEl) roomEl.classList.remove('highlight-pop');
+      qIndex++;
+      nextQuestion();
+    }, 2200);
+  } else {
+    sound.playWrong();
+    showHint(`❌ それだとちがうくらいになっちゃうよ！きいろい矢印をみてみよう！`, 'text-rose-600 border-rose-300');
+  }
+}
+
+// 3. レベル3 相対問題（後半: 100のまとまりで考える）
+function generateRelativeProblem() {
+  const count = Math.floor(Math.random() * 8) + 11; // 11~18
+  const target = count * 100;
+  currentProblem = { type: 'build', targetNumber: target };
+  document.getElementById('q-text-container').innerHTML =
+    `<span class="flex items-center gap-2 flex-wrap">100を 【<strong class="text-emerald-600 text-2xl md:text-3xl font-black bg-white px-3 py-0.5 rounded-xl border border-emerald-300 shadow-sm">${count}こ</strong>】 あつめたかずをつくろう！（10こ合体もつかえるよ）</span>`;
+}
+
+// 4. レベル5 小数問題（後半）
+function generateDecimalProblem() {
+  const target = [1.3, 2.05, 1.42, 3.16, 4.08][Math.floor(Math.random() * 5)];
+  currentProblem = { type: 'build', targetNumber: target };
+  document.getElementById('q-text-container').innerHTML =
+    `<span class="flex items-center gap-2 flex-wrap">【<strong class="text-purple-600 text-2xl md:text-3xl font-black bg-white px-3 py-0.5 rounded-xl border border-purple-300 shadow-sm font-mono">${target}</strong>】 になるようにブロックをつくろう！</span>`;
+}
+
+// --- ブロック＆カウント操作 ---
+function changeBlockCount(key, delta) {
+  if (isAnswering) return;
+  if (!roomCounts[key]) roomCounts[key] = 0;
+  const nextVal = roomCounts[key] + delta;
+  if (nextVal < 0) return;
+
+  // レベルごとの部屋上限ガード
+  const maxPerRoom = (currentLevel === 3 || currentLevel === 5) ? 25 : (currentLevel === 1 && key === '1' ? 10 : 9);
+  if (delta > 0 && nextVal > maxPerRoom) {
+    sound.playWrong();
+    showInfoBanner(`⚠️ 1つのへやには ${maxPerRoom}こまで！となりのくらいをつかおう！`);
+    return;
+  }
+
+  sound.playPop(PLACE_CONFIGS[key].val > 10 ? 300 : 500);
+  roomCounts[key] = nextVal;
+
+  // Level 1 での自動10個合体アニメ演出
+  if (currentLevel === 1 && key === '1' && roomCounts['1'] >= 10) {
+    roomCounts['1'] -= 10;
+    roomCounts['10'] = (roomCounts['10'] || 0) + 1;
+    sound.playMerge();
+    showInfoBanner('✨ 10こ あつまった！じゅうの くらいへ へんしん！');
+  }
+
+  renderAllRooms();
+}
+
+// すべての部屋のカウントを0にリセット
+function resetRoomCounts() {
+  roomCounts = {};
+  const levelKey = currentLevel === 'quiz' ? 'quiz' : currentLevel;
+  const keys = LEVEL_ROOMS[levelKey] || [];
+  keys.forEach(k => {
+    roomCounts[k] = 0;
+  });
+  renderAllRooms();
+}
+
+// 10個合体（右の位から左の位へ両替）
+function mergeBlocks(fromKey, toKey) {
+  if (isAnswering) return;
+  if ((roomCounts[fromKey] || 0) >= 10) {
+    roomCounts[fromKey] -= 10;
+    roomCounts[toKey] = (roomCounts[toKey] || 0) + 1;
+    sound.playMerge();
+    showInfoBanner(`✨ ${PLACE_CONFIGS[fromKey].label} 10こが合体して ${PLACE_CONFIGS[toKey].label} 1こになった！`);
+    renderAllRooms();
+  } else {
+    sound.playWrong();
+    showInfoBanner('⚠️ 10こ あつまると となりのくらいに合体できるよ！');
+  }
+}
+
+// 1個分解（左の位から右の位へ10個に分解）
+function splitBlock(fromKey, toKey) {
+  if (isAnswering) return;
+  if ((roomCounts[fromKey] || 0) >= 1) {
+    roomCounts[fromKey] -= 1;
+    roomCounts[toKey] = (roomCounts[toKey] || 0) + 10;
+    sound.playSplit();
+    showInfoBanner(`💥 ${PLACE_CONFIGS[fromKey].label} 1こが分解して ${PLACE_CONFIGS[toKey].label} 10こになった！`);
+    renderAllRooms();
+  } else {
+    sound.playWrong();
+    showInfoBanner('⚠️ 分解する ブロックが1こもないよ！');
+  }
+}
+
+// 各部屋のブロック・数字・空位0シャッター・合計値を一括描画
+function renderAllRooms() {
+  const levelKey = currentLevel === 'quiz' ? 'quiz' : currentLevel;
+  const keys = LEVEL_ROOMS[levelKey] || [];
+  let totalScaled = 0;
+
+  keys.forEach(key => {
+    const count = roomCounts[key] || 0;
+    const conf = PLACE_CONFIGS[key];
+    totalScaled += count * Math.round(conf.val * 100);
+  });
+
+  const totalVal = totalScaled / 100;
+
+  keys.forEach(key => {
+    const count = roomCounts[key] || 0;
+    const conf = PLACE_CONFIGS[key];
+    const numEl = document.getElementById(`num-display-${key}`);
+    if (numEl) numEl.innerText = count;
+
+    // 合計が0より大きいとき、空っぽの部屋に「0シャッター」を表示
+    const shutterEl = document.getElementById(`shutter-${key}`);
+    if (shutterEl) {
+      shutterEl.style.opacity = (totalScaled > 0 && count === 0) ? '0.9' : '0';
+    }
+
+    const container = document.getElementById(`container-${key}`);
+    if (!container) return;
+    container.innerHTML = '';
+
+    const isMany = count > 10;
+    for (let i = 0; i < count; i++) {
+      const block = document.createElement('div');
+      if (conf.val >= 10000) {
+        block.className = `${isMany ? 'w-6 h-6 text-[8px]' : 'w-8 h-8 md:w-9 md:h-9 text-[9px]'} rounded-full bg-emerald-500 border-2 border-emerald-700 text-white font-black flex items-center justify-center shadow`;
+        block.innerText = conf.label.replace('のくらい', '');
+      } else if (conf.val === 1000) {
+        block.className = `${isMany ? 'w-7 h-7 text-[9px]' : 'w-10 h-10 md:w-11 md:h-11 text-[10px]'} rounded-lg bg-teal-500 border-2 border-teal-700 text-white font-black flex items-center justify-center shadow-md`;
+        block.innerText = '1000';
+      } else if (conf.val === 100) {
+        block.className = `${isMany ? 'w-7 h-7 text-[9px]' : 'w-10 h-10 md:w-11 md:h-11 text-[10px]'} rounded-md bg-sky-500 border-2 border-sky-700 hundred-grid text-white font-black flex items-center justify-center shadow`;
+        block.innerText = '100';
+      } else if (conf.val === 10) {
+        block.className = `${isMany ? 'w-2.5 h-10' : 'w-3.5 h-14 md:w-4 md:h-16'} rounded-sm bg-indigo-500 border border-indigo-700 ten-rod-grid shadow`;
+      } else if (conf.val === 1) {
+        block.className = `${isMany ? 'w-4 h-4' : 'w-6 h-6 md:w-7 md:h-7'} rounded-md bg-orange-400 border-2 border-orange-600 shadow`;
+      } else if (conf.val === 0.1) {
+        block.className = `${isMany ? 'w-2.5 h-9' : 'w-3.5 h-12'} rounded-sm bg-purple-500 border border-purple-700 shadow`;
+      } else {
+        block.className = `${isMany ? 'w-3.5 h-3.5' : 'w-5 h-5'} rounded-full bg-fuchsia-500 border border-fuchsia-700 shadow`;
+      }
+      container.appendChild(block);
+    }
+  });
+
+  const totalDisplay = document.getElementById('total-count-display');
+  if (totalDisplay) {
+    totalDisplay.innerText = totalVal.toLocaleString();
+  }
+}
+
+// 「できた！（こたえる）」ボタンの正誤判定
+function checkAnswer() {
+  if (isAnswering || !currentProblem || currentProblem.type !== 'build') return;
+
+  const levelKey = currentLevel === 'quiz' ? 'quiz' : currentLevel;
+  const keys = LEVEL_ROOMS[levelKey] || [];
+  let totalScaled = 0;
+
+  keys.forEach(k => {
+    totalScaled += (roomCounts[k] || 0) * Math.round(PLACE_CONFIGS[k].val * 100);
+  });
+
+  const userTotal = totalScaled / 100;
+  const target = currentProblem.targetNumber;
+
+  if (Math.abs(userTotal - target) < 0.001) {
+    isAnswering = true;
+    sound.playCorrect();
+    starResults[qIndex] = true;
+    renderStars();
+    showHint(`⭕ だいせいかい！【${target.toLocaleString()}】ができたね！`, 'text-emerald-600 border-emerald-300');
+
+    const submitBtn = document.getElementById('btn-submit');
+    if (submitBtn) submitBtn.disabled = true;
+
+    setTimeout(() => {
+      if (submitBtn) submitBtn.disabled = false;
+      qIndex++;
+      nextQuestion();
+    }, 1700);
+  } else {
+    sound.playWrong();
+    if (userTotal === 0) {
+      showHint('💡 まずは ＋ ボタンでブロックをいれてみよう！', 'text-rose-600 border-rose-300');
+    } else if (userTotal < target) {
+      showHint(`💡 いまは「${userTotal.toLocaleString()}」だよ。もう少しふやしてみよう！`, 'text-rose-600 border-rose-300');
+    } else {
+      showHint(`💡 いまは「${userTotal.toLocaleString()}」で少しおおきいよ！`, 'text-rose-600 border-rose-300');
+    }
+  }
+}
+
+// ヒント吹き出しの表示・非表示
+function showHint(text, colorClass = 'text-rose-600 border-rose-300') {
+  const el = document.getElementById('hint-bubble');
+  if (!el) return;
+  el.className = `bg-white font-black px-4 py-1.5 rounded-2xl text-xs md:text-sm border-2 shadow shrink-0 ml-2 ${colorClass}`;
+  el.innerText = text;
+  el.classList.remove('hidden');
+}
+
+function hideHint() {
+  const el = document.getElementById('hint-bubble');
+  if (el) el.classList.add('hidden');
+}
+
+// フッター中央のお知らせバナー表示
+let bannerTimeout = null;
+function showInfoBanner(text) {
+  const banner = document.getElementById('info-banner');
+  if (!banner) return;
+  banner.innerText = text;
+  banner.classList.remove('hidden');
+  if (bannerTimeout) clearTimeout(bannerTimeout);
+  bannerTimeout = setTimeout(() => {
+    banner.classList.add('hidden');
+  }, 2500);
+}
+
+// 紙吹雪エフェクト
+function launchConfetti() {
+  const colors = ['#F59E0B', '#10B981', '#3B82F6', '#EC4899', '#8B5CF6'];
+  for (let i = 0; i < 45; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    piece.style.animationDuration = `${1.8 + Math.random() * 1.5}s`;
+    piece.style.animationDelay = `${Math.random() * 0.4}s`;
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 3800);
+  }
+}
+
+// クリアモーダルの表示・非表示
+function showClearModal() {
+  sound.playCorrect();
+  launchConfetti();
+  const modal = document.getElementById('modal-clear');
+  if (modal) modal.classList.remove('hidden');
+}
+
+function closeClearModal() {
+  const modal = document.getElementById('modal-clear');
+  if (modal) modal.classList.add('hidden');
+}
+
+// ユーティリティ（小数誤差を防ぐ整数スケーリング計算）
+function getDigitsFromNumber(num, lvl) {
+  const keys = LEVEL_ROOMS[lvl];
+  let res = {};
+  const scaledNum = Math.round(num * 100);
+  keys.forEach(k => {
+    const scaledVal = Math.round(PLACE_CONFIGS[k].val * 100);
+    res[k] = Math.floor(scaledNum / scaledVal) % 10;
+  });
+  return res;
+}
+
+// どんな整数も漏れなく漢字・ひらがな読みに変換する汎用関数
+function numberToReading(num, isHiragana = false) {
+  if (num === 0) return isHiragana ? 'れい' : '零';
+  const digitsHira = ['', 'いち', 'に', 'さん', 'よん', 'ご', 'ろく', 'なな', 'はち', 'きゅう'];
+  const digitsKanji = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+  function convert4Digits(n, hira) {
+    let s = '';
+    const th = Math.floor(n / 1000);
+    const h = Math.floor((n % 1000) / 100);
+    const t = Math.floor((n % 100) / 10);
+    const o = n % 10;
+
+    if (th > 0) {
+      if (hira) {
+        s += (th === 1 ? '' : th === 3 ? 'さん' : th === 8 ? 'はっ' : digitsHira[th]) + (th === 3 ? 'ぜん' : 'せん');
+      } else {
+        s += (th === 1 ? '' : digitsKanji[th]) + '千';
+      }
+    }
+    if (h > 0) {
+      if (hira) {
+        s += (h === 1 ? '' : h === 3 ? 'さん' : h === 6 ? 'ろっ' : h === 8 ? 'はっ' : digitsHira[h]) +
+             (h === 3 ? 'びゃく' : (h === 6 || h === 8) ? 'ぴゃく' : 'ひゃく');
+      } else {
+        s += (h === 1 ? '' : digitsKanji[h]) + '百';
+      }
+    }
+    if (t > 0) {
+      if (hira) {
+        s += (t === 1 ? '' : digitsHira[t]) + 'じゅう';
+      } else {
+        s += (t === 1 ? '' : digitsKanji[t]) + '十';
+      }
+    }
+    if (o > 0) {
+      s += hira ? digitsHira[o] : digitsKanji[o];
+    }
+    return s;
+  }
+
+  const man = Math.floor(num / 10000);
+  const rest = num % 10000;
+  let result = '';
+
+  if (man > 0) {
+    result += convert4Digits(man, isHiragana) + (isHiragana ? 'まん' : '万');
+  }
+  if (rest > 0) {
+    result += convert4Digits(rest, isHiragana);
+  }
+  return result;
+}
+</script>
+</body>
+</html>
