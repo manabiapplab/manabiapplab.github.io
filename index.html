@@ -84,6 +84,9 @@
   .update-item .date{flex:none; color:var(--muted); font-size:13px; font-weight:700;}
   .update-item .arrow{margin-left:auto; color:var(--muted); flex:none;}
   .update-item.static{cursor:default;}
+  .updates-more{display:block; width:100%; background:none; border:none; border-top:1px solid #F0E4CE;
+    padding:12px 4px 2px; cursor:pointer; font-family:inherit; color:var(--teal);
+    font-weight:700; font-size:14px; text-align:center;}
   .card.flash{animation:flash 1.6s ease;}
   @keyframes flash{0%,60%{box-shadow:0 0 0 6px var(--yellow);}100%{box-shadow:6px 6px 0 rgba(31,42,68,.08);}}
   .toast{position:fixed; left:50%; bottom:24px; transform:translateX(-50%) translateY(80px);
@@ -136,8 +139,8 @@
   </main>
 </div>
 
-<footer>先生のための学習アプリ置き場（試作）｜教科 → 学年の順に探せます</footer>
-<div class="toast" id="toast">試作のため、URLはまだ設定されていません</div>
+<footer>まなびアプリラボ｜教科 → 学年の順に探せます</footer>
+<div class="toast" id="toast">URLをコピーしました</div>
 
 <script>
 // ===== データ =====
@@ -214,7 +217,8 @@ var UPDATES = [
   { date:"11/5", badge:"追加", subject:"sansuu", grade:"2年生", app:"九九練習", text:"算数・2年生に「九九練習」を追加しました" }
 ];
 var updEl = document.getElementById('update-list');
-UPDATES.forEach(function(u){
+var UPDATES_VISIBLE = 3;
+UPDATES.forEach(function(u, idx){
   var b = document.createElement('button');
   b.type = 'button';
   b.className = 'update-item' + (u.app ? '' : ' static');
@@ -232,8 +236,26 @@ UPDATES.forEach(function(u){
       }
     }, 60);
   });
+  if (idx >= UPDATES_VISIBLE) b.style.display = 'none';
+  b.dataset.folded = idx >= UPDATES_VISIBLE ? '1' : '';
   updEl.appendChild(b);
 });
+if (UPDATES.length > UPDATES_VISIBLE){
+  var moreBtn = document.createElement('button');
+  moreBtn.type = 'button';
+  moreBtn.className = 'updates-more';
+  var restCount = UPDATES.length - UPDATES_VISIBLE;
+  moreBtn.textContent = '過去のお知らせを見る（あと' + restCount + '件）▾';
+  var expanded = false;
+  moreBtn.addEventListener('click', function(){
+    expanded = !expanded;
+    updEl.querySelectorAll('[data-folded="1"]').forEach(function(el){
+      el.style.display = expanded ? '' : 'none';
+    });
+    moreBtn.textContent = expanded ? 'お知らせを閉じる ▴' : '過去のお知らせを見る（あと' + restCount + '件）▾';
+  });
+  updEl.appendChild(moreBtn);
+}
 
 // ===== トップ：教科カード =====
 var listEl = document.getElementById('subject-list');
