@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>くくのれんしゅう</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Hiragino Maru Gothic ProN', 'Rounded M+ 1c', 'Meiryo', sans-serif;
+            background-color: #f0f8ff;
+            text-align: center;
+            margin: 0;
+            padding: 10px;
+            color: #333;
+            user-select: none;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        h1 { color: #ff8c00; font-size: 24px; margin: 0 0 15px 0; }
+        
+        .card {
+            background-color: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 450px;
+            max-height: 100%;
+            overflow-y: auto;
+            transition: all 0.3s ease;
+        }
+        
+        /* === 設定画面 === */
+        .setup-group {
+            margin: 10px 0;
+            text-align: left;
+            background: #fffacd;
+            padding: 12px;
+            border-radius: 10px;
+        }
+        .setup-group label {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 15px;
+            color: #d2691e;
+        }
+        select {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: 2px solid #ffa07a;
+            background-color: white;
+            cursor: pointer;
+        }
+        select:disabled { background-color: #e9ecef; color: #6c757d; border-color: #ced4da; }
+        
+        /* === ゲーム画面共通 === */
+        #game-area { display: none; width: 100%; }
+        .instruction { font-size: 18px; font-weight: bold; color: #ff4500; margin: 5px 0 10px 0; }
+        #progress {
+            font-size: 15px;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 5px;
+            background-color: #e0ffff;
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        #question {
+            font-size: 50px;
+            font-weight: bold;
+            color: #4169e1;
+            margin: 5px 0;
+            line-height: 1.1;
+            white-space: nowrap;
+        }
+        #input-display {
+            font-size: 50px;
+            font-weight: bold;
+            color: #ff1493;
+            min-height: 60px;
+            margin-bottom: 5px;
+            line-height: 1.1;
+        }
+
+        /* === テンキー === */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 10px auto;
+            max-width: 300px;
+            width: 100%;
+        }
+        .keypad button {
+            padding: 15px 0;
+            font-size: 26px;
+            font-weight: bold;
+            border-radius: 12px;
+            border: none;
+            background-color: #f0f8ff;
+            color: #333;
+            box-shadow: 0 4px 0 #b0c4de;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent; 
+        }
+        .keypad button:active { transform: translateY(4px); box-shadow: none; }
+        .key-action { background-color: #ffdab9 !important; box-shadow: 0 4px 0 #f4a460 !important; font-size: 18px !important; }
+        .key-submit { background-color: #98fb98 !important; box-shadow: 0 4px 0 #3cb371 !important; font-size: 18px !important; }
+
+        /* === 読み方選択肢 === */
+        .choices-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin: 10px auto;
+            max-width: 350px;
+            width: 100%;
+        }
+        .choices-grid button {
+            padding: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 50px;
+            border: none;
+            background-color: #e0ffff;
+            color: #333;
+            box-shadow: 0 4px 0 #b0e0e6;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .choices-grid button:active { transform: translateY(4px); box-shadow: none; }
+        .choices-grid button:disabled { background-color: #d3d3d3; box-shadow: none; color: #888; transform: none; }
+
+        /* === ボタン・メッセージ === */
+        .btn {
+            background-color: #ff6347;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            padding: 15px 20px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #cd5c5c;
+            margin: 15px auto 5px;
+            width: 80%;
+            max-width: 300px;
+            display: block;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .btn:active { transform: translateY(4px); box-shadow: none; }
+        #reset-btn { background-color: #aaa; box-shadow: 0 4px 0 #888; font-size: 16px; padding: 12px 20px; width: auto; margin-top: 20px; }
+        
+        #message { font-size: 20px; font-weight: bold; margin-top: 10px; height: 30px; }
+        .correct { color: #ff1493; font-size: 26px !important; animation: pop 0.5s; }
+        .wrong { color: #4169e1; animation: shake 0.3s; }
+
+        /* タブレット横画面用の専用レイアウト */
+        @media (min-width: 600px) and (orientation: landscape) {
+            .card {
+                max-width: 850px; 
+                padding: 30px;
+            }
+            h1 { font-size: 28px; margin-bottom: 25px; }
+            #game-layout {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 20px;
+                margin-top: 10px;
+            }
+            #game-left {
+                flex: 1.2;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+            }
+            #game-right {
+                flex: 1;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+            }
+            .instruction { font-size: 22px; margin-bottom: 15px; }
+            #question { font-size: 60px; }
+            #input-display { font-size: 60px; min-height: 70px; }
+            #message { font-size: 24px; margin-top: 20px; }
+            
+            .keypad { max-width: 350px; gap: 12px; margin: 0; }
+            .keypad button { padding: 18px 0; font-size: 32px; border-radius: 15px; }
+            .key-action { font-size: 22px !important; }
+            .key-submit { font-size: 22px !important; }
+
+            .choices-grid { max-width: 400px; gap: 15px; margin: 0; }
+            .choices-grid button { padding: 20px; font-size: 24px; }
+        }
+
+        @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>✨ タッチでこたえる！くくのれんしゅう</h1>
+        
+        <!-- 設定画面 -->
+        <div id="setup-area">
+            <div class="setup-group">
+                <label>🎮 どっちで遊ぶ？</label>
+                <select id="mode-select">
+                    <option value="number">① すうじをいれる</option>
+                    <option value="yomi">② よみかたをえらぶ</option>
+                </select>
+            </div>
+
+            <div class="setup-group">
+                <label>📚 どのだんをれんしゅう？</label>
+                <select id="table-select" onchange="updateOrderText()">
+                    <option value="all">すべて(1〜9のだん)</option>
+                    <option value="1-5" selected>1〜5のだん</option>
+                    <option value="6-9">6〜9のだん</option>
+                    <option value="1">1のだんだけ</option>
+                    <option value="2">2のだんだけ</option>
+                    <option value="3">3のだんだけ</option>
+                    <option value="4">4のだんだけ</option>
+                    <option value="5">5のだんだけ</option>
+                    <option value="6">6のだんだけ</option>
+                    <option value="7">7のだんだけ</option>
+                    <option value="8">8のだんだけ</option>
+                    <option value="9">9のだんだけ</option>
+                </select>
+            </div>
+
+            <div class="setup-group">
+                <label>🎲 もんだいのじゅんばん</label>
+                <select id="order-select">
+                    <option value="sequential">じゅんばんどおり</option>
+                    <option value="random">ランダム(10もん)</option>
+                </select>
+            </div>
+            
+            <button class="btn" onclick="startGame()">スタート！</button>
+        </div>
+
+        <!-- ゲーム画面 -->
+        <div id="game-area">
+            <div id="game-layout">
+                <div id="game-left">
+                    <p id="instruction" class="instruction"></p>
+                    <div id="progress">1もんめ / ぜんぶで 10もん</div>
+                    <div id="question">? × ? =</div>
+                    <div id="input-display" style="display:none;">?</div>
+                    <div id="message">がんばれ！</div>
+                </div>
+                
+                <div id="game-right">
+                    <div id="number-input-area" class="keypad" style="display:none;">
+                        <button onclick="typeNum(1)">1</button>
+                        <button onclick="typeNum(2)">2</button>
+                        <button onclick="typeNum(3)">3</button>
+                        <button onclick="typeNum(4)">4</button>
+                        <button onclick="typeNum(5)">5</button>
+                        <button onclick="typeNum(6)">6</button>
+                        <button onclick="typeNum(7)">7</button>
+                        <button onclick="typeNum(8)">8</button>
+                        <button onclick="typeNum(9)">9</button>
+                        <button onclick="clearNum()" class="key-action">けす</button>
+                        <button onclick="typeNum(0)">0</button>
+                        <button onclick="submitNum()" class="key-submit">こたえる</button>
+                    </div>
+
+                    <div id="yomi-choice-area" class="choices-grid" style="display:none;">
+                    </div>
+                </div>
+            </div>
+
+            <button id="reset-btn" class="btn" onclick="resetGame()">🏠 さいしょにもどる</button>
+        </div>
+    </div>
+
+    <script>
+        let questions = [];
+        let currentQIndex = 0;
+        let totalQuestions = 0;
+        let gameMode = "";
+        let currentInputStr = "";
+        let isAnswering = false;
+
+        const kukuYomi = {
+            1: { 1:"いんいちがいち", 2:"いんにがに", 3:"いんさんがさん", 4:"いんしがし", 5:"いんごがご", 6:"いんろくがろく", 7:"いんしちがしち", 8:"いんはちがはち", 9:"いんくがく" },
+            2: { 1:"にいちがに", 2:"ににんがし", 3:"にさんがろく", 4:"にしがはち", 5:"にごじゅう", 6:"にろくじゅうに", 7:"にしちじゅうし", 8:"にはちじゅうろく", 9:"にくじゅうはち" },
+            3: { 1:"さんいちがさん", 2:"さんにがろく", 3:"さざんがく", 4:"さんしじゅうに", 5:"さんごじゅうご", 6:"さぶろくじゅうはち", 7:"さんしちにじゅういち", 8:"さんぱにじゅうし", 9:"さんくにじゅうしち" },
+            4: { 1:"しいちがし", 2:"しにがはち", 3:"しさんじゅうに", 4:"ししじゅうろく", 5:"しごにじゅう", 6:"しろくにじゅうし", 7:"ししちにじゅうはち", 8:"しはさんじゅうに", 9:"しくさんじゅうろく" },
+            5: { 1:"ごいちがご", 2:"ごにじゅう", 3:"ごさんじゅうご", 4:"ごしにじゅう", 5:"ごごにじゅうご", 6:"ごろくさんじゅう", 7:"ごしちさんじゅうご", 8:"ごはしじゅう", 9:"ごっくしじゅうご" },
+            6: { 1:"ろくいちがろく", 2:"ろくにじゅうに", 3:"ろくさんじゅうはち", 4:"ろくしにじゅうし", 5:"ろくごさんじゅう", 6:"ろくろくさんじゅうろく", 7:"ろくしちしじゅうに", 8:"ろくはしじゅうはち", 9:"ろっくごじゅうし" },
+            7: { 1:"しちいちがしち", 2:"しちにじゅうし", 3:"しちさんにじゅういち", 4:"しちしにじゅうはち", 5:"しちごさんじゅうご", 6:"しちろくしじゅうに", 7:"しちしちしじゅうく", 8:"しちはごじゅうろく", 9:"しちくろくじゅうさん" },
+            8: { 1:"はちいちがはち", 2:"はちにじゅうろく", 3:"はちさんにじゅうし", 4:"はちしさんじゅうに", 5:"はちごしじゅう", 6:"はちろくしじゅうはち", 7:"はちしちごじゅうろく", 8:"はっぱろくじゅうし", 9:"はっくしちじゅうに" },
+            9: { 1:"くいちがく", 2:"くにじゅうはち", 3:"くさんにじゅうしち", 4:"くしさんじゅうろく", 5:"くごしじゅうご", 6:"くろくごじゅうし", 7:"くしちろくじゅうさん", 8:"くはしちじゅうに", 9:"くくはちじゅういち" }
+        };
+
+        function updateOrderText() {
+            const tableSel = document.getElementById("table-select").value;
+            const orderSel = document.getElementById("order-select");
+            const isGroup = (tableSel === "all" || tableSel === "1-5" || tableSel === "6-9");
+            
+            if (isGroup) {
+                orderSel.value = "random";
+                orderSel.disabled = true;
+                orderSel.options[1].text = "ランダム（10もんでクリア）";
+            } else {
+                orderSel.disabled = false;
+                orderSel.options[1].text = "ランダム（だんをぜんぶ）";
+            }
+        }
+        window.onload = updateOrderText;
+
+        function startGame() {
+            gameMode = document.getElementById("mode-select").value;
+            const tableSel = document.getElementById("table-select").value;
+            const isGroup = (tableSel === "all" || tableSel === "1-5" || tableSel === "6-9");
+            const finalOrder = isGroup ? "random" : document.getElementById("order-select").value;
+            
+            questions = [];
+            let startTable = 1, endTable = 9;
+            if (tableSel === "1-5") { startTable = 1; endTable = 5; }
+            else if (tableSel === "6-9") { startTable = 6; endTable = 9; }
+            else if (tableSel !== "all") { startTable = parseInt(tableSel); endTable = parseInt(tableSel); }
+
+            for (let i = startTable; i <= endTable; i++) {
+                for (let j = 1; j <= 9; j++) {
+                    questions.push({ n1: i, n2: j, ans: i * j });
+                }
+            }
+
+            if (finalOrder === "random") {
+                for (let i = questions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [questions[i], questions[j]] = [questions[j], questions[i]];
+                }
+                if (isGroup) questions = questions.slice(0, 10);
+            }
+
+            totalQuestions = questions.length;
+            currentQIndex = 0;
+            isAnswering = false;
+            
+            document.getElementById("setup-area").style.display = "none";
+            document.getElementById("game-area").style.display = "block";
+            document.getElementById("game-layout").style.display = ""; 
+            document.getElementById("instruction").style.display = "block";
+
+            if (gameMode === "number") {
+                document.getElementById("instruction").innerText = "こたえの すうじ を いれてね！";
+                document.getElementById("number-input-area").style.display = "grid";
+                document.getElementById("input-display").style.display = "block";
+                document.getElementById("yomi-choice-area").style.display = "none";
+            } else {
+                document.getElementById("instruction").innerText = "ただしい よみかた を えらんでね！";
+                document.getElementById("number-input-area").style.display = "none";
+                document.getElementById("input-display").style.display = "none";
+                document.getElementById("yomi-choice-area").style.display = "flex";
+            }
+            
+            showQuestion();
+        }
+
+        function showQuestion() {
+            if (currentQIndex >= questions.length) {
+                document.getElementById("game-layout").style.display = "block";
+                document.getElementById("instruction").style.display = "none";
+                document.getElementById("progress").style.display = "none";
+                document.getElementById("question").innerText = "おわり！";
+                document.getElementById("input-display").style.display = "none";
+                document.getElementById("number-input-area").style.display = "none";
+                document.getElementById("yomi-choice-area").style.display = "none";
+                document.getElementById("message").innerText = "ぜんぶクリア！すごい！🎉";
+                document.getElementById("message").className = "correct";
+                return;
+            }
+            
+            isAnswering = false;
+            const q = questions[currentQIndex];
+            
+            document.getElementById("progress").style.display = "inline-block";
+            document.getElementById("progress").innerText = `${currentQIndex + 1}もんめ / ぜんぶで ${totalQuestions}もん`;
+            document.getElementById("message").innerText = "がんばれ！";
+            document.getElementById("message").className = "";
+
+            if (gameMode === "number") {
+                document.getElementById("question").innerText = `${q.n1} × ${q.n2} =`;
+                currentInputStr = "";
+                updateDisplayAnswer();
+            } else {
+                document.getElementById("question").innerText = `${q.n1} × ${q.n2} = ${q.ans}`;
+                setupYomiChoices(q);
+            }
+        }
+
+        function typeNum(num) {
+            if (isAnswering || currentInputStr.length >= 2) return;
+            currentInputStr += num;
+            updateDisplayAnswer();
+        }
+
+        function clearNum() {
+            if (isAnswering) return;
+            currentInputStr = "";
+            updateDisplayAnswer();
+        }
+
+        function updateDisplayAnswer() {
+            const display = document.getElementById("input-display");
+            display.innerText = currentInputStr === "" ? "?" : currentInputStr;
+            display.style.color = currentInputStr === "" ? "#ccc" : "#ff1493";
+        }
+
+        function submitNum() {
+            if (isAnswering || currentInputStr === "") return;
+            const q = questions[currentQIndex];
+            if (parseInt(currentInputStr) === q.ans) {
+                success();
+            } else {
+                failNumber();
+            }
+        }
+
+        function failNumber() {
+            const msgObj = document.getElementById("message");
+            msgObj.innerText = "❌ ちがうみたい。もういちど！";
+            msgObj.className = "wrong";
+            currentInputStr = ""; 
+            setTimeout(updateDisplayAnswer, 300);
+        }
+
+        function setupYomiChoices(q) {
+            const area = document.getElementById("yomi-choice-area");
+            area.innerHTML = "";
+            
+            let correctAns = kukuYomi[q.n1][q.n2];
+            let choices = [correctAns];
+            
+            while(choices.length < 2) {
+                let r2 = Math.floor(Math.random() * 9) + 1;
+                let dummy = kukuYomi[q.n1][r2];
+                if(!choices.includes(dummy)) choices.push(dummy);
+            }
+            
+            while(choices.length < 4) {
+                let r1 = Math.floor(Math.random() * 9) + 1;
+                let r2 = Math.floor(Math.random() * 9) + 1;
+                let dummy = kukuYomi[r1][r2];
+                if(!choices.includes(dummy)) choices.push(dummy);
+            }
+            
+            choices.sort(() => Math.random() - 0.5);
+            
+            choices.forEach(text => {
+                let btn = document.createElement("button");
+                btn.innerText = text;
+                btn.onclick = () => checkYomi(text, correctAns, btn);
+                area.appendChild(btn);
+            });
+        }
+
+        function checkYomi(selected, correct, btn) {
+            if (isAnswering) return;
+            
+            if (selected === correct) {
+                success();
+            } else {
+                btn.disabled = true;
+                const msgObj = document.getElementById("message");
+                msgObj.innerText = "❌ ちがうよ！ほかのをさがしてね";
+                msgObj.className = "wrong";
+            }
+        }
+
+        function success() {
+            isAnswering = true;
+            const msgObj = document.getElementById("message");
+            msgObj.innerText = "🌸 だいせいかい！ 🌸";
+            msgObj.className = "correct";
+            
+            currentQIndex++;
+            setTimeout(showQuestion, 1200);
+        }
+
+        function resetGame() {
+            document.getElementById("setup-area").style.display = "block";
+            document.getElementById("game-area").style.display = "none";
+            updateOrderText();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>かずとけいさんドリル</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Hiragino Maru Gothic ProN', 'Hiragino Sans', sans-serif;
+    background: #eef2ff;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    overflow: hidden;
+  }
+  .hidden { display: none !important; }
+
+  header { text-align: center; margin-bottom: 8px; flex-shrink: 0; }
+  header h1 { font-size: 1.5rem; font-weight: 700; color: #4338ca; margin: 0; }
+
+  nav { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; flex-shrink: 0; }
+  .tab-btn {
+    background: #6366f1; color: #fff;
+    font-size: 1rem; font-weight: 700;
+    padding: 8px 20px; border: none; border-radius: 9999px;
+    cursor: pointer; transition: all 0.15s ease; opacity: 0.7;
+    min-height: 2.75rem;
+  }
+  .tab-active { transform: scale(1.05); box-shadow: 0 4px 20px rgba(0,0,0,0.2); opacity: 1 !important; }
+
+  main { flex: 1; min-height: 0; width: 100%; max-width: 72rem; margin: 0 auto; }
+
+  .bounce { animation: bounce 0.3s ease; }
+  @keyframes bounce { 0%,100%{transform:scale(1)} 50%{transform:scale(1.15)} }
+  .pop { animation: pop 0.5s ease; }
+  @keyframes pop { 0%{transform:scale(0);opacity:0} 60%{transform:scale(1.2)} 100%{transform:scale(1);opacity:1} }
+
+  .card { background: #fff; }
+  .shadow-xl { box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1); }
+  .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1); }
+
+  /* ---------- Counter ---------- */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; height: 100%; align-items: stretch; }
+  .counter-card {
+    border-radius: 1.5rem; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  #counter-display { font-size: 7rem; line-height: 1; font-weight: 700; color: #4f46e5; }
+  .reset-btn {
+    background: #f43f5e; color: #fff;
+    margin-top: 24px; font-size: 1.125rem; font-weight: 700;
+    padding: 12px 32px; border: none; border-radius: 1rem;
+    cursor: pointer; transition: transform 0.1s ease; min-height: 3rem;
+  }
+  .reset-btn:active { transform: scale(0.95); }
+  .cnt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-content: center; }
+  .cnt-btn {
+    color: #fff; font-size: 1.5rem; font-weight: 700;
+    padding: 24px 8px; border: none; border-radius: 1rem;
+    cursor: pointer; transition: transform 0.1s ease;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    min-height: 4.5rem;
+  }
+  .cnt-btn:active { transform: scale(0.95); }
+  .cnt-pink { background: #f472b6; } .cnt-pink:hover { background: #ec4899; }
+  .cnt-sky { background: #38bdf8; } .cnt-sky:hover { background: #0ea5e9; }
+  .cnt-orange { background: #fb923c; } .cnt-orange:hover { background: #f97316; }
+  .cnt-teal { background: #2dd4bf; } .cnt-teal:hover { background: #14b8a6; }
+  .cnt-purple { background: #c084fc; } .cnt-purple:hover { background: #a855f7; }
+  .cnt-emerald { background: #34d399; } .cnt-emerald:hover { background: #10b981; }
+
+  /* ---------- Math ---------- */
+  .math-left { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .problem-card {
+    border-radius: 1.5rem; padding: 24px; text-align: center;
+    flex: 1; display: flex; flex-direction: column; justify-content: center;
+  }
+  .problem-label { font-size: 1rem; margin: 0 0 4px; color: #6b7280; }
+  .problem-text { font-size: 3.75rem; font-weight: 700; color: #4338ca; margin: 12px 0; line-height: 1.2; }
+  .result-feedback { text-align: center; font-size: 1.875rem; font-weight: 700; min-height: 2.5rem; }
+  .math-btns { display: flex; gap: 12px; flex-shrink: 0; }
+  .check-btn, .next-btn {
+    color: #fff; flex: 1; font-size: 1.25rem; font-weight: 700;
+    padding: 16px 8px; border: none; border-radius: 1rem;
+    cursor: pointer; transition: transform 0.1s ease; min-height: 3.5rem;
+  }
+  .check-btn { background: #22c55e; }
+  .next-btn { background: #6366f1; }
+  .check-btn:active, .next-btn:active { transform: scale(0.95); }
+
+  .pad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-content: center; }
+  .pad-btn {
+    background: #fff; color: #3730a3; border: 3px solid #c7d2fe;
+    font-size: 2rem; font-weight: 800; border-radius: 1.25rem;
+    min-height: 4.5rem; box-shadow: 0 4px 10px rgba(99,102,241,0.15);
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+    cursor: pointer; font-family: inherit;
+  }
+  .pad-btn:active { transform: scale(0.94); background: #e0e7ff; }
+  .pad-btn-util { background: #fef3c7; border-color: #fde68a; color: #92400e; font-size: 1.4rem; }
+  .pad-btn-util:active { background: #fde68a; }
+  .answer-display {
+    min-height: 5.5rem; display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; font-weight: 800; color: #1e1b4b;
+    border: 4px solid #a5b4fc; border-radius: 1rem; background: #eef2ff; letter-spacing: 0.05em;
+  }
+  .answer-display.empty { color: #a5b4fc; }
+
+  section.screen { height: 100%; }
+
+  /* Narrow portrait phones: shrink the big type so the two columns still fit without sideways scroll */
+  @media (max-width: 640px) {
+    #counter-display { font-size: 4rem; }
+    .cnt-btn { font-size: 1.1rem; padding: 16px 4px; }
+    .problem-text { font-size: 2rem; }
+    .answer-display { font-size: 2rem; min-height: 4rem; }
+    .pad-btn { font-size: 1.5rem; min-height: 3.75rem; }
+    .pad-btn-util { font-size: 1.1rem; }
+    .result-feedback { font-size: 1.25rem; }
+    .check-btn, .next-btn { font-size: 1rem; }
+    .problem-card { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1>かずとけいさんドリル</h1>
+  </header>
+
+  <nav>
+    <button id="tab-count" class="tab-btn tab-active" onclick="switchTab('count')">カウンター</button>
+    <button id="tab-math-level1" class="tab-btn" onclick="switchTab('math-level1')">レベル1</button>
+    <button id="tab-math-level2" class="tab-btn" onclick="switchTab('math-level2')">レベル2</button>
+    <button id="tab-math-level3" class="tab-btn" onclick="switchTab('math-level3')">レベル3</button>
+  </nav>
+
+  <main>
+    <!-- Counter Screen : left display / right buttons -->
+    <section id="screen-count" class="screen">
+      <div class="two-col">
+        <div class="card counter-card shadow-xl">
+          <div id="counter-display">0</div>
+          <button onclick="resetCount()" class="reset-btn shadow-lg">リセット</button>
+        </div>
+        <div class="cnt-grid">
+          <button onclick="changeCount(1)" class="cnt-btn cnt-pink shadow-lg">+1 ふやす</button>
+          <button onclick="changeCount(-1)" class="cnt-btn cnt-sky shadow-lg">-1 へらす</button>
+          <button onclick="changeCount(10)" class="cnt-btn cnt-orange shadow-lg">+10 ふやす</button>
+          <button onclick="changeCount(-10)" class="cnt-btn cnt-teal shadow-lg">-10 へらす</button>
+          <button onclick="changeCount(100)" class="cnt-btn cnt-purple shadow-lg">+100 ふやす</button>
+          <button onclick="changeCount(-100)" class="cnt-btn cnt-emerald shadow-lg">-100 へらす</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Math screens are built by JS template below (same structure x3) -->
+    <section id="screen-math-level1" class="screen hidden"></section>
+    <section id="screen-math-level2" class="screen hidden"></section>
+    <section id="screen-math-level3" class="screen hidden"></section>
+  </main>
+
+<script>
+// ---------- Build the 3 math screens (left: problem / right: number pad) ----------
+function mathScreenHTML(level) {
+  const suffix = level === 1 ? '' : '-level' + level;
+  const padTarget = level;
+  return `
+  <div class="two-col">
+    <div class="math-left">
+      <div class="card problem-card shadow-xl">
+        <p class="problem-label">もんだい</p>
+        <div id="problem-text${suffix}" class="problem-text"></div>
+        <div id="answer-display${suffix}" class="answer-display empty">?</div>
+      </div>
+      <div id="result-feedback${suffix}" class="result-feedback"></div>
+      <div class="math-btns">
+        <button onclick="checkAnswer(${level})" class="check-btn shadow-lg">こたえあわせ</button>
+        <button onclick="nextProblem(${level})" class="next-btn shadow-lg">つぎのもんだい</button>
+      </div>
+    </div>
+    <div class="pad-grid">
+      ${[1,2,3,4,5,6,7,8,9].map(n => `<button class="pad-btn" onclick="padInput(${padTarget}, '${n}')">${n}</button>`).join('')}
+      <button class="pad-btn pad-btn-util" onclick="padClear(${padTarget})">けす</button>
+      <button class="pad-btn" onclick="padInput(${padTarget}, '0')">0</button>
+      <button class="pad-btn pad-btn-util" onclick="padBackspace(${padTarget})">←</button>
+    </div>
+  </div>`;
+}
+document.getElementById('screen-math-level1').innerHTML = mathScreenHTML(1);
+document.getElementById('screen-math-level2').innerHTML = mathScreenHTML(2);
+document.getElementById('screen-math-level3').innerHTML = mathScreenHTML(3);
+
+// ---------- State ----------
+let count = 0;
+let activeTab = 'count';
+const answers = { 1: '', 2: '', 3: '' };        // entered digits per level
+const correctAnswers = { 1: 0, 2: 0, 3: 0 };   // correct answer per level
+const MAX_DIGITS = 4; // largest possible answer is 1800 (level 3) / 1080 (level 2)
+
+function suffixOf(level) { return level === 1 ? '' : '-level' + level; }
+
+function renderAnswer(level) {
+  const el = document.getElementById('answer-display' + suffixOf(level));
+  const v = answers[level];
+  el.textContent = v === '' ? '?' : v;
+  el.classList.toggle('empty', v === '');
+}
+function padInput(level, digit) {
+  let v = answers[level];
+  if (v.length >= MAX_DIGITS) return;
+  v = (v === '0') ? digit : v + digit;
+  answers[level] = v;
+  renderAnswer(level);
+}
+function padBackspace(level) { answers[level] = answers[level].slice(0, -1); renderAnswer(level); }
+function padClear(level) { answers[level] = ''; renderAnswer(level); }
+
+// Physical keyboard support (for PC use): digits / Backspace / Enter = check
+document.addEventListener('keydown', (e) => {
+  const level = { 'math-level1': 1, 'math-level2': 2, 'math-level3': 3 }[activeTab];
+  if (!level) return;
+  if (/^[0-9]$/.test(e.key)) padInput(level, e.key);
+  else if (e.key === 'Backspace') padBackspace(level);
+  else if (e.key === 'Enter') checkAnswer(level);
+});
+
+// ---------- Tabs ----------
+function switchTab(tab) {
+  activeTab = tab;
+  const tabs = {
+    'count': [document.getElementById('tab-count'), document.getElementById('screen-count')],
+    'math-level1': [document.getElementById('tab-math-level1'), document.getElementById('screen-math-level1')],
+    'math-level2': [document.getElementById('tab-math-level2'), document.getElementById('screen-math-level2')],
+    'math-level3': [document.getElementById('tab-math-level3'), document.getElementById('screen-math-level3')]
+  };
+  Object.values(tabs).forEach(([t, s]) => { s.classList.add('hidden'); t.classList.remove('tab-active'); t.style.opacity = '0.7'; });
+  const [activeTabBtn, activeScreen] = tabs[tab];
+  activeScreen.classList.remove('hidden');
+  activeTabBtn.classList.add('tab-active');
+  activeTabBtn.style.opacity = '1';
+  if (tab === 'math-level1' && !document.getElementById('problem-text').textContent) nextProblem(1);
+  if (tab === 'math-level2' && !document.getElementById('problem-text-level2').textContent) nextProblem(2);
+  if (tab === 'math-level3' && !document.getElementById('problem-text-level3').textContent) nextProblem(3);
+}
+
+// ---------- Counter (original logic) ----------
+function changeCount(n) {
+  count = Math.max(0, count + n);
+  const el = document.getElementById('counter-display');
+  el.textContent = count;
+  el.classList.remove('bounce'); void el.offsetWidth; el.classList.add('bounce');
+}
+function resetCount() {
+  count = 0;
+  document.getElementById('counter-display').textContent = '0';
+}
+
+// ---------- Problems (original generation logic, per level) ----------
+function generateProblem(level) {
+  let a, b;
+  if (level === 1) {          // 10, 20, ..., 90  x  10, 20, ..., 90
+    a = (Math.floor(Math.random() * 9) + 1) * 10;
+    b = (Math.floor(Math.random() * 9) + 1) * 10;
+  } else if (level === 2) {   // 100..990 (step 10)  x  10, 20, ..., 90
+    a = (Math.floor(Math.random() * 90) + 10) * 10;
+    b = (Math.floor(Math.random() * 9) + 1) * 10;
+  } else {                    // 100, 200, ..., 900  x  100, 200, ..., 900
+    a = (Math.floor(Math.random() * 9) + 1) * 100;
+    b = (Math.floor(Math.random() * 9) + 1) * 100;
+  }
+  const isAdd = Math.random() > 0.5;
+  if (isAdd) return { text: `${a} + ${b} = ?`, answer: a + b };
+  const [num1, num2] = a >= b ? [a, b] : [b, a];
+  return { text: `${num1} - ${num2} = ?`, answer: num1 - num2 };
+}
+
+function nextProblem(level) {
+  const s = suffixOf(level);
+  document.getElementById('result-feedback' + s).textContent = '';
+  answers[level] = '';
+  renderAnswer(level);
+  const p = generateProblem(level);
+  correctAnswers[level] = p.answer;
+  document.getElementById('problem-text' + s).textContent = p.text;
+}
+
+function checkAnswer(level) {
+  const s = suffixOf(level);
+  const fb = document.getElementById('result-feedback' + s);
+  const val = answers[level] === '' ? NaN : parseInt(answers[level], 10);
+  fb.classList.remove('pop'); void fb.offsetWidth; fb.classList.add('pop');
+  if (val === correctAnswers[level]) { fb.textContent = '🎉 せいかい！'; fb.style.color = '#16a34a'; }
+  else { fb.textContent = `ざんねん… こたえは ${correctAnswers[level]}`; fb.style.color = '#dc2626'; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>かけざんれんしゅう</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 丸みのあるやさしい日本語フォント (M PLUS Rounded 1c & Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;800&family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        creamBg: '#FBF3E4',
+                        creamFooter: '#FDF1E1',
+                        cardWhite: '#FFFDF9',
+                        softBeige: '#F6EADF',
+                        softBorder: '#EBD8C5',
+                        terracotta: '#C84E0A',
+                        terracottaHover: '#B04100',
+                        darkBrown: '#5C3616',
+                        midBrown: '#7E5232',
+                        mutedBrown: '#A8866B',
+                        disabledTan: '#DFC5AC',
+                        answerGreen: '#1D7B3B'
+                    },
+                    boxShadow: {
+                        card: '0 8px 24px rgba(126, 82, 50, 0.08)',
+                        startBtn: '0 6px 18px rgba(200, 75, 0, 0.25)',
+                        btnActive: '0 4px 12px rgba(200, 75, 0, 0.22)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 基本スタイルとランドスケープ最適化 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100vh;
+            background-color: #FBF3E4;
+            color: #5C3616;
+            font-family: 'M PLUS Rounded 1c', 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overflow-x: hidden;
+        }
+
+        /* 押下時の心地よい沈み込みアニメーション */
+        .pressable {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .pressable:active:not(:disabled) {
+            transform: translateY(3px) scale(0.985);
+        }
+
+        /* 答え表示時のポップイン演出 */
+        @keyframes popIn {
+            0% {
+                opacity: 0;
+                transform: scale(0.65) translateY(10px);
+            }
+            70% {
+                opacity: 1;
+                transform: scale(1.06) translateY(-2px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+        .animate-answer-pop {
+            animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 式のやさしい出現アニメーション */
+        @keyframes fadeSlideUp {
+            0% {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-question-in {
+            animation: fadeSlideUp 0.25s ease-out forwards;
+        }
+
+        /* 花丸回転アニメーション */
+        @keyframes hanamaruSpin {
+            0% {
+                transform: scale(0.7) rotate(-18deg);
+                opacity: 0;
+            }
+            70% {
+                transform: scale(1.06) rotate(4deg);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+        .animate-hanamaru {
+            animation: hanamaruSpin 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 大きなかけざん式のレスポンシブサイズ（画面ぱんぱん拡大） */
+        .equation-text {
+            font-size: clamp(4.5rem, min(17vw, 29vh), 15.5rem);
+            line-height: 1.05;
+            font-weight: 900;
+            letter-spacing: 0.01em;
+            white-space: nowrap;
+        }
+
+        /* 読み方なし（通常）の式をさらに大きく中央配置 */
+        .equation-text--no-reading {
+            font-size: clamp(5.2rem, min(19vw, 35vh), 17rem);
+        }
+
+        /* くくのよみかた（式の上にゆったり字間で表示） */
+        .reading-text {
+            font-size: clamp(2rem, min(6.2vw, 9.5vh), 5.2rem);
+            line-height: 1.25;
+            font-weight: 800;
+            letter-spacing: 0.24em;
+            white-space: nowrap;
+        }
+
+        /* 答え表示時の横幅確保とスムーズな展開 */
+        #answer-num {
+            display: inline-block;
+            margin-left: 0.14em;
+        }
+        #answer-num.hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body class="bg-[#FDF6E9] text-[#5C3616] w-screen h-screen overflow-hidden flex flex-col justify-between">
+
+    <!-- ========================================================= -->
+    <!-- 1. 設定画面                                                 -->
+    <!-- ========================================================= -->
+    <div id="setup-screen" class="flex-1 flex flex-col justify-between w-full h-full overflow-hidden">
+        <!-- メインコンテンツ領域（横画面 2カラム） -->
+        <main class="w-full max-w-[1280px] mx-auto px-4 sm:px-7 pt-3 sm:pt-5 pb-3 flex-1 flex flex-col justify-center min-h-0">
+            <!-- タイトル -->
+            <header class="text-center mb-3 sm:mb-5 shrink-0">
+                <h1 class="text-2xl sm:text-3xl md:text-4xl font-black text-[#C84B00] tracking-wider">
+                    かけざんれんしゅう
+                </h1>
+            </header>
+
+            <!-- 左右 2カラムカード -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 items-stretch">
+
+                <!-- 左カード：だん をえらぶ（7カラム相当） -->
+                <section
+                    aria-label="だん をえらぶ"
+                    class="md:col-span-7 bg-cardWhite rounded-[28px] p-5 sm:p-6 md:p-7 shadow-card border border-softBeige flex flex-col justify-between"
+                >
+                    <div>
+                        <div class="flex flex-wrap items-baseline gap-2 mb-4">
+                            <h2 class="text-lg sm:text-xl font-extrabold text-darkBrown">だん をえらぶ</h2>
+                            <span class="text-xs sm:text-sm font-bold text-midBrown">（なんこでもOK）</span>
+                        </div>
+
+                        <!-- 1〜9 の 3×3 グリッド -->
+                        <div id="dan-grid" class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                            <!-- JSで1〜9のボタンを生成 -->
+                        </div>
+                    </div>
+
+                    <!-- 下部「ぜんぶ」「クリア」ボタン -->
+                    <div class="flex justify-end items-center gap-3 mt-4 pt-1">
+                        <button
+                            id="btn-select-all"
+                            type="button"
+                            class="pressable px-5 py-2.5 rounded-2xl bg-cardWhite border-2 border-softBorder text-darkBrown font-extrabold text-sm sm:text-base hover:bg-softBeige cursor-pointer"
+                        >
+                            ぜんぶ
+                        </button>
+                        <button
+                            id="btn-clear-all"
+                            type="button"
+                            class="pressable px-5 py-2.5 rounded-2xl bg-cardWhite border-2 border-softBorder text-darkBrown font-extrabold text-sm sm:text-base hover:bg-softBeige cursor-pointer"
+                        >
+                            クリア
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 右カード：各種設定（5カラム相当） -->
+                <section
+                    aria-label="れんしゅうの せってい"
+                    class="md:col-span-5 bg-cardWhite rounded-[28px] p-5 sm:p-6 md:p-7 shadow-card border border-softBeige flex flex-col justify-between gap-3.5 sm:gap-4"
+                >
+                    <!-- しゅつだいじゅん -->
+                    <div>
+                        <div class="text-sm sm:text-base font-extrabold text-darkBrown mb-1.5">しゅつだいじゅん</div>
+                        <div class="grid grid-cols-2 bg-softBeige p-1 rounded-2xl gap-1">
+                            <button
+                                id="order-random"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                ランダム
+                            </button>
+                            <button
+                                id="order-sequential"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                じゅんばん
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- もんだいすう -->
+                    <div>
+                        <div class="text-sm sm:text-base font-extrabold text-darkBrown mb-1.5">もんだいすう</div>
+                        <div class="flex items-center justify-between bg-softBeige p-1 rounded-2xl">
+                            <button
+                                id="count-minus"
+                                type="button"
+                                aria-label="もんだいすうを へらす"
+                                class="pressable w-12 sm:w-14 h-11 rounded-xl bg-cardWhite border border-softBorder text-terracotta font-black text-2xl flex items-center justify-center hover:bg-creamBg cursor-pointer"
+                            >
+                                −
+                            </button>
+                            <div class="text-center font-extrabold text-darkBrown select-none">
+                                <span id="question-count-value" class="text-xl sm:text-2xl font-black">18</span>
+                                <span class="text-sm sm:text-base ml-0.5">もん</span>
+                            </div>
+                            <button
+                                id="count-plus"
+                                type="button"
+                                aria-label="もんだいすうを ふやす"
+                                class="pressable w-12 sm:w-14 h-11 rounded-xl bg-cardWhite border border-softBorder text-terracotta font-black text-2xl flex items-center justify-center hover:bg-creamBg cursor-pointer"
+                            >
+                                ＋
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- くくの よみかた -->
+                    <div>
+                        <div class="text-sm sm:text-base font-extrabold text-darkBrown mb-1.5">くくの よみかた</div>
+                        <div class="grid grid-cols-2 bg-softBeige p-1 rounded-2xl gap-1">
+                            <button
+                                id="reading-on"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                あり
+                            </button>
+                            <button
+                                id="reading-off"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                なし
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- よみあげ（こえ） -->
+                    <div>
+                        <div class="text-sm sm:text-base font-extrabold text-darkBrown mb-1.5">よみあげ（こえ）</div>
+                        <div class="grid grid-cols-2 bg-softBeige p-1 rounded-2xl gap-1">
+                            <button
+                                id="voice-on"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                あり
+                            </button>
+                            <button
+                                id="voice-off"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                なし
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- すすみかた -->
+                    <div>
+                        <div class="text-sm sm:text-base font-extrabold text-darkBrown mb-1.5">すすみかた</div>
+                        <div class="grid grid-cols-2 bg-softBeige p-1 rounded-2xl gap-1">
+                            <button
+                                id="advance-tap"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                タップ
+                            </button>
+                            <button
+                                id="advance-auto"
+                                type="button"
+                                class="pressable py-2.5 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer transition-colors"
+                            >
+                                じどう
+                            </button>
+                        </div>
+                    </div>
+
+                </section>
+            </div>
+        </main>
+
+        <!-- 画面下部フッター：スタートボタン -->
+        <footer class="w-full bg-creamFooter border-t border-softBeige/70 py-3.5 sm:py-4 px-4 flex flex-col items-center justify-center">
+            <button
+                id="btn-start"
+                type="button"
+                disabled
+                class="pressable w-full max-w-[360px] py-3.5 sm:py-4 rounded-full font-black text-xl sm:text-2xl tracking-widest text-white transition-all cursor-pointer disabled:cursor-not-allowed"
+            >
+                スタート
+            </button>
+            <p id="start-hint" class="text-xs sm:text-sm font-bold text-mutedBrown mt-1.5 h-5">
+                だんを えらんでね
+            </p>
+        </footer>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 2. れんしゅう画面                                           -->
+    <!-- ========================================================= -->
+    <div id="practice-screen" class="hidden fixed inset-0 bg-white flex flex-col justify-between z-20 overflow-hidden">
+        <!-- 上部バー：余白を最小限にし、左上に控えめな「もどる」ボタンを配置 -->
+        <header class="w-full px-3 sm:px-4 pt-2 sm:pt-2.5 flex items-center justify-between gap-2 z-10">
+            <button
+                id="btn-back"
+                type="button"
+                class="pressable px-3 py-1 rounded-full bg-creamBg/90 border border-softBeige text-midBrown font-extrabold text-xs sm:text-sm hover:bg-softBeige cursor-pointer shrink-0"
+            >
+                ← もどる
+            </button>
+
+            <!-- 進捗バッジ（控えめに配置） -->
+            <div id="progress-badge" class="px-2.5 py-0.5 rounded-full bg-creamBg/80 text-mutedBrown font-bold text-xs shrink-0">
+                1 / 18
+            </div>
+        </header>
+
+        <!-- 画面中央：問題エリア（タップ可能なステージ。画面いっぱいに広げ、視線が迷わないようにする） -->
+        <main
+            id="stage-area"
+            role="button"
+            tabindex="0"
+            aria-label="タップで こたえを ひょうじ、または つぎの もんだいへ すすむ"
+            class="flex-1 w-full h-full flex flex-col items-center justify-center px-2 sm:px-4 cursor-pointer select-none focus:outline-none overflow-hidden"
+        >
+            <!-- くくのよみかた表示エリア（「あり」のとき式の上に前半を茶色で表示し、答え表示後に続けて緑色で後半を表示） -->
+            <div
+                id="reading-display"
+                class="hidden reading-text mb-2 sm:mb-4 text-center px-3 max-w-full"
+            >
+                <span id="reading-prefix" class="text-darkBrown"></span><span id="reading-suffix" class="text-answerGreen hidden"></span>
+            </div>
+
+            <div id="equation-box" class="equation-text w-full flex items-center justify-center">
+                <span id="num-a" class="text-darkBrown">6</span>
+                <span class="text-darkBrown mx-[0.08em]">×</span>
+                <span id="num-b" class="text-darkBrown">6</span>
+                <span class="text-darkBrown mx-[0.08em]">=</span>
+                <span id="answer-num" class="text-answerGreen hidden">36</span>
+            </div>
+
+            <!-- ステータス表示（じどうモード時のみ控えめに表示） -->
+            <div id="auto-status" class="hidden mt-2 text-xs sm:text-sm font-bold text-mutedBrown/80">
+                じどうで こたえが でるよ
+            </div>
+        </main>
+
+        <!-- 下部：余白を最小限にし、控えめなガイダンステキストのみ表示 -->
+        <div class="h-5 sm:h-6 flex items-center justify-center text-[11px] sm:text-xs font-bold text-mutedBrown/60 pointer-events-none pb-1">
+            <span id="tap-guide">タップで こたえが でるよ</span>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- 3. おつかれさま（完了）オーバーレイ                          -->
+    <!-- ========================================================= -->
+    <div id="complete-screen" class="hidden fixed inset-0 bg-creamBg/95 backdrop-blur-xs flex items-center justify-center p-4 z-30">
+        <div class="w-full max-w-[540px] bg-cardWhite rounded-[32px] p-6 sm:p-9 shadow-card border-2 border-softBeige text-center flex flex-col items-center">
+            <!-- 花丸 SVG イラスト -->
+            <div class="animate-hanamaru mb-4">
+                <svg width="112" height="112" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <!-- 花びら風の外輪（テラコッタ） -->
+                    <path
+                        d="M60 8C66 8 70 15 76 16C82 17 89 13 94 17C99 21 98 29 102 34C106 39 113 41 114 47C115 53 109 58 109 64C109 70 115 75 114 81C113 87 106 89 102 94C98 99 99 107 94 111C89 115 82 111 76 112C70 113 66 120 60 120C54 120 50 113 44 112C38 111 31 115 26 111C21 107 22 99 18 94C14 89 7 87 6 81C5 75 11 70 11 64C11 58 5 53 6 47C7 41 14 39 18 34C22 29 21 21 26 17C31 13 38 17 44 16C50 15 54 8 60 8Z"
+                        fill="#FFE6D5"
+                        stroke="#C84E0A"
+                        stroke-width="4"
+                    />
+                    <!-- 内側の円 -->
+                    <circle cx="60" cy="64" r="36" fill="#FFFDF9" stroke="#C84E0A" stroke-width="3" stroke-dasharray="6 5" />
+                    <!-- ほほえみ顔＆花丸テキスト -->
+                    <text x="60" y="72" text-anchor="middle" fill="#C84E0A" font-family="'M PLUS Rounded 1c', sans-serif" font-weight="900" font-size="24">
+                        満点！
+                    </text>
+                    <!-- 上部リボン -->
+                    <path d="M36 16L60 28L84 16" stroke="#1D7B3B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+            </div>
+
+            <h2 class="text-2xl sm:text-3xl font-black text-terracotta mb-2">
+                よくがんばったね！
+            </h2>
+            <p id="complete-summary" class="text-base sm:text-lg font-extrabold text-darkBrown mb-6">
+                18もん ぜんぶ おわったよ
+            </p>
+
+            <div class="flex flex-col sm:flex-row gap-3 w-full">
+                <button
+                    id="btn-retry-same"
+                    type="button"
+                    class="pressable flex-1 py-3.5 px-5 rounded-2xl bg-[#C84B00] text-white font-black text-base sm:text-lg shadow-btnActive hover:bg-[#B04100] cursor-pointer"
+                >
+                    もういちど
+                </button>
+                <button
+                    id="btn-reselect-dan"
+                    type="button"
+                    class="pressable flex-1 py-3.5 px-5 rounded-2xl bg-softBeige border-2 border-softBorder text-[#4A2C11] font-extrabold text-base sm:text-lg hover:bg-creamFooter cursor-pointer"
+                >
+                    せっていに もどる
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- JavaScript アプリケーションロジック                         -->
+    <!-- ========================================================= -->
+    <script>
+    /**
+     * 1. 九九のひらがな読み方データ（1〜9の段 × 1〜9 全81通り）
+     * front: 問題表示時に茶色で表示する前半（例: 「はっく」）
+     * back: 答え表示時に緑色で後ろに続く後半（例: 「しじゅうに」）
+     */
+    const KUKU_READINGS = {
+        1: {
+            1: { front: 'いんいちが', back: 'いち' },
+            2: { front: 'いんにが', back: 'に' },
+            3: { front: 'いんさんが', back: 'さん' },
+            4: { front: 'いんしが', back: 'し' },
+            5: { front: 'いんごが', back: 'ご' },
+            6: { front: 'いんろくが', back: 'ろく' },
+            7: { front: 'いんしちが', back: 'しち' },
+            8: { front: 'いんはちが', back: 'はち' },
+            9: { front: 'いんくが', back: 'く' }
+        },
+        2: {
+            1: { front: 'にいちが', back: 'に' },
+            2: { front: 'ににんが', back: 'し' },
+            3: { front: 'にさんが', back: 'ろく' },
+            4: { front: 'にしが', back: 'はち' },
+            5: { front: 'にご', back: 'じゅう' },
+            6: { front: 'にろく', back: 'じゅうに' },
+            7: { front: 'にしち', back: 'じゅうし' },
+            8: { front: 'にはち', back: 'じゅうろく' },
+            9: { front: 'にく', back: 'じゅうはち' }
+        },
+        3: {
+            1: { front: 'さんいちが', back: 'さん' },
+            2: { front: 'さんにが', back: 'ろく' },
+            3: { front: 'さざんが', back: 'く' },
+            4: { front: 'さんし', back: 'じゅうに' },
+            5: { front: 'さんご', back: 'じゅうご' },
+            6: { front: 'さぶろく', back: 'じゅうはち' },
+            7: { front: 'さんしち', back: 'にじゅういち' },
+            8: { front: 'さんぱ', back: 'にじゅうし' },
+            9: { front: 'さんく', back: 'にじゅうしち' }
+        },
+        4: {
+            1: { front: 'しいちが', back: 'し' },
+            2: { front: 'しにが', back: 'はち' },
+            3: { front: 'しさん', back: 'じゅうに' },
+            4: { front: 'しし', back: 'じゅうろく' },
+            5: { front: 'しご', back: 'にじゅう' },
+            6: { front: 'しろく', back: 'にじゅうし' },
+            7: { front: 'ししち', back: 'にじゅうはち' },
+            8: { front: 'しは', back: 'さんじゅうに' },
+            9: { front: 'しく', back: 'さんじゅうろく' }
+        },
+        5: {
+            1: { front: 'ごいちが', back: 'ご' },
+            2: { front: 'ごに', back: 'じゅう' },
+            3: { front: 'ごさん', back: 'じゅうご' },
+            4: { front: 'ごし', back: 'にじゅう' },
+            5: { front: 'ごご', back: 'にじゅうご' },
+            6: { front: 'ごろく', back: 'さんじゅう' },
+            7: { front: 'ごしち', back: 'さんじゅうご' },
+            8: { front: 'ごは', back: 'しじゅう' },
+            9: { front: 'ごっく', back: 'しじゅうご' }
+        },
+        6: {
+            1: { front: 'ろくいちが', back: 'ろく' },
+            2: { front: 'ろくに', back: 'じゅうに' },
+            3: { front: 'ろくさん', back: 'じゅうはち' },
+            4: { front: 'ろくし', back: 'にじゅうし' },
+            5: { front: 'ろくご', back: 'さんじゅう' },
+            6: { front: 'ろくろく', back: 'さんじゅうろく' },
+            7: { front: 'ろくしち', back: 'しじゅうに' },
+            8: { front: 'ろくは', back: 'しじゅうはち' },
+            9: { front: 'ろっく', back: 'ごじゅうし' }
+        },
+        7: {
+            1: { front: 'しちいちが', back: 'しち' },
+            2: { front: 'しちに', back: 'じゅうし' },
+            3: { front: 'しちさん', back: 'にじゅういち' },
+            4: { front: 'しちし', back: 'にじゅうはち' },
+            5: { front: 'しちご', back: 'さんじゅうご' },
+            6: { front: 'しちろく', back: 'しじゅうに' },
+            7: { front: 'しちしち', back: 'しじゅうく' },
+            8: { front: 'しちは', back: 'ごじゅうろく' },
+            9: { front: 'しちく', back: 'ろくじゅうさん' }
+        },
+        8: {
+            1: { front: 'はちいちが', back: 'はち' },
+            2: { front: 'はちに', back: 'じゅうろく' },
+            3: { front: 'はちさん', back: 'にじゅうし' },
+            4: { front: 'はちし', back: 'さんじゅうに' },
+            5: { front: 'はちご', back: 'しじゅう' },
+            6: { front: 'はちろく', back: 'しじゅうはち' },
+            7: { front: 'はちしち', back: 'ごじゅうろく' },
+            8: { front: 'はっぱ', back: 'ろくじゅうし' },
+            9: { front: 'はっく', back: 'しじゅうに' }
+        },
+        9: {
+            1: { front: 'くいちが', back: 'く' },
+            2: { front: 'くに', back: 'じゅうはち' },
+            3: { front: 'くさん', back: 'にじゅうしち' },
+            4: { front: 'くし', back: 'さんじゅうろく' },
+            5: { front: 'くご', back: 'しじゅうご' },
+            6: { front: 'くろく', back: 'ごじゅうし' },
+            7: { front: 'くしち', back: 'ろくじゅうさん' },
+            8: { front: 'くは', back: 'しちじゅうに' },
+            9: { front: 'くく', back: 'はちじゅういち' }
+        }
+    };
+
+    /**
+     * 2. 優しい木琴/チャイム風 効果音エンジン（Web Audio API）
+     */
+    const SoundFX = (() => {
+        let ctx = null;
+
+        function getContext() {
+            if (!ctx) {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (AudioCtx) {
+                    ctx = new AudioCtx();
+                }
+            }
+            if (ctx && ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+            }
+            return ctx;
+        }
+
+        // 木琴風の温かみのあるトーンを鳴らす内部ヘルパー
+        function playMarimbaNote(freq, startTimeOffset = 0, duration = 0.24, volume = 0.16) {
+            try {
+                const audioCtx = getContext();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime + startTimeOffset;
+
+                // 基音（柔らかいサイン波/三角波ミックス）
+                const osc = audioCtx.createOscillator();
+                const overtone = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                const overtoneGain = audioCtx.createGain();
+
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, now);
+
+                // 木琴らしい倍音（4倍音）を短く重ねる
+                overtone.type = 'triangle';
+                overtone.frequency.setValueAtTime(freq * 4, now);
+
+                overtoneGain.gain.setValueAtTime(volume * 0.25, now);
+                overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.045);
+
+                gain.gain.setValueAtTime(0.0001, now);
+                gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                osc.connect(gain);
+                overtone.connect(overtoneGain);
+                overtoneGain.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(now);
+                overtone.start(now);
+                osc.stop(now + duration + 0.02);
+                overtone.stop(now + 0.06);
+            } catch (err) {
+                // 音声再生エラー時はサイレントに継続
+            }
+        }
+
+        return {
+            // ボタンやだん選択時のやさしいタップ音
+            playTap() {
+                playMarimbaNote(587.33, 0, 0.12, 0.12); // D5
+            },
+            // 答え表示時の「ぽんっ」という心地よい音
+            playReveal() {
+                playMarimbaNote(523.25, 0, 0.18, 0.15); // C5
+                playMarimbaNote(783.99, 0.055, 0.24, 0.14); // G5
+            },
+            // 次の問題へ進むときの軽やかな音
+            playNext() {
+                playMarimbaNote(659.25, 0, 0.14, 0.11); // E5
+            },
+            // ぜんぶ終わったときの優しいファンファーレ
+            playComplete() {
+                playMarimbaNote(523.25, 0.00, 0.22, 0.16); // ド
+                playMarimbaNote(659.25, 0.13, 0.22, 0.16); // ミ
+                playMarimbaNote(783.99, 0.26, 0.25, 0.16); // ソ
+                playMarimbaNote(1046.50, 0.40, 0.50, 0.18); // 高いド
+            }
+        };
+    })();
+
+    /**
+     * 3. 読み上げ（こえ）エンジン（Web Speech API）
+     */
+    const VoiceEngine = (() => {
+        function stop() {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel();
+                }
+            } catch (err) {
+                // 無視
+            }
+        }
+
+        function speak(text) {
+            if (!state.voice) return;
+            try {
+                if (!('speechSynthesis' in window)) return;
+                window.speechSynthesis.cancel();
+
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = 'ja-JP';
+                utter.rate = 0.95; // 子どもにも聞き取りやすい少しゆっくりめ
+                utter.pitch = 1.12; // 少し明るく優しい声の高さ
+
+                // 日本語音声があれば優先選択
+                const voices = window.speechSynthesis.getVoices();
+                const jaVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+                if (jaVoice) {
+                    utter.voice = jaVoice;
+                }
+
+                window.speechSynthesis.speak(utter);
+            } catch (err) {
+                // 読み上げ非対応環境でもエラーにならないようにする
+            }
+        }
+
+        return { speak, stop };
+    })();
+
+    /**
+     * 4. アプリケーション状態管理
+     */
+    const state = {
+        selectedDans: new Set(), // 選択中の段（1〜9）
+        order: 'random',         // 'random' | 'sequential'
+        questionCount: 18,       // 1〜81
+        reading: false,          // くくの よみかた: true('あり') | false('なし')
+        voice: false,            // よみあげ（こえ）: true('あり') | false('なし')
+        advance: 'tap',          // すすみかた: 'tap' | 'auto'
+
+        // れんしゅう進行状態
+        questions: [],           // [{ a, b, answer, reading }]
+        currentIndex: 0,
+        phase: 'question',       // 'question' | 'answer' | 'done'
+        autoTimerId: null
+    };
+
+    // DOM要素参照
+    const els = {
+        setupScreen: document.getElementById('setup-screen'),
+        practiceScreen: document.getElementById('practice-screen'),
+        completeScreen: document.getElementById('complete-screen'),
+
+        danGrid: document.getElementById('dan-grid'),
+        btnSelectAll: document.getElementById('btn-select-all'),
+        btnClearAll: document.getElementById('btn-clear-all'),
+
+        orderRandom: document.getElementById('order-random'),
+        orderSequential: document.getElementById('order-sequential'),
+
+        countMinus: document.getElementById('count-minus'),
+        countPlus: document.getElementById('count-plus'),
+        questionCountValue: document.getElementById('question-count-value'),
+
+        readingOn: document.getElementById('reading-on'),
+        readingOff: document.getElementById('reading-off'),
+
+        voiceOn: document.getElementById('voice-on'),
+        voiceOff: document.getElementById('voice-off'),
+
+        advanceTap: document.getElementById('advance-tap'),
+        advanceAuto: document.getElementById('advance-auto'),
+
+        btnStart: document.getElementById('btn-start'),
+        startHint: document.getElementById('start-hint'),
+
+        // れんしゅう画面
+        btnBack: document.getElementById('btn-back'),
+        readingDisplay: document.getElementById('reading-display'),
+        readingPrefix: document.getElementById('reading-prefix'),
+        readingSuffix: document.getElementById('reading-suffix'),
+        progressBadge: document.getElementById('progress-badge'),
+        stageArea: document.getElementById('stage-area'),
+        equationBox: document.getElementById('equation-box'),
+        numA: document.getElementById('num-a'),
+        numB: document.getElementById('num-b'),
+        answerNum: document.getElementById('answer-num'),
+        autoStatus: document.getElementById('auto-status'),
+        tapGuide: document.getElementById('tap-guide'),
+
+        // 完了画面
+        completeSummary: document.getElementById('complete-summary'),
+        btnRetrySame: document.getElementById('btn-retry-same'),
+        btnReselectDan: document.getElementById('btn-reselect-dan')
+    };
+
+    /**
+     * 5. 設定画面の初期化と描画更新
+     */
+    function initDanButtons() {
+        els.danGrid.innerHTML = '';
+        for (let d = 1; d <= 9; d++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.dan = String(d);
+            btn.textContent = String(d);
+            btn.className = 'dan-btn pressable h-14 sm:h-16 md:h-[68px] rounded-2xl border-2 text-2xl sm:text-3xl font-black flex items-center justify-center cursor-pointer';
+            btn.addEventListener('click', () => {
+                SoundFX.playTap();
+                if (state.selectedDans.has(d)) {
+                    state.selectedDans.delete(d);
+                } else {
+                    state.selectedDans.add(d);
+                }
+                renderSetupUI();
+            });
+            els.danGrid.appendChild(btn);
+        }
+    }
+
+    // トグルボタンの見た目を一括更新するヘルパー
+    function styleTogglePair(activeBtn, inactiveBtn) {
+        activeBtn.className = 'pressable py-2 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer bg-[#C84B00] text-white shadow-xs';
+        inactiveBtn.className = 'pressable py-2 rounded-xl font-extrabold text-sm sm:text-base cursor-pointer text-[#4A2C11] hover:bg-white/60';
+    }
+
+    function renderSetupUI() {
+        // 1〜9の段ボタンの選択状態
+        const danButtons = els.danGrid.querySelectorAll('.dan-btn');
+        danButtons.forEach(btn => {
+            const d = Number(btn.dataset.dan);
+            const isSelected = state.selectedDans.has(d);
+            if (isSelected) {
+                btn.className = 'dan-btn pressable h-12 sm:h-14 md:h-16 rounded-2xl border-2 border-[#C84B00] bg-[#C84B00] text-white text-2xl sm:text-3xl font-black flex items-center justify-center cursor-pointer shadow-sm';
+            } else {
+                btn.className = 'dan-btn pressable h-12 sm:h-14 md:h-16 rounded-2xl border-2 border-softBorder bg-cardWhite text-[#4A2C11] hover:bg-softBeige text-2xl sm:text-3xl font-black flex items-center justify-center cursor-pointer';
+            }
+        });
+
+        // しゅつだいじゅん
+        if (state.order === 'random') {
+            styleTogglePair(els.orderRandom, els.orderSequential);
+        } else {
+            styleTogglePair(els.orderSequential, els.orderRandom);
+        }
+
+        // もんだいすう
+        els.questionCountValue.textContent = String(state.questionCount);
+        els.countMinus.disabled = state.questionCount <= 1;
+        els.countPlus.disabled = state.questionCount >= 81;
+        els.countMinus.classList.toggle('opacity-40', state.questionCount <= 1);
+        els.countPlus.classList.toggle('opacity-40', state.questionCount >= 81);
+
+        // くくの よみかた
+        if (state.reading) {
+            styleTogglePair(els.readingOn, els.readingOff);
+        } else {
+            styleTogglePair(els.readingOff, els.readingOn);
+        }
+
+        // よみあげ（こえ）
+        if (state.voice) {
+            styleTogglePair(els.voiceOn, els.voiceOff);
+        } else {
+            styleTogglePair(els.voiceOff, els.voiceOn);
+        }
+
+        // すすみかた
+        if (state.advance === 'tap') {
+            styleTogglePair(els.advanceTap, els.advanceAuto);
+        } else {
+            styleTogglePair(els.advanceAuto, els.advanceTap);
+        }
+
+        // スタートボタンの有効/無効状態
+        const hasDan = state.selectedDans.size > 0;
+        els.btnStart.disabled = !hasDan;
+        if (hasDan) {
+            els.btnStart.className = 'pressable w-full max-w-[360px] py-3 sm:py-3.5 rounded-full font-black text-xl sm:text-2xl tracking-widest text-white bg-[#C84B00] hover:bg-[#B04100] shadow-startBtn cursor-pointer';
+            els.startHint.textContent = `${state.selectedDans.size}つの だんで れんしゅうするよ`;
+            els.startHint.className = 'text-xs sm:text-sm font-bold text-midBrown mt-1 h-5';
+        } else {
+            els.btnStart.className = 'w-full max-w-[360px] py-3 sm:py-3.5 rounded-full font-black text-xl sm:text-2xl tracking-widest text-white bg-disabledTan cursor-not-allowed';
+            els.startHint.textContent = 'だんを えらんでね';
+            els.startHint.className = 'text-xs sm:text-sm font-bold text-mutedBrown mt-1 h-5';
+        }
+    }
+
+    /**
+     * 6. 問題の生成ロジック
+     */
+    function buildQuestions() {
+        const sortedDans = Array.from(state.selectedDans).sort((a, b) => a - b);
+        const pool = [];
+
+        for (const a of sortedDans) {
+            for (let b = 1; b <= 9; b++) {
+                pool.push({
+                    a,
+                    b,
+                    answer: a * b,
+                    reading: KUKU_READINGS[a][b]
+                });
+            }
+        }
+
+        const result = [];
+        const targetCount = state.questionCount;
+
+        if (state.order === 'sequential') {
+            // じゅんばん：選択した段の1〜9を順番に出題（問題数が多ければ繰り返す）
+            for (let i = 0; i < targetCount; i++) {
+                result.push(pool[i % pool.length]);
+            }
+        } else {
+            // ランダム：シャッフルしたプールから出題（問題数がプールより多ければ補充シャッフル）
+            let bag = [];
+            while (result.length < targetCount) {
+                if (bag.length === 0) {
+                    bag = [...pool];
+                    for (let i = bag.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [bag[i], bag[j]] = [bag[j], bag[i]];
+                    }
+                }
+                result.push(bag.pop());
+            }
+        }
+
+        return result;
+    }
+
+    /**
+     * 7. れんしゅう画面の進行・タイマー制御
+     */
+    function clearAutoTimer() {
+        if (state.autoTimerId !== null) {
+            clearTimeout(state.autoTimerId);
+            state.autoTimerId = null;
+        }
+    }
+
+    function startPractice() {
+        if (state.selectedDans.size === 0) return;
+
+        clearAutoTimer();
+        VoiceEngine.stop();
+        SoundFX.playTap();
+
+        state.questions = buildQuestions();
+        state.currentIndex = 0;
+        state.phase = 'question';
+
+        els.setupScreen.classList.add('hidden');
+        els.completeScreen.classList.add('hidden');
+        els.practiceScreen.classList.remove('hidden');
+
+        renderCurrentQuestion();
+    }
+
+    function renderCurrentQuestion() {
+        clearAutoTimer();
+
+        const q = state.questions[state.currentIndex];
+        if (!q) return;
+
+        state.phase = 'question';
+
+        // 進捗表示
+        els.progressBadge.textContent = `${state.currentIndex + 1} / ${state.questions.length}`;
+
+        // くくの よみかた 表示（「あり」のとき式の上に前半を茶色で表示し、後半は隠す）
+        if (state.reading) {
+            els.equationBox.classList.remove('equation-text--no-reading');
+            els.readingDisplay.classList.remove('hidden');
+            els.readingPrefix.textContent = q.reading.front;
+            els.readingSuffix.textContent = q.reading.back;
+            els.readingSuffix.classList.add('hidden');
+            els.readingSuffix.classList.remove('animate-answer-pop');
+        } else {
+            els.equationBox.classList.add('equation-text--no-reading');
+            els.readingDisplay.classList.add('hidden');
+            els.readingPrefix.textContent = '';
+            els.readingSuffix.textContent = '';
+            els.readingSuffix.classList.add('hidden');
+            els.readingSuffix.classList.remove('animate-answer-pop');
+        }
+
+        // 式の表示リセット（解答は隠す）
+        els.numA.textContent = String(q.a);
+        els.numB.textContent = String(q.b);
+        els.answerNum.textContent = String(q.answer);
+        els.answerNum.classList.add('hidden');
+        els.answerNum.classList.remove('animate-answer-pop');
+
+        // 式全体のやさしい登場アニメーション
+        els.equationBox.classList.remove('animate-question-in');
+        void els.equationBox.offsetWidth;
+        els.equationBox.classList.add('animate-question-in');
+
+        // すすみかた表示
+        if (state.advance === 'auto') {
+            els.autoStatus.classList.remove('hidden');
+            els.tapGuide.textContent = 'じどうで こたえが でるよ';
+        } else {
+            els.autoStatus.classList.add('hidden');
+            els.tapGuide.textContent = 'タップで こたえが でるよ';
+        }
+
+        // よみあげ（「あり」のとき問題式を読み上げる）
+        if (state.voice) {
+            const speechText = state.reading
+                ? `${q.a} かける ${q.b} は、${q.reading.front}`
+                : `${q.a} かける ${q.b} は`;
+            VoiceEngine.speak(speechText);
+        }
+
+        // じどうモードなら約2秒後に答えを表示
+        if (state.advance === 'auto') {
+            state.autoTimerId = setTimeout(() => {
+                revealAnswer(true);
+            }, 2000);
+        }
+    }
+
+    function revealAnswer(isAuto = false) {
+        if (state.phase !== 'question') return;
+        clearAutoTimer();
+
+        const q = state.questions[state.currentIndex];
+        state.phase = 'answer';
+
+        // 緑色で答えを表示
+        els.answerNum.textContent = String(q.answer);
+        els.answerNum.classList.remove('hidden');
+        els.answerNum.classList.remove('animate-answer-pop');
+        void els.answerNum.offsetWidth;
+        els.answerNum.classList.add('animate-answer-pop');
+
+        // 「くくの よみかた」が「あり」のときは、後ろに続けて答えの読み方を緑色で表示
+        if (state.reading) {
+            els.readingSuffix.textContent = q.reading.back;
+            els.readingSuffix.classList.remove('hidden');
+            els.readingSuffix.classList.remove('animate-answer-pop');
+            void els.readingSuffix.offsetWidth;
+            els.readingSuffix.classList.add('animate-answer-pop');
+        }
+
+        SoundFX.playReveal();
+
+        if (state.advance === 'auto') {
+            els.tapGuide.textContent = 'つぎの もんだいに すすむよ';
+        } else {
+            els.tapGuide.textContent = 'タップで つぎの もんだいへ';
+        }
+
+        // よみあげ（「あり」のとき答えを読み上げる）
+        if (state.voice) {
+            const answerSpeech = state.reading ? `${q.reading.back}、${q.answer}` : String(q.answer);
+            VoiceEngine.speak(answerSpeech);
+        }
+
+        // じどうモードなら約2秒後に次の問題へ
+        if (state.advance === 'auto') {
+            state.autoTimerId = setTimeout(() => {
+                goNextQuestion(true);
+            }, 2000);
+        }
+    }
+
+    function goNextQuestion(isAuto = false) {
+        clearAutoTimer();
+
+        if (state.currentIndex + 1 < state.questions.length) {
+            state.currentIndex += 1;
+            if (!isAuto) {
+                SoundFX.playNext();
+            }
+            renderCurrentQuestion();
+        } else {
+            showCompleteScreen();
+        }
+    }
+
+    function handleStageInteraction() {
+        if (state.phase === 'question') {
+            revealAnswer(false);
+        } else if (state.phase === 'answer') {
+            goNextQuestion(false);
+        }
+    }
+
+    function showCompleteScreen() {
+        clearAutoTimer();
+        VoiceEngine.stop();
+        state.phase = 'done';
+
+        els.completeSummary.textContent = `${state.questions.length}もん ぜんぶ おわったよ`;
+        els.completeScreen.classList.remove('hidden');
+        SoundFX.playComplete();
+
+        if (state.voice) {
+            setTimeout(() => {
+                VoiceEngine.speak('よくがんばったね！ぜんぶおわったよ');
+            }, 250);
+        }
+    }
+
+    function returnToSetup() {
+        clearAutoTimer();
+        VoiceEngine.stop();
+        state.phase = 'question';
+
+        els.practiceScreen.classList.add('hidden');
+        els.completeScreen.classList.add('hidden');
+        els.setupScreen.classList.remove('hidden');
+        renderSetupUI();
+    }
+
+    /**
+     * 8. イベントリスナー登録
+     */
+    function bindEvents() {
+        // ぜんぶ / クリア
+        els.btnSelectAll.addEventListener('click', () => {
+            SoundFX.playTap();
+            for (let d = 1; d <= 9; d++) {
+                state.selectedDans.add(d);
+            }
+            renderSetupUI();
+        });
+
+        els.btnClearAll.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.selectedDans.clear();
+            renderSetupUI();
+        });
+
+        // しゅつだいじゅん
+        els.orderRandom.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.order = 'random';
+            renderSetupUI();
+        });
+        els.orderSequential.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.order = 'sequential';
+            renderSetupUI();
+        });
+
+        // もんだいすう ステッパー
+        els.countMinus.addEventListener('click', () => {
+            if (state.questionCount > 1) {
+                SoundFX.playTap();
+                state.questionCount -= 1;
+                renderSetupUI();
+            }
+        });
+        els.countPlus.addEventListener('click', () => {
+            if (state.questionCount < 81) {
+                SoundFX.playTap();
+                state.questionCount += 1;
+                renderSetupUI();
+            }
+        });
+
+        // くくの よみかた
+        els.readingOn.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.reading = true;
+            renderSetupUI();
+        });
+        els.readingOff.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.reading = false;
+            renderSetupUI();
+        });
+
+        // よみあげ（こえ）
+        els.voiceOn.addEventListener('click', () => {
+            state.voice = true;
+            SoundFX.playTap();
+            renderSetupUI();
+            VoiceEngine.speak('よみあげを オンにしたよ');
+        });
+        els.voiceOff.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.voice = false;
+            VoiceEngine.stop();
+            renderSetupUI();
+        });
+
+        // すすみかた
+        els.advanceTap.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.advance = 'tap';
+            renderSetupUI();
+        });
+        els.advanceAuto.addEventListener('click', () => {
+            SoundFX.playTap();
+            state.advance = 'auto';
+            renderSetupUI();
+        });
+
+        // スタート
+        els.btnStart.addEventListener('click', () => {
+            startPractice();
+        });
+
+        // もどる
+        els.btnBack.addEventListener('click', (e) => {
+            e.stopPropagation();
+            SoundFX.playTap();
+            returnToSetup();
+        });
+
+        // れんしゅう画面タップ / クリック
+        els.stageArea.addEventListener('click', () => {
+            handleStageInteraction();
+        });
+
+        // キーボード操作（Enter / Space でタップ相当の進行）
+        els.stageArea.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleStageInteraction();
+            }
+        });
+
+        // 完了画面ボタン
+        els.btnRetrySame.addEventListener('click', () => {
+            startPractice();
+        });
+        els.btnReselectDan.addEventListener('click', () => {
+            SoundFX.playTap();
+            returnToSetup();
+        });
+
+        // ブラウザの音声リストロード対応
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.onvoiceschanged = () => {
+                window.speechSynthesis.getVoices();
+            };
+        }
+    }
+
+    // 初期起動
+    window.addEventListener('DOMContentLoaded', () => {
+        initDanButtons();
+        bindEvents();
+        renderSetupUI();
+    });
+    </script>
+</body>
+</html>

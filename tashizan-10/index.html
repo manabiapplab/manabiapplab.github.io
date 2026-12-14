@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10のまとまり たしざん</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Friendly Japanese Rounded Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti for Celebration Effects -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #f0fdf4;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Gentle Bounce Animation */
+        @keyframes bounce-gentle {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-bounce-gentle {
+            animation: bounce-gentle 2s infinite ease-in-out;
+        }
+
+        /* Pulsing Glow for Active Input Target */
+        @keyframes pulse-target {
+            0%, 100% { box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.4); transform: scale(1); }
+            50% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.7); transform: scale(1.04); }
+        }
+        .active-target {
+            border-color: #2563eb !important;
+            background-color: #eff6ff !important;
+            animation: pulse-target 1.5s infinite ease-in-out;
+            z-index: 20;
+        }
+
+        /* Custom Keypad Button Effects */
+        .key-btn {
+            transition: all 0.1s ease;
+            box-shadow: 0 4px 0 #cbd5e1;
+        }
+        .key-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 0 0 #cbd5e1;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .animate-bounce-gentle, .active-target {
+                animation: none;
+            }
+        }
+    </style>
+</head>
+<body class="h-screen max-h-screen overflow-hidden text-slate-800 flex flex-col justify-between p-3 sm:p-4 bg-emerald-50/50 font-sans select-none">
+
+    <!-- Header / Scoreboard (No Sound Button) -->
+    <header class="bg-amber-400 border-b-4 border-amber-500 px-5 py-2 rounded-2xl shadow-sm shrink-0 flex justify-between items-center min-h-[50px]">
+        <div class="flex items-center gap-3">
+            <span class="text-2xl sm:text-3xl">🍒</span>
+            <h1 class="text-lg sm:text-xl font-black text-amber-950 tracking-wide">10のまとまり たしざん</h1>
+        </div>
+        <div class="bg-white/90 px-4 py-1 rounded-full font-bold text-amber-900 border-2 border-amber-300 shadow-inner text-sm sm:text-base">
+            クリア: <span id="score-counter" class="text-amber-600 font-black text-xl sm:text-2xl">0</span> 問
+        </div>
+    </header>
+
+    <!-- Main Workspace (Landscape Layout: Expanded Left Problem, Right Pure Keypad) -->
+    <main class="flex-1 grid grid-cols-12 gap-4 my-2 min-h-0 overflow-hidden max-w-7xl mx-auto w-full">
+
+        <!-- LEFT COLUMN: ENLARGED Problem, Character Prompt & Interactive Sakuranbo -->
+        <div class="col-span-7 flex flex-col justify-between gap-3 min-h-0 bg-white/60 p-4 rounded-3xl border-2 border-emerald-200 shadow-sm">
+
+            <!-- Character Prompt Box -->
+            <div class="shrink-0 bg-white border-2 border-amber-300 rounded-2xl p-3 shadow-sm flex items-center gap-3 relative">
+                <div class="text-4xl sm:text-5xl animate-bounce-gentle shrink-0" id="char-avatar">
+                    🦁
+                </div>
+                <div class="flex-grow">
+                    <span id="step-badge" class="inline-block bg-emerald-500 text-white text-xs font-black px-2 py-0.5 rounded-md mb-1">
+                        ステップ 1
+                    </span>
+                    <p id="speech-text" class="text-base sm:text-lg font-black text-slate-800 leading-snug">
+                        大きい かず「8」に なにをたしたら 10 になるかな？
+                    </p>
+                </div>
+            </div>
+
+            <!-- Main Equation Display (ENLARGED) -->
+            <div class="shrink-0 bg-white rounded-2xl p-3 sm:p-4 shadow-md border-2 border-amber-300 text-center flex justify-center items-center">
+                <div class="inline-flex items-center gap-3 sm:gap-5 text-4xl sm:text-6xl md:text-7xl font-black bg-amber-50/80 px-6 sm:px-10 py-3 rounded-2xl border-2 border-amber-200 tracking-wide">
+                    <span id="num-first" class="text-slate-800">8</span>
+                    <span class="text-rose-500 font-black">+</span>
+                    <span id="num-second" class="text-slate-800">5</span>
+                    <span class="text-slate-400 font-bold">=</span>
+                    <div id="num-final-target" class="min-w-[4rem] sm:min-w-[5rem] h-16 sm:h-20 border-4 border-dashed border-rose-300 rounded-2xl flex items-center justify-center bg-white text-rose-600 transition-all">
+                        ?
+                    </div>
+                </div>
+            </div>
+
+            <!-- ENLARGED Sakuranbo Diagram Area -->
+            <div class="flex-1 flex flex-col justify-center items-center bg-white p-3 rounded-2xl border-2 border-slate-200 shadow-sm relative min-h-0 overflow-hidden">
+                <div class="relative w-[340px] sm:w-[380px] h-[200px] select-none">
+
+                    <!-- Top Number Boxes -->
+                    <div id="left-num-box" class="absolute left-[20px] top-0 w-20 h-20 rounded-2xl flex items-center justify-center border-4 shadow-sm text-4xl sm:text-5xl font-black transition-colors">
+                        8
+                    </div>
+                    <div class="absolute left-[175px] top-4 text-slate-300 font-bold text-4xl sm:text-5xl">
+                        +
+                    </div>
+                    <div id="right-num-box" class="absolute left-[280px] top-0 w-20 h-20 rounded-2xl flex items-center justify-center border-4 shadow-sm text-4xl sm:text-5xl font-black transition-colors">
+                        5
+                    </div>
+
+                    <!-- Dynamic SVG lines & arc -->
+                    <svg id="sakuranbo-svg" class="absolute inset-0 w-full h-full pointer-events-none overflow-visible" viewBox="0 0 380 200">
+                        <!-- Dynamic SVG content generated by JS -->
+                    </svg>
+
+                    <!-- Dynamic Sakuranbo Circles Container -->
+                    <div id="sakuranbo-circles-container" class="absolute inset-0 pointer-events-none">
+                        <!-- Dynamic HTML circles generated by JS -->
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: PURE INPUT KEYPAD ONLY -->
+        <div class="col-span-5 flex flex-col justify-between bg-white p-4 rounded-3xl border-2 border-slate-200 shadow-sm min-h-0">
+
+            <!-- Target Input Status Header -->
+            <div class="bg-slate-100 rounded-2xl p-3 text-center border-2 border-slate-200">
+                <p class="text-xs sm:text-sm font-bold text-slate-500">いま にゅうりょくする かず</p>
+                <div id="current-input-display" class="text-3xl sm:text-4xl font-black text-blue-600 h-10 flex items-center justify-center">
+                    ?
+                </div>
+            </div>
+
+            <!-- Keypad Buttons Container -->
+            <div class="flex-1 flex flex-col justify-center gap-3 my-auto py-2">
+                <div class="grid grid-cols-5 gap-2 sm:gap-3 max-w-md mx-auto w-full">
+                    <button onclick="pressKey('1')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">1</button>
+                    <button onclick="pressKey('2')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">2</button>
+                    <button onclick="pressKey('3')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">3</button>
+                    <button onclick="pressKey('4')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">4</button>
+                    <button onclick="pressKey('5')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">5</button>
+
+                    <button onclick="pressKey('6')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">6</button>
+                    <button onclick="pressKey('7')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">7</button>
+                    <button onclick="pressKey('8')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">8</button>
+                    <button onclick="pressKey('9')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">9</button>
+                    <button onclick="pressKey('0')" class="key-btn bg-slate-100 hover:bg-slate-200 text-slate-800 text-2xl sm:text-3xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-slate-300">0</button>
+                </div>
+
+                <!-- Action Controls (Clear / Submit) -->
+                <div class="grid grid-cols-2 gap-3 max-w-md mx-auto w-full">
+                    <button onclick="pressKey('delete')" class="key-btn bg-rose-100 hover:bg-rose-200 text-rose-700 text-base sm:text-lg font-black py-3 sm:py-4 rounded-xl border-b-4 border-rose-300">けす ⌫</button>
+                    <button onclick="submitAnswer()" id="submit-btn" class="key-btn bg-emerald-500 hover:bg-emerald-600 text-white text-lg sm:text-xl font-black py-3 sm:py-4 rounded-xl border-b-4 border-emerald-700">こたえる！ ➔</button>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="shrink-0 text-center text-xs text-slate-400 font-bold py-1">
+        小学生むけ 算数学習アプリ | くり上がりのある たしざん
+    </footer>
+
+    <!-- Completion Modal -->
+    <div id="modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border-4 border-amber-300 animate-bounce-gentle">
+            <div class="text-6xl mb-2">💮</div>
+            <h2 class="text-2xl sm:text-3xl font-black text-amber-600 mb-2">たいへん よくできました！</h2>
+            <p class="text-slate-600 font-bold mb-6 text-sm sm:text-base">
+                10のまとまりをつくって<br>正しく計算できたね！🎉
+            </p>
+            <button onclick="closeModalAndNext()" class="w-full bg-amber-400 hover:bg-amber-500 text-amber-950 font-black text-xl py-3 rounded-2xl shadow-lg border-b-4 border-amber-600 transition">
+                つぎの もんだいへ 🚀
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Game Logic Script -->
+    <script>
+        // State variables
+        let numA = 0;
+        let numB = 0;
+        let bigNum = 0;
+        let smallNum = 0;
+        let isFirstNumBig = true;
+
+        let needFor10 = 0;   // Answer for Step 1
+        let remainNum = 0;    // Answer for Step 2
+        let finalAnswer = 0;  // Answer for Step 3
+
+        let currentStep = 1;
+        let currentInput = '';
+        let solvedCount = 0;
+
+        // Initialize Game
+        window.onload = function() {
+            generateNewProblem();
+            setupKeyboardInput();
+        };
+
+        // Physical Keyboard Input & Enter Handling
+        function setupKeyboardInput() {
+            document.addEventListener('keydown', (e) => {
+                const modal = document.getElementById('modal');
+                const isModalOpen = !modal.classList.contains('hidden');
+
+                if (e.key === 'Enter') {
+                    if (isModalOpen) {
+                        closeModalAndNext();
+                    } else {
+                        submitAnswer();
+                    }
+                } else if (!isModalOpen) {
+                    if (e.key >= '0' && e.key <= '9') {
+                        pressKey(e.key);
+                    } else if (e.key === 'Backspace') {
+                        pressKey('delete');
+                    }
+                }
+            });
+        }
+
+        // Generate Random Addition with Carry (Sum between 11 and 18)
+        function generateNewProblem() {
+            currentStep = 1;
+            currentInput = '';
+
+            // Generate numbers: both 1-digit, sum 11 to 18
+            do {
+                numA = Math.floor(Math.random() * 8) + 2; // 2 to 9
+                numB = Math.floor(Math.random() * 8) + 2; // 2 to 9
+            } while (numA + numB < 11 || numA + numB > 18 || numA >= 10 || numB >= 10);
+
+            // Determine big and small number
+            if (numA >= numB) {
+                bigNum = numA;
+                smallNum = numB;
+                isFirstNumBig = true;
+            } else {
+                bigNum = numB;
+                smallNum = numA;
+                isFirstNumBig = false;
+            }
+
+            needFor10 = 10 - bigNum;
+            remainNum = smallNum - needFor10;
+            finalAnswer = numA + numB;
+
+            // Update UI Numbers
+            document.getElementById('num-first').innerText = numA;
+            document.getElementById('num-second').innerText = numB;
+
+            // Reset Final Box in Main Equation
+            const finalBox = document.getElementById('num-final-target');
+            finalBox.innerText = '?';
+            finalBox.className = "min-w-[4rem] sm:min-w-[5rem] h-16 sm:h-20 border-4 border-dashed border-rose-300 rounded-2xl flex items-center justify-center bg-white text-rose-600 transition-all";
+
+            // Visual number boxes
+            document.getElementById('left-num-box').innerText = numA;
+            document.getElementById('right-num-box').innerText = numB;
+
+            if (isFirstNumBig) {
+                document.getElementById('left-num-box').className = "absolute left-[20px] top-0 w-20 h-20 rounded-2xl flex items-center justify-center bg-blue-100 text-blue-700 border-4 border-blue-300 shadow-sm text-4xl sm:text-5xl font-black";
+                document.getElementById('right-num-box').className = "absolute left-[280px] top-0 w-20 h-20 rounded-2xl flex items-center justify-center bg-orange-100 text-orange-700 border-4 border-orange-300 shadow-sm text-4xl sm:text-5xl font-black";
+            } else {
+                document.getElementById('left-num-box').className = "absolute left-[20px] top-0 w-20 h-20 rounded-2xl flex items-center justify-center bg-orange-100 text-orange-700 border-4 border-orange-300 shadow-sm text-4xl sm:text-5xl font-black";
+                document.getElementById('right-num-box').className = "absolute left-[280px] top-0 w-20 h-20 rounded-2xl flex items-center justify-center bg-blue-100 text-blue-700 border-4 border-blue-300 shadow-sm text-4xl sm:text-5xl font-black";
+            }
+
+            // Render Sakuranbo Diagram layout
+            renderSakuranbo();
+
+            // Set Step 1 State
+            updateStepUI();
+        }
+
+        // Render Sakuranbo SVG and Dynamic HTML Circles
+        function renderSakuranbo() {
+            const svg = document.getElementById('sakuranbo-svg');
+            const circlesContainer = document.getElementById('sakuranbo-circles-container');
+
+            if (!isFirstNumBig) {
+                // Small number on Left (numA)
+                // Branch under numA (Left: x=60, y=80). Branches go to x=38 and x=112 at y=145
+                // "10をつくる" (Green) is on Right (towards numB), "のこり" (Purple) is on Left
+                svg.innerHTML = `
+                    <line x1="60" y1="80" x2="38" y2="145" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6" />
+                    <line x1="60" y1="80" x2="112" y2="145" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6" />
+                    <path id="arc-10" d="M 112,145 Q 216,205 320,80" fill="none" stroke="#22c55e" stroke-width="4" stroke-dasharray="6" class="hidden"/>
+                `;
+
+                circlesContainer.innerHTML = `
+                    <div class="absolute left-[10px] top-[120px] w-[56px] text-center">
+                        <div id="visual-part2" class="w-14 h-14 rounded-full bg-white border-4 border-purple-400 text-purple-600 font-black flex items-center justify-center text-2xl sm:text-3xl shadow-sm mx-auto transition-all">
+                            ?
+                        </div>
+                        <span class="text-xs text-purple-600 font-black block mt-1">のこり</span>
+                    </div>
+                    <div class="absolute left-[84px] top-[120px] w-[56px] text-center">
+                        <div id="visual-part1" class="w-14 h-14 rounded-full bg-white border-4 border-emerald-400 text-emerald-600 font-black flex items-center justify-center text-2xl sm:text-3xl shadow-sm mx-auto transition-all">
+                            ?
+                        </div>
+                        <span class="text-xs text-emerald-600 font-black block mt-1">10をつくる</span>
+                    </div>
+                `;
+            } else {
+                // Small number on Right (numB)
+                // Branch under numB (Right: x=320, y=80). Branches go to x=268 and x=342 at y=145
+                // "10をつくる" (Green) is on Left (towards numA), "のこり" (Purple) is on Right
+                svg.innerHTML = `
+                    <line x1="320" y1="80" x2="268" y2="145" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6" />
+                    <line x1="320" y1="80" x2="342" y2="145" stroke="#cbd5e1" stroke-width="4" stroke-dasharray="6" />
+                    <path id="arc-10" d="M 268,145 Q 164,205 60,80" fill="none" stroke="#22c55e" stroke-width="4" stroke-dasharray="6" class="hidden"/>
+                `;
+
+                circlesContainer.innerHTML = `
+                    <div class="absolute left-[240px] top-[120px] w-[56px] text-center">
+                        <div id="visual-part1" class="w-14 h-14 rounded-full bg-white border-4 border-emerald-400 text-emerald-600 font-black flex items-center justify-center text-2xl sm:text-3xl shadow-sm mx-auto transition-all">
+                            ?
+                        </div>
+                        <span class="text-xs text-emerald-600 font-black block mt-1">10をつくる</span>
+                    </div>
+                    <div class="absolute left-[314px] top-[120px] w-[56px] text-center">
+                        <div id="visual-part2" class="w-14 h-14 rounded-full bg-white border-4 border-purple-400 text-purple-600 font-black flex items-center justify-center text-2xl sm:text-3xl shadow-sm mx-auto transition-all">
+                            ?
+                        </div>
+                        <span class="text-xs text-purple-600 font-black block mt-1">のこり</span>
+                    </div>
+                `;
+            }
+        }
+
+        // Update Active Inputs & Speech Prompts per Step
+        function updateStepUI() {
+            const part1 = document.getElementById('visual-part1');
+            const part2 = document.getElementById('visual-part2');
+            const finalBox = document.getElementById('num-final-target');
+            const badge = document.getElementById('step-badge');
+            const speech = document.getElementById('speech-text');
+            const charAvatar = document.getElementById('char-avatar');
+
+            // Reset active highlights
+            if (part1) part1.classList.remove('active-target');
+            if (part2) part2.classList.remove('active-target');
+            if (finalBox) finalBox.classList.remove('active-target');
+
+            if (currentStep === 1) {
+                badge.innerText = 'ステップ 1';
+                badge.className = 'inline-block bg-emerald-500 text-white text-xs font-black px-2 py-0.5 rounded-md mb-1';
+                speech.innerText = `「${bigNum}」に なにをたしたら 10 になるかな？`;
+                charAvatar.innerText = '🦁';
+                if (part1) part1.classList.add('active-target');
+            } else if (currentStep === 2) {
+                badge.innerText = 'ステップ 2';
+                badge.className = 'inline-block bg-purple-500 text-white text-xs font-black px-2 py-0.5 rounded-md mb-1';
+                speech.innerText = `「${smallNum}」を「${needFor10}」と「なに」に 分けられるかな？`;
+                charAvatar.innerText = '🐻';
+                if (part2) part2.classList.add('active-target');
+            } else if (currentStep === 3) {
+                badge.innerText = 'ステップ 3';
+                badge.className = 'inline-block bg-rose-500 text-white text-xs font-black px-2 py-0.5 rounded-md mb-1';
+                speech.innerText = `「10」と「${remainNum}」を あわせると いくつ？`;
+                charAvatar.innerText = '🐰';
+                if (finalBox) finalBox.classList.add('active-target');
+            }
+
+            renderCurrentInputDisplay();
+        }
+
+        function renderCurrentInputDisplay() {
+            const display = document.getElementById('current-input-display');
+            display.innerText = currentInput === '' ? '?' : currentInput;
+
+            // Mirror into active visual element
+            if (currentStep === 1) {
+                const part1 = document.getElementById('visual-part1');
+                if (part1) part1.innerText = currentInput === '' ? '?' : currentInput;
+            } else if (currentStep === 2) {
+                const part2 = document.getElementById('visual-part2');
+                if (part2) part2.innerText = currentInput === '' ? '?' : currentInput;
+            } else if (currentStep === 3) {
+                const finalBox = document.getElementById('num-final-target');
+                if (finalBox) finalBox.innerText = currentInput === '' ? '?' : currentInput;
+            }
+        }
+
+        // Keypad Interaction
+        function pressKey(key) {
+            if (key === 'delete') {
+                currentInput = currentInput.slice(0, -1);
+            } else {
+                if (currentInput.length < 2) {
+                    currentInput += key;
+                }
+            }
+            renderCurrentInputDisplay();
+        }
+
+        // Submit and Validate Step
+        function submitAnswer() {
+            if (currentInput === '') return;
+            const val = parseInt(currentInput, 10);
+
+            if (currentStep === 1) {
+                if (val === needFor10) {
+                    // Step 1 Correct
+                    const part1 = document.getElementById('visual-part1');
+                    if (part1) part1.innerText = needFor10;
+
+                    // Show green arc line
+                    const arc = document.getElementById('arc-10');
+                    if (arc) arc.classList.remove('hidden');
+
+                    currentStep = 2;
+                    currentInput = '';
+                    updateStepUI();
+                } else {
+                    handleWrong(`「${bigNum}」に なにをたしたら 10 かな？ もういちど かんがえてみよう！`);
+                }
+            } else if (currentStep === 2) {
+                if (val === remainNum) {
+                    // Step 2 Correct
+                    const part2 = document.getElementById('visual-part2');
+                    if (part2) part2.innerText = remainNum;
+
+                    currentStep = 3;
+                    currentInput = '';
+                    updateStepUI();
+                } else {
+                    handleWrong(`「${smallNum}」は「${needFor10}」と「なに」に 分けられるかな？`);
+                }
+            } else if (currentStep === 3) {
+                if (val === finalAnswer) {
+                    // Step 3 Correct - Problem Completed
+                    const finalBox = document.getElementById('num-final-target');
+                    if (finalBox) {
+                        finalBox.innerText = finalAnswer;
+                        finalBox.className = "min-w-[4rem] sm:min-w-[5rem] h-16 sm:h-20 border-4 border-rose-500 rounded-2xl flex items-center justify-center bg-rose-50 text-rose-600 text-4xl sm:text-5xl font-black";
+                    }
+
+                    solvedCount++;
+                    document.getElementById('score-counter').innerText = solvedCount;
+
+                    currentStep = 4; // Complete state
+
+                    // Confetti celebration effect (skip if the library failed to load)
+                    if (typeof confetti === 'function') {
+                        confetti({
+                            particleCount: 80,
+                            spread: 70,
+                            origin: { y: 0.6 }
+                        });
+                    }
+
+                    // Show Modal
+                    document.getElementById('modal').classList.remove('hidden');
+                } else {
+                    handleWrong(`10 と ${remainNum} を あわせると いくつになるかな？`);
+                }
+            }
+        }
+
+        function handleWrong(msg) {
+            document.getElementById('speech-text').innerText = `ざんねん！ ${msg}`;
+            document.getElementById('char-avatar').innerText = '🐱';
+            currentInput = '';
+            renderCurrentInputDisplay();
+        }
+
+        function closeModalAndNext() {
+            document.getElementById('modal').classList.add('hidden');
+            generateNewProblem();
+        }
+    </script>
+</body>
+</html>

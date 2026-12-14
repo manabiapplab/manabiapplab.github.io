@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>けんばんマスター！ドレミリズム</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: M PLUS Rounded 1c -->
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+            -webkit-touch-callout: none;
+        }
+
+        /* 縦向き（Portrait）時の回転メッセージオーバーレイ制御 */
+        @media (orientation: portrait) {
+            #portrait-warning {
+                display: flex !important;
+            }
+        }
+
+        /* カスタムアニメーション */
+        @keyframes bounce-short {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-8px); }
+        }
+        .animate-bounce-short {
+            animation: bounce-short 0.4s ease-in-out;
+        }
+
+        @keyframes rotate-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .animate-rotate-slow {
+            animation: rotate-slow 4s linear infinite;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.15); opacity: 1; }
+            100% { transform: scale(1); }
+        }
+        .animate-pop-in {
+            animation: pop-in 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* 鍵盤の立体感スタイリング（横画面・タブレット用に押しやすく調整） */
+        .white-key {
+            background: linear-gradient(to bottom, #ffffff 0%, #f1f5f9 85%, #cbd5e1 100%);
+            box-shadow: 0 8px 0 #94a3b8, inset 0 -4px 4px rgba(0,0,0,0.1);
+            transition: transform 0.05s ease, box-shadow 0.05s ease, background 0.05s ease;
+        }
+        .white-key:active, .white-key.active {
+            transform: translateY(6px);
+            box-shadow: 0 2px 0 #94a3b8, inset 0 -2px 2px rgba(0,0,0,0.15);
+            background: linear-gradient(to bottom, #f8fafc 0%, #e2e8f0 100%);
+        }
+
+        /* 黒鍵の立体スタイリング */
+        .black-key {
+            background: linear-gradient(to bottom, #334155 0%, #1e293b 80%, #0f172a 100%);
+            box-shadow: 0 6px 0 #020617, inset 0 2px 2px rgba(255,255,255,0.25);
+            transition: transform 0.05s ease, box-shadow 0.05s ease, background 0.05s ease;
+        }
+        .black-key:active, .black-key.active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #020617, inset 0 1px 1px rgba(255,255,255,0.1);
+            background: linear-gradient(to bottom, #1e293b 0%, #0f172a 100%);
+        }
+
+        /* スクロールバー非表示 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-sky-300 via-sky-200 to-indigo-200 h-screen w-screen overflow-hidden flex flex-col justify-between select-none">
+
+    <!-- ==================== 0. 縦画面警告オーバーレイ ==================== -->
+    <div id="portrait-warning" class="fixed inset-0 z-50 bg-sky-500 text-white flex-col items-center justify-center p-6 text-center hidden">
+        <div class="text-7xl md:text-8xl mb-6 animate-rotate-slow">🔄</div>
+        <h2 class="text-3xl md:text-4xl font-black mb-3">がめんを よこにしてね！</h2>
+        <p class="text-lg md:text-xl font-bold text-sky-100">
+            タブレットを たてから よこに かたむけると<br>たのしく あそべるよ！
+        </p>
+    </div>
+
+    <!-- ==================== 1. タイトル ＆ レベル選択画面 ==================== -->
+    <div id="screen-title" class="absolute inset-0 z-30 flex flex-col justify-between p-3 md:p-5 bg-gradient-to-br from-sky-400 via-sky-300 to-indigo-300 overflow-y-auto no-scrollbar">
+        <!-- トップバー：ロゴ ＆ 全画面ボタン -->
+        <div class="flex justify-between items-center w-full max-w-6xl mx-auto">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl md:text-3xl">🎵</span>
+                <span class="bg-white/80 backdrop-blur px-3 py-1 rounded-full text-sky-800 font-extrabold text-xs md:text-sm shadow-sm">
+                    児童タブレット用 音楽アプリ
+                </span>
+            </div>
+            <!-- 右側ボタンエリア（音ON/OFF ＆ ドレミ表示切替 ＆ フルスクリーン） -->
+            <div class="flex items-center space-x-2">
+                <button onclick="toggleMute()" id="btn-toggle-sound-title" class="bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black px-3 py-1.5 rounded-2xl text-xs md:text-sm flex items-center space-x-1 shadow transition active:scale-95">
+                    <span id="sound-status-title">🔊 音：ON</span>
+                </button>
+                <button onclick="toggleLabels()" id="btn-toggle-labels-title" class="bg-amber-400 hover:bg-amber-300 text-indigo-950 font-black px-3 py-1.5 rounded-2xl text-xs md:text-sm flex items-center space-x-1 shadow transition active:scale-95">
+                    <span id="label-status-title">🏷️ ドレミ：ON</span>
+                </button>
+                <button onclick="toggleFullScreen()" class="bg-white/30 hover:bg-white/50 active:scale-95 text-white font-bold px-3 py-1.5 rounded-2xl text-xs md:text-sm flex items-center space-x-1 backdrop-blur border border-white/40 shadow transition">
+                    <span>⛶ ぜんめん表示</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- タイトルロゴ -->
+        <div class="text-center my-1 md:my-2">
+            <h1 class="text-3xl md:text-5xl font-black text-white drop-shadow-[0_4px_8px_rgba(14,165,233,0.8)] tracking-wider inline-block">
+                けんばんマスター！
+                <span class="text-amber-300 text-4xl md:text-6xl ml-2 drop-shadow-[0_4px_8px_rgba(217,119,6,0.8)]">
+                    ドレミリズム
+                </span>
+            </h1>
+            <p class="text-xs md:text-sm font-extrabold text-sky-900 mt-1 drop-shadow-sm">
+                あそぶレベルを えらんでね！👇
+            </p>
+        </div>
+
+        <!-- レベル選択カード一覧（レベル0〜3の4列グリッド） -->
+        <div class="w-full max-w-6xl mx-auto grid grid-cols-4 gap-2 md:gap-4 px-1 my-auto">
+
+            <!-- ★ 新登場 ★ レベル 0：けんばんクイズ -->
+            <button onclick="startQuizMode()" class="bg-gradient-to-b from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 active:scale-95 transition transform rounded-3xl p-3 md:p-4 shadow-xl border-4 border-yellow-300 flex flex-col justify-between items-center text-center group h-full text-white">
+                <div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-yellow-300 text-indigo-900 font-black text-lg md:text-xl flex items-center justify-center shadow-md group-hover:rotate-12 transition mb-1">
+                    LV.0
+                </div>
+                <div>
+                    <span class="bg-yellow-300 text-indigo-950 text-[10px] md:text-xs font-black px-2 py-0.5 rounded-full inline-block mb-1">まずは ここから！</span>
+                    <h3 class="font-black text-base md:text-xl text-yellow-200">けんばんクイズ</h3>
+                    <p class="text-[11px] font-bold text-indigo-100 mt-1">「ド」のばしょは どこ？<br>おぼえてあてよう！</p>
+                </div>
+                <div class="mt-2 w-full bg-yellow-400 group-hover:bg-yellow-300 text-indigo-950 font-black py-1.5 rounded-xl text-xs md:text-sm shadow transition">
+                    挑戦する ❓
+                </div>
+            </button>
+
+            <!-- レベル 1 -->
+            <button onclick="openSongSelectModal(1)" class="bg-white hover:bg-amber-50 active:scale-95 transition transform rounded-3xl p-3 md:p-4 shadow-xl border-4 border-amber-400 flex flex-col justify-between items-center text-center group h-full">
+                <div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-amber-400 text-white font-black text-lg md:text-xl flex items-center justify-center shadow-md group-hover:rotate-6 transition mb-1">
+                    LV.1
+                </div>
+                <div>
+                    <span class="bg-amber-100 text-amber-800 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded-full inline-block mb-1">かんたん</span>
+                    <h3 class="font-black text-base md:text-xl text-slate-800">ド・レ・ミ</h3>
+                    <p class="text-[11px] font-bold text-slate-500 mt-1">3〜5つの音（ゆっくり）</p>
+                    <p class="text-[11px] text-sky-600 font-bold mt-1">メリーさんの ひつじ / チューリップ</p>
+                </div>
+                <div class="mt-2 w-full bg-amber-400 group-hover:bg-amber-500 text-white font-black py-1.5 rounded-xl text-xs md:text-sm shadow transition">
+                    きょくをえらぶ ▶
+                </div>
+            </button>
+
+            <!-- レベル 2 -->
+            <button onclick="openSongSelectModal(2)" class="bg-white hover:bg-emerald-50 active:scale-95 transition transform rounded-3xl p-3 md:p-4 shadow-xl border-4 border-emerald-400 flex flex-col justify-between items-center text-center group h-full">
+                <div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-emerald-400 text-white font-black text-lg md:text-xl flex items-center justify-center shadow-md group-hover:rotate-6 transition mb-1">
+                    LV.2
+                </div>
+                <div>
+                    <span class="bg-emerald-100 text-emerald-800 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded-full inline-block mb-1">ふつう</span>
+                    <h3 class="font-black text-base md:text-xl text-slate-800">ド 〜 ソ</h3>
+                    <p class="text-[11px] font-bold text-slate-500 mt-1">5本指ポジション</p>
+                    <p class="text-[11px] text-sky-600 font-bold mt-1">きらきら ぼし / ぶんぶんぶん / かえるの がっしょう</p>
+                </div>
+                <div class="mt-2 w-full bg-emerald-400 group-hover:bg-emerald-500 text-white font-black py-1.5 rounded-xl text-xs md:text-sm shadow transition">
+                    きょくをえらぶ ▶
+                </div>
+            </button>
+
+            <!-- レベル 3 -->
+            <button onclick="openSongSelectModal(3)" class="bg-white hover:bg-rose-50 active:scale-95 transition transform rounded-3xl p-3 md:p-4 shadow-xl border-4 border-rose-400 flex flex-col justify-between items-center text-center group h-full">
+                <div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl bg-rose-400 text-white font-black text-lg md:text-xl flex items-center justify-center shadow-md group-hover:rotate-6 transition mb-1">
+                    LV.3
+                </div>
+                <div>
+                    <span class="bg-rose-100 text-rose-800 text-[10px] md:text-xs font-bold px-2 py-0.5 rounded-full inline-block mb-1">チャレンジ</span>
+                    <h3 class="font-black text-base md:text-xl text-slate-800">1オクターブ</h3>
+                    <p class="text-[11px] font-bold text-slate-500 mt-1">ド〜高いド（8音）</p>
+                    <p class="text-[11px] text-sky-600 font-bold mt-1">よろこびの うた / こうしん / オーラ・リー</p>
+                </div>
+                <div class="mt-2 w-full bg-rose-400 group-hover:bg-rose-500 text-white font-black py-1.5 rounded-xl text-xs md:text-sm shadow transition">
+                    きょくをえらぶ ▶
+                </div>
+            </button>
+        </div>
+
+        <!-- 音出し＆操作ガイド -->
+        <div class="w-full max-w-2xl mx-auto bg-white/70 backdrop-blur rounded-2xl p-2 text-center text-xs md:text-sm text-slate-700 font-bold border border-white/50 my-1">
+            💡 <b>おぼえ方のコツ：</b> くろい けんばん（黒鍵）が <b>2つあるところの ひだり下</b>が『ド』だよ！
+        </div>
+    </div>
+
+
+    <!-- ==================== 1.5 曲選択モーダル ==================== -->
+    <div id="modal-song-select" class="fixed inset-0 z-40 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-3xl p-5 max-w-lg w-full shadow-2xl border-4 border-sky-300 animate-pop-in relative text-center">
+            <button onclick="closeSongSelectModal()" class="absolute top-3 right-4 text-2xl text-slate-400 hover:text-slate-600 font-black">✕</button>
+            <h2 id="song-select-title" class="text-xl md:text-2xl font-black text-sky-600 mb-1">曲をえらんでね！</h2>
+            <p id="song-select-subtitle" class="text-xs font-bold text-slate-500 mb-4">レベル1：ド・レ・ミ</p>
+
+            <div id="song-list-container" class="space-y-3 my-2 max-h-60 overflow-y-auto no-scrollbar px-1">
+                <!-- JSで各レベルに応じた曲リストを生成 -->
+            </div>
+
+            <button onclick="closeSongSelectModal()" class="mt-4 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-2 px-6 rounded-xl text-sm">
+                もどる
+            </button>
+        </div>
+    </div>
+
+
+    <!-- ==================== 2. ゲームプレイ画面（リズムゲーム / クイズ兼用） ==================== -->
+    <div id="screen-game" class="relative flex-1 flex flex-col justify-between w-full h-full max-w-6xl mx-auto hidden">
+        
+        <!-- 上部ヘッダー UI -->
+        <div class="relative z-20 flex items-center justify-between px-4 py-2 bg-slate-900/50 backdrop-blur-md text-white shadow-md rounded-b-2xl">
+            <!-- 戻るボタン -->
+            <button onclick="showTitle()" class="flex items-center space-x-1 bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-xl text-xs md:text-sm font-bold transition">
+                <span>◀ やめる</span>
+            </button>
+
+            <!-- 曲名＆レベル表示 / クイズ題名 -->
+            <div id="game-song-title" class="text-xs md:text-base font-extrabold text-amber-300">
+                🎵 きょく ①
+            </div>
+
+            <!-- 右側操作（音ON/OFF ＆ ドレミ表示切替） -->
+            <div class="flex items-center space-x-2">
+                <button onclick="toggleMute()" id="btn-toggle-sound-game" class="bg-emerald-400 hover:bg-emerald-300 text-slate-900 font-black px-2.5 py-1 rounded-xl text-xs flex items-center space-x-1 shadow transition active:scale-95">
+                    <span id="sound-status-game">🔊 音：ON</span>
+                </button>
+                <button onclick="toggleLabels()" id="btn-toggle-labels-game" class="bg-amber-400 hover:bg-amber-300 text-indigo-950 font-black px-2.5 py-1 rounded-xl text-xs flex items-center space-x-1 shadow transition active:scale-95">
+                    <span id="label-status-game">🏷️ ドレミ：ON</span>
+                </button>
+            </div>
+
+            <!-- スコア ＆ コンボ（クイズ時は進行状況表示） -->
+            <div id="rhythm-header-status" class="flex items-center space-x-4">
+                <div class="flex items-center space-x-1">
+                    <span class="text-xs font-bold text-amber-300">COMBO</span>
+                    <span id="combo-display" class="text-xl md:text-2xl font-black text-amber-400 drop-shadow">0</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs text-slate-300 font-bold">SCORE</span>
+                    <span id="score-display" class="text-lg md:text-xl font-black text-white drop-shadow ml-1">00000</span>
+                </div>
+            </div>
+
+            <!-- クイズモード用ヘッダー -->
+            <div id="quiz-header-status" class="hidden flex items-center space-x-2">
+                <span class="text-xs text-amber-300 font-bold">もんだい</span>
+                <span id="quiz-progress-text" class="text-lg font-black text-white">1 / 5</span>
+            </div>
+        </div>
+
+        <!-- ★ レベル0 クイズモード専用の質問掲示板 ★ -->
+        <div id="quiz-banner" class="hidden relative z-20 bg-indigo-900/90 text-white p-3 mx-4 my-2 rounded-2xl border-2 border-yellow-300 text-center shadow-lg animate-pop-in">
+            <div class="text-xs text-yellow-300 font-bold mb-1">【けんばんの位置クイズ】</div>
+            <div class="flex items-center justify-center space-x-3">
+                <h3 id="quiz-question-text" class="text-2xl md:text-3xl font-black text-white">
+                    「<span class="text-red-400">ド</span>」の けんばんは どこかな？
+                </h3>
+                <button onclick="playQuizTargetSound()" class="bg-yellow-400 hover:bg-yellow-300 text-indigo-950 px-3 py-1.5 rounded-xl font-black text-xs md:text-sm shadow active:scale-95 transition flex items-center space-x-1">
+                    <span>🔊 もういちど聴く</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- メイン・ゲームエリア（音符降下キャンバス） -->
+        <div class="relative flex-1 w-full overflow-hidden">
+            <!-- 背景レーンラインを描画するCanvas -->
+            <canvas id="game-canvas" class="absolute inset-0 w-full h-full"></canvas>
+
+            <!-- 判定メッセージ ポップアップエリア -->
+            <div id="judgement-popup-container" class="absolute inset-0 pointer-events-none flex items-center justify-center z-20">
+                <div id="judgement-text" class="text-4xl md:text-6xl font-black text-white drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)] opacity-0 transform scale-50 transition-all duration-150">
+                    すっごい！
+                </div>
+            </div>
+        </div>
+
+        <!-- 判定ライン -->
+        <div id="hit-line-bar" class="relative z-10 w-full h-2.5 bg-amber-400/90 shadow-[0_0_14px_rgba(251,191,36,1)]"></div>
+
+        <!-- 下部：鍵盤ハーモニカ UI -->
+        <div class="relative z-20 bg-slate-800 p-2 md:p-3 rounded-t-3xl shadow-2xl border-t-4 border-slate-700">
+            <!-- 鍵盤本体ケース -->
+            <div class="relative bg-gradient-to-r from-sky-400 to-blue-500 p-2 md:p-2.5 rounded-2xl shadow-inner border-2 border-sky-300">
+                <!-- 鍵盤ホルダー -->
+                <div id="keyboard-container" class="relative flex justify-between w-full h-44 md:h-56 bg-slate-900 rounded-xl p-1 overflow-hidden select-none">
+                    <!-- JavaScriptで8つの大きくて押しやすい白鍵を動的生成 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== 3. リザルト画面（横画面表示最適化） ==================== -->
+    <div id="screen-result" class="absolute inset-0 z-40 flex flex-col items-center justify-center p-4 bg-slate-900/80 backdrop-blur-md hidden">
+        <div class="bg-white rounded-3xl p-5 md:p-7 max-w-xl w-full text-center shadow-2xl border-4 border-amber-300 animate-pop-in">
+            <!-- クリアタイトル -->
+            <h2 id="result-title" class="text-2xl md:text-3xl font-black text-amber-500 mb-1">
+                ステージクリア！
+            </h2>
+            <p id="result-subtitle" class="text-xs md:text-sm font-bold text-slate-500 mb-2">レベル1：ド・レ・ミ</p>
+
+            <!-- 星評価 ★★★ -->
+            <div id="star-rating" class="flex justify-center space-x-2 text-4xl md:text-5xl mb-3 text-amber-400">
+                <span class="animate-bounce">★</span>
+                <span class="animate-bounce" style="animation-delay: 0.1s;">★</span>
+                <span class="animate-bounce" style="animation-delay: 0.2s;">★</span>
+            </div>
+
+            <!-- スコア＆詳細表示（横画面用2列グリッド） -->
+            <div class="bg-sky-50 rounded-2xl p-3 md:p-4 mb-3 border border-sky-100 grid grid-cols-2 gap-2 text-left">
+                <div class="flex justify-between items-center text-xs md:text-sm font-bold bg-white p-2 rounded-xl">
+                    <span class="text-slate-600">スコア:</span>
+                    <span id="final-score" class="text-xl font-black text-sky-600">0</span>
+                </div>
+                <div class="flex justify-between items-center text-xs md:text-sm font-bold bg-white p-2 rounded-xl">
+                    <span class="text-slate-600">さいだいコンボ:</span>
+                    <span id="final-combo" class="text-lg font-extrabold text-slate-700">0</span>
+                </div>
+                <div class="flex justify-between items-center text-xs md:text-sm font-bold bg-white p-2 rounded-xl">
+                    <span class="text-emerald-600">すっごい！ (Perfect):</span>
+                    <span id="count-perfect" class="font-extrabold text-slate-700">0</span>
+                </div>
+                <div class="flex justify-between items-center text-xs md:text-sm font-bold bg-white p-2 rounded-xl">
+                    <span class="text-blue-600">イイね！ / おしい！:</span>
+                    <span class="font-extrabold text-slate-700">
+                        <span id="count-good" class="text-blue-600">0</span> / <span id="count-miss" class="text-rose-500">0</span>
+                    </span>
+                </div>
+            </div>
+
+            <!-- 応援メッセージ -->
+            <div id="encouragement-message" class="bg-amber-100 text-amber-900 rounded-xl p-2.5 text-xs md:text-sm font-bold mb-4">
+                ドのばしょを しっかり覚えたね！
+            </div>
+
+            <!-- アクションボタン（横並び） -->
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="restartCurrentLevel()" class="w-full bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-white font-black py-3 rounded-2xl shadow-lg active:scale-95 transition text-base md:text-lg">
+                    🔄 もういちど
+                </button>
+                <button onclick="showTitle()" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3 rounded-2xl active:scale-95 transition text-base">
+                    🏠 レベルえらび
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== JavaScript ロジック ==================== -->
+    <script>
+        /**
+         * 音源生成エンジン（Web Audio API）
+         */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.isMuted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            // 鍵盤ハーモニカ（ピアニカ）風の音色生成
+            playPianoKey(freq) {
+                if (this.isMuted) return;
+                if (!this.ctx) this.init();
+                const now = this.ctx.currentTime;
+
+                const osc1 = this.ctx.createOscillator();
+                const osc2 = this.ctx.createOscillator();
+                const gainNode = this.ctx.createGain();
+                const filterNode = this.ctx.createBiquadFilter();
+
+                osc1.type = 'sawtooth';
+                osc2.type = 'square';
+                osc1.frequency.setValueAtTime(freq, now);
+                osc2.frequency.setValueAtTime(freq, now);
+
+                filterNode.type = 'lowpass';
+                filterNode.frequency.setValueAtTime(1400, now);
+
+                gainNode.gain.setValueAtTime(0, now);
+                gainNode.gain.linearRampToValueAtTime(0.25, now + 0.03);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+
+                osc1.connect(filterNode);
+                osc2.connect(filterNode);
+                filterNode.connect(gainNode);
+                gainNode.connect(this.ctx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 0.6);
+                osc2.stop(now + 0.6);
+            }
+
+            // 効果音 (Perfect / Good / Miss / Fanfare)
+            playSE(type) {
+                if (this.isMuted) return;
+                if (!this.ctx) this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                if (type === 'perfect') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'good') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.1);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                } else if (type === 'miss') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, now);
+                    osc.frequency.setValueAtTime(140, now + 0.1);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                }
+            }
+        }
+
+        const soundEngine = new SoundEngine();
+
+        /**
+         * 1. 音階データ（1オクターブ 8白鍵 ＆ 5黒鍵）
+         */
+        const NOTES_DATA = [
+            { id: 0, name: 'ド', noteName: 'C4', freq: 261.63, color: '#ef4444', bgTailwind: 'bg-red-500', keyHint: '1' },
+            { id: 1, name: 'レ', noteName: 'D4', freq: 293.66, color: '#f97316', bgTailwind: 'bg-orange-500', keyHint: '2' },
+            { id: 2, name: 'ミ', noteName: 'E4', freq: 329.63, color: '#eab308', bgTailwind: 'bg-yellow-500', keyHint: '3' },
+            { id: 3, name: 'ファ', noteName: 'F4', freq: 349.23, color: '#22c55e', bgTailwind: 'bg-green-500', keyHint: '4' },
+            { id: 4, name: 'ソ', noteName: 'G4', freq: 392.00, color: '#06b6d4', bgTailwind: 'bg-cyan-500', keyHint: '5' },
+            { id: 5, name: 'ラ', noteName: 'A4', freq: 440.00, color: '#3b82f6', bgTailwind: 'bg-blue-500', keyHint: '6' },
+            { id: 6, name: 'シ', noteName: 'B4', freq: 493.88, color: '#8b5cf6', bgTailwind: 'bg-purple-500', keyHint: '7' },
+            { id: 7, name: '高ド', noteName: 'C5', freq: 523.25, color: '#ec4899', bgTailwind: 'bg-pink-500', keyHint: '8' }
+        ];
+
+        const BLACK_NOTES_DATA = [
+            { id: 'b0', name: 'ド#', freq: 277.18, afterIndex: 0 },
+            { id: 'b1', name: 'レ#', freq: 311.13, afterIndex: 1 },
+            { id: 'b2', name: 'ファ#', freq: 369.99, afterIndex: 3 },
+            { id: 'b3', name: 'ソ#', freq: 415.30, afterIndex: 4 },
+            { id: 'b4', name: 'ラ#', freq: 466.16, afterIndex: 5 }
+        ];
+
+        /**
+         * 2. レベル別 ＆ 楽曲バリエーションリスト
+         */
+        const SONGS_DATA = {
+            1: [
+                {
+                    id: 'song1_1',
+                    title: "メリーさんの ひつじ",
+                    availableNotes: [0, 1, 2, 4],
+                    speed: 160,
+                    sequence: [
+                        [2, 2.0], [1, 2.7], [0, 3.4], [1, 4.1], [2, 4.8], [2, 5.5], [2, 6.2],
+                        [1, 7.0], [1, 7.7], [1, 8.4], [2, 9.2], [4, 9.9], [4, 10.6],
+                        [2, 11.4], [1, 12.1], [0, 12.8], [1, 13.5], [2, 14.2], [2, 14.9], [2, 15.6],
+                        [1, 16.4], [1, 17.1], [2, 17.8], [1, 18.5], [0, 19.3]
+                    ]
+                },
+                {
+                    id: 'song1_2',
+                    title: "チューリップ",
+                    availableNotes: [0, 1, 2, 4],
+                    speed: 160,
+                    sequence: [
+                        [0, 2.0], [1, 2.7], [2, 3.4],
+                        [0, 4.4], [1, 5.1], [2, 5.8],
+                        [4, 6.8], [2, 7.5], [1, 8.2], [0, 8.9],
+                        [1, 9.9], [2, 10.6], [1, 11.3]
+                    ]
+                }
+            ],
+            2: [
+                {
+                    id: 'song2_1',
+                    title: "きらきら ぼし",
+                    availableNotes: [0, 1, 2, 3, 4, 5],
+                    speed: 180,
+                    sequence: [
+                        [0, 2.0], [0, 2.7], [4, 3.4], [4, 4.1], [5, 4.8], [5, 5.5], [4, 6.3],
+                        [3, 7.3], [3, 8.0], [2, 8.7], [2, 9.4], [1, 10.1], [1, 10.8], [0, 11.6]
+                    ]
+                },
+                {
+                    id: 'song2_2',
+                    title: "ぶんぶんぶん",
+                    availableNotes: [0, 1, 2, 3, 4],
+                    speed: 180,
+                    sequence: [
+                        [4, 2.0], [3, 2.6], [2, 3.2], [1, 3.8],
+                        [2, 4.6], [3, 5.2], [1, 5.8], [0, 6.4],
+                        [2, 7.2], [3, 7.8], [4, 8.4], [2, 9.0],
+                        [1, 9.8], [2, 10.4], [3, 11.0], [1, 11.6],
+                        [2, 12.4], [3, 13.0], [4, 13.6], [2, 14.2],
+                        [1, 15.0], [2, 15.6], [3, 16.2], [1, 16.8]
+                    ]
+                },
+                {
+                    id: 'song2_3',
+                    title: "かえるの がっしょう",
+                    availableNotes: [0, 1, 2, 3, 4, 5],
+                    speed: 180,
+                    sequence: [
+                        [0, 2.0], [1, 2.7], [2, 3.4], [3, 4.1], [2, 4.8], [1, 5.5], [0, 6.2],
+                        [2, 7.2], [3, 7.9], [4, 8.6], [5, 9.3], [4, 10.0], [3, 10.7], [2, 11.4]
+                    ]
+                }
+            ],
+            3: [
+                {
+                    id: 'song3_1',
+                    title: "よろこびの うた",
+                    availableNotes: [0, 1, 2, 3, 4],
+                    speed: 190,
+                    sequence: [
+                        [2, 2.0], [2, 2.7], [3, 3.4], [4, 4.1], [4, 4.8], [3, 5.5], [2, 6.2], [1, 6.9],
+                        [0, 7.6], [0, 8.3], [1, 9.0], [2, 9.7], [2, 10.5], [1, 11.1], [1, 11.8]
+                    ]
+                },
+                {
+                    id: 'song3_2',
+                    title: "せいじゃの こうしん",
+                    availableNotes: [0, 1, 2, 3, 4],
+                    speed: 190,
+                    sequence: [
+                        [0, 2.0], [2, 2.6], [3, 3.2], [4, 3.8],
+                        [0, 5.0], [2, 5.6], [3, 6.2], [4, 6.8],
+                        [0, 8.0], [2, 8.6], [3, 9.2], [4, 9.8], [2, 10.6], [0, 11.2], [2, 11.8], [1, 12.6]
+                    ]
+                },
+                {
+                    id: 'song3_3',
+                    title: "オーラ・リー",
+                    availableNotes: [0, 1, 4, 5, 6],
+                    speed: 170,
+                    sequence: [
+                        [4, 2.0], [0, 2.8], [6, 3.6], [0, 4.4], [1, 5.2], [5, 6.0], [1, 6.8],
+                        [0, 7.6], [6, 8.4], [5, 9.2], [6, 10.0], [0, 10.8], [4, 11.8]
+                    ]
+                }
+            ]
+        };
+
+        // ゲーム状態変数
+        let currentMode = 'rhythm'; // 'rhythm' または 'quiz'
+        let currentLevel = 1;
+        let currentSong = null;
+        let showLabels = true;
+        let isGameRunning = false;
+        let gameStartTime = 0;
+        let score = 0;
+        let combo = 0;
+        let maxCombo = 0;
+        let countPerfect = 0;
+        let countGood = 0;
+        let countMiss = 0;
+        let fallingNotes = [];
+        let animFrameId = null;
+
+        // クイズ用変数
+        let quizStep = 0;
+        const totalQuizSteps = 5;
+        let quizTargetNote = null;
+        let quizQuestions = [];
+
+        // DOM要素参照
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+
+        /**
+         * モード ＆ フルスクリーン ＆ ドレミ表示切替 ＆ 音ON/OFF切替
+         */
+        function toggleMute() {
+            soundEngine.isMuted = !soundEngine.isMuted;
+            const text = soundEngine.isMuted ? '🔇 音：OFF' : '🔊 音：ON';
+            document.getElementById('sound-status-title').textContent = text;
+            document.getElementById('sound-status-game').textContent = text;
+        }
+
+        function toggleLabels() {
+            showLabels = !showLabels;
+            const text = showLabels ? '🏷️ ドレミ：ON' : '🏷️ ドレミ：OFF';
+            document.getElementById('label-status-title').textContent = text;
+            document.getElementById('label-status-game').textContent = text;
+            updateKeyboardLabels();
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => console.log(err));
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen();
+            }
+        }
+
+        function showTitle() {
+            isGameRunning = false;
+            if (animFrameId) cancelAnimationFrame(animFrameId);
+
+            document.getElementById('screen-title').classList.remove('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+            document.getElementById('modal-song-select').classList.add('hidden');
+        }
+
+        /**
+         * 曲選択モーダル
+         */
+        function openSongSelectModal(level) {
+            soundEngine.init();
+            currentLevel = level;
+            const levelNames = { 1: 'ド・レ・ミ', 2: 'ド 〜 ソ', 3: '1オクターブ' };
+            document.getElementById('song-select-title').textContent = `レベル${level}：きょくを えらんでね！`;
+            document.getElementById('song-select-subtitle').textContent = `難易度: ${levelNames[level]}`;
+
+            const container = document.getElementById('song-list-container');
+            container.innerHTML = '';
+
+            SONGS_DATA[level].forEach((song, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'w-full bg-sky-50 hover:bg-sky-100 active:scale-95 transition p-3.5 rounded-2xl border-2 border-sky-200 flex items-center justify-between text-left group shadow-sm';
+                btn.onclick = () => selectSong(level, idx);
+
+                btn.innerHTML = `
+                    <div>
+                        <h4 class="font-black text-slate-800 text-base md:text-lg group-hover:text-sky-600 transition">🎵 ${song.title}</h4>
+                        <p class="text-xs font-bold text-slate-500">おと: ${song.availableNotes.map(n => NOTES_DATA[n].name).join('・')}</p>
+                    </div>
+                    <span class="bg-sky-500 group-hover:bg-sky-600 text-white font-black text-xs px-3 py-1.5 rounded-xl shadow">
+                        スタート ▶
+                    </span>
+                `;
+                container.appendChild(btn);
+            });
+
+            document.getElementById('modal-song-select').classList.remove('hidden');
+        }
+
+        function closeSongSelectModal() {
+            document.getElementById('modal-song-select').classList.add('hidden');
+        }
+
+        function selectSong(level, songIndex) {
+            closeSongSelectModal();
+            const song = SONGS_DATA[level][songIndex];
+            startRhythmGame(level, song);
+        }
+
+        /**
+         * レベル0：けんばんクイズ
+         */
+        function startQuizMode() {
+            soundEngine.init();
+            currentMode = 'quiz';
+            currentLevel = 0;
+            quizStep = 0;
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            countPerfect = 0;
+            countGood = 0;
+            countMiss = 0;
+
+            // ランダムクイズ問題作成（白鍵8つから5問）
+            quizQuestions = [];
+            for (let i = 0; i < totalQuizSteps; i++) {
+                const randomNote = NOTES_DATA[Math.floor(Math.random() * NOTES_DATA.length)];
+                quizQuestions.push(randomNote);
+            }
+
+            document.getElementById('screen-title').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+
+            document.getElementById('rhythm-header-status').classList.add('hidden');
+            document.getElementById('quiz-header-status').classList.remove('hidden');
+            document.getElementById('quiz-banner').classList.remove('hidden');
+            document.getElementById('game-song-title').textContent = '❓ レベル0：けんばんクイズ';
+
+            initKeyboard();
+            nextQuizQuestion();
+        }
+
+        function nextQuizQuestion() {
+            if (quizStep >= totalQuizSteps) {
+                endQuizGame();
+                return;
+            }
+
+            quizTargetNote = quizQuestions[quizStep];
+            document.getElementById('quiz-progress-text').textContent = `${quizStep + 1} / ${totalQuizSteps}`;
+            document.getElementById('quiz-question-text').innerHTML = `「<span style="color:${quizTargetNote.color};">${quizTargetNote.name}</span>」の けんばんは どこかな？`;
+
+            playQuizTargetSound();
+        }
+
+        function playQuizTargetSound() {
+            if (quizTargetNote) {
+                soundEngine.playPianoKey(quizTargetNote.freq);
+            }
+        }
+
+        function checkQuizAnswer(noteId) {
+            if (currentMode !== 'quiz') return;
+
+            if (noteId === quizTargetNote.id) {
+                soundEngine.playSE('perfect');
+                showJudgement('せいかい！ 🎉', 'text-amber-300');
+                score += 2000;
+                combo++;
+                maxCombo = Math.max(combo, maxCombo);
+                countPerfect++;
+                quizStep++;
+                setTimeout(nextQuizQuestion, 900);
+            } else {
+                soundEngine.playSE('miss');
+                showJudgement('ざんねん！ ❌', 'text-rose-400');
+                combo = 0;
+                countMiss++;
+                setTimeout(playQuizTargetSound, 600);
+            }
+        }
+
+        function endQuizGame() {
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            document.getElementById('result-title').textContent = 'クイズ クリア！ 🌟';
+            document.getElementById('result-subtitle').textContent = 'レベル0：けんばんクイズ';
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-combo').textContent = maxCombo;
+            document.getElementById('count-perfect').textContent = countPerfect;
+            document.getElementById('count-good').textContent = 0;
+            document.getElementById('count-miss').textContent = countMiss;
+
+            document.getElementById('encouragement-message').textContent = 'けんばんの位置を しっかり おぼえられたね！すごーい！';
+        }
+
+        /**
+         * リズムゲームモード
+         */
+        function startRhythmGame(level, song) {
+            soundEngine.init();
+            currentMode = 'rhythm';
+            currentLevel = level;
+            currentSong = song;
+
+            score = 0;
+            combo = 0;
+            maxCombo = 0;
+            countPerfect = 0;
+            countGood = 0;
+            countMiss = 0;
+
+            document.getElementById('score-display').textContent = '00000';
+            document.getElementById('combo-display').textContent = '0';
+
+            document.getElementById('screen-title').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            document.getElementById('screen-result').classList.add('hidden');
+
+            document.getElementById('rhythm-header-status').classList.remove('hidden');
+            document.getElementById('quiz-header-status').classList.add('hidden');
+            document.getElementById('quiz-banner').classList.add('hidden');
+            document.getElementById('game-song-title').textContent = `🎵 ${song.title}`;
+
+            // ノーツデータの準備
+            fallingNotes = song.sequence.map((item, index) => ({
+                id: index,
+                noteId: item[0],
+                time: item[1],
+                hit: false,
+                missed: false
+            }));
+
+            initKeyboard();
+            resizeCanvas();
+
+            isGameRunning = true;
+            gameStartTime = performance.now();
+            requestAnimationFrame(gameLoop);
+        }
+
+        /**
+         * 鍵盤描画（白鍵8 + 黒鍵5）
+         */
+        function initKeyboard() {
+            const container = document.getElementById('keyboard-container');
+            container.innerHTML = '';
+
+            // 白鍵の生成 (8鍵)
+            NOTES_DATA.forEach((note) => {
+                const key = document.createElement('div');
+                key.id = `key-white-${note.id}`;
+                key.className = 'white-key relative flex-1 h-full rounded-b-xl flex flex-col justify-end items-center pb-2 cursor-pointer select-none';
+
+                // タップ・クリックイベント
+                const triggerPlay = (e) => {
+                    e.preventDefault();
+                    handleKeyPress(note.id, false, key);
+                };
+                key.addEventListener('touchstart', triggerPlay, { passive: false });
+                key.addEventListener('mousedown', triggerPlay);
+
+                // ドレミ文字 ＆ バッジ（レベル0またはドレミOFF時は非表示）
+                const showLabelHere = (currentMode !== 'quiz') && showLabels;
+                key.innerHTML = `
+                    <div class="key-badge ${note.bgTailwind} text-white font-black text-xs md:text-sm px-2 py-0.5 rounded-full shadow mb-1 transition-opacity ${showLabelHere ? 'opacity-100' : 'opacity-0'}">
+                        ${note.name}
+                    </div>
+                    <span class="text-[10px] md:text-xs font-black text-slate-400 key-hint transition-opacity ${showLabelHere ? 'opacity-100' : 'opacity-0'}">
+                        [${note.keyHint}]
+                    </span>
+                `;
+                container.appendChild(key);
+            });
+
+            // 黒鍵の生成 (5鍵 - 2つと3つの位置配置)
+            BLACK_NOTES_DATA.forEach((bNote) => {
+                const bKey = document.createElement('div');
+                bKey.id = `key-black-${bNote.id}`;
+                // 黒鍵位置計算 (白鍵1本あたりの幅に基づく%)
+                const leftPercent = (bNote.afterIndex + 1) * (100 / 8) - 3.5;
+                bKey.style.left = `${leftPercent}%`;
+                bKey.className = 'black-key absolute top-0 w-[7%] h-[58%] rounded-b-md z-10 cursor-pointer select-none';
+
+                const triggerBlackPlay = (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleKeyPress(bNote.id, true, bKey);
+                };
+                bKey.addEventListener('touchstart', triggerBlackPlay, { passive: false });
+                bKey.addEventListener('mousedown', triggerBlackPlay);
+
+                container.appendChild(bKey);
+            });
+        }
+
+        function updateKeyboardLabels() {
+            const show = (currentMode !== 'quiz') && showLabels;
+            document.querySelectorAll('.key-badge, .key-hint').forEach(el => {
+                if (show) {
+                    el.classList.remove('opacity-0');
+                    el.classList.add('opacity-100');
+                } else {
+                    el.classList.remove('opacity-100');
+                    el.classList.add('opacity-0');
+                }
+            });
+        }
+
+        function handleKeyPress(noteId, isBlack, element) {
+            element.classList.add('active');
+            setTimeout(() => element.classList.remove('active'), 150);
+
+            if (isBlack) {
+                const bNote = BLACK_NOTES_DATA.find(n => n.id === noteId);
+                if (bNote) soundEngine.playPianoKey(bNote.freq);
+            } else {
+                const wNote = NOTES_DATA.find(n => n.id === noteId);
+                if (wNote) soundEngine.playPianoKey(wNote.freq);
+
+                if (currentMode === 'quiz') {
+                    checkQuizAnswer(noteId);
+                } else if (currentMode === 'rhythm') {
+                    checkRhythmHit(noteId);
+                }
+            }
+        }
+
+        /**
+         * リズムヒット判定
+         */
+        function checkRhythmHit(noteId) {
+            if (!isGameRunning) return;
+            const currentTime = (performance.now() - gameStartTime) / 1000;
+
+            // まだヒット・ミスしていない一番近い同音ノーツを検索
+            const target = fallingNotes.find(n => n.noteId === noteId && !n.hit && !n.missed);
+            if (!target) return;
+
+            const timeDiff = Math.abs(target.time - currentTime);
+
+            if (timeDiff < 0.28) {
+                target.hit = true;
+                soundEngine.playSE('perfect');
+                combo++;
+                maxCombo = Math.max(combo, maxCombo);
+                score += 1000 + combo * 50;
+                countPerfect++;
+                showJudgement('すっごい！', 'text-amber-300');
+                updateRhythmScoreUI();
+            } else if (timeDiff < 0.50) {
+                target.hit = true;
+                soundEngine.playSE('good');
+                combo++;
+                maxCombo = Math.max(combo, maxCombo);
+                score += 500;
+                countGood++;
+                showJudgement('イイね！', 'text-sky-300');
+                updateRhythmScoreUI();
+            }
+        }
+
+        function updateRhythmScoreUI() {
+            document.getElementById('score-display').textContent = String(score).padStart(5, '0');
+            document.getElementById('combo-display').textContent = combo;
+        }
+
+        function showJudgement(text, colorClass) {
+            const popup = document.getElementById('judgement-text');
+            popup.textContent = text;
+            popup.className = `text-4xl md:text-6xl font-black drop-shadow-[0_4px_10px_rgba(0,0,0,0.8)] transition-all duration-150 transform scale-125 opacity-100 ${colorClass}`;
+            setTimeout(() => {
+                popup.classList.remove('opacity-100', 'scale-125');
+                popup.classList.add('opacity-0', 'scale-50');
+            }, 350);
+        }
+
+        /**
+         * Canvas描画＆メインループ
+         */
+        function resizeCanvas() {
+            if (!canvas) return;
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        function gameLoop(timestamp) {
+            if (!isGameRunning) return;
+
+            const currentTime = (timestamp - gameStartTime) / 1000;
+            const width = canvas.width;
+            const height = canvas.height;
+            const keyWidth = width / 8;
+            const dropDuration = 2.2; // 上から落ちて到達するまでの時間(秒)
+
+            ctx.clearRect(0, 0, width, height);
+
+            // 1. 背景レーンガイドライン描画
+            for (let i = 0; i < 8; i++) {
+                ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.04)' : 'rgba(255, 255, 255, 0.08)';
+                ctx.fillRect(i * keyWidth, 0, keyWidth, height);
+
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(i * keyWidth, 0);
+                ctx.lineTo(i * keyWidth, height);
+                ctx.stroke();
+            }
+
+            // 2. 音符ノーツの更新＆描画
+            let allDone = true;
+
+            fallingNotes.forEach(note => {
+                if (note.hit) return;
+
+                const progress = (currentTime - (note.time - dropDuration)) / dropDuration;
+                const noteY = progress * height;
+
+                // ミス判定（ラインを通り過ぎた）
+                if (!note.missed && currentTime > note.time + 0.35) {
+                    note.missed = true;
+                    combo = 0;
+                    countMiss++;
+                    showJudgement('おしい！', 'text-rose-400');
+                    updateRhythmScoreUI();
+                }
+
+                if (!note.hit && !note.missed) {
+                    allDone = false;
+
+                    if (noteY > -50 && noteY < height + 50) {
+                        const noteData = NOTES_DATA[note.noteId];
+                        const noteX = note.noteId * keyWidth + keyWidth / 2;
+                        const radius = Math.min(keyWidth * 0.38, 28);
+
+                        // 音符バブル描画
+                        ctx.save();
+                        ctx.beginPath();
+                        ctx.arc(noteX, noteY, radius, 0, Math.PI * 2);
+                        ctx.fillStyle = noteData.color;
+                        ctx.shadowColor = noteData.color;
+                        ctx.shadowBlur = 12;
+                        ctx.fill();
+
+                        ctx.lineWidth = 3;
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.stroke();
+
+                        // 音符文字（降りてくる音符には必ずドレミを表示）
+                        ctx.fillStyle = '#ffffff';
+                        ctx.font = '900 16px "M PLUS Rounded 1c"';
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillText(noteData.name, noteX, noteY);
+                        ctx.restore();
+                    }
+                }
+            });
+
+            // 終了判定
+            const lastNoteTime = fallingNotes.length > 0 ? fallingNotes[fallingNotes.length - 1].time : 0;
+            if (currentTime > lastNoteTime + 2.0 && allDone) {
+                endRhythmGame();
+                return;
+            }
+
+            animFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function endRhythmGame() {
+            isGameRunning = false;
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-result').classList.remove('hidden');
+
+            document.getElementById('result-title').textContent = 'ステージクリア！ 🎉';
+            document.getElementById('result-subtitle').textContent = `レベル${currentLevel}：${currentSong ? currentSong.title : ''}`;
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-combo').textContent = maxCombo;
+            document.getElementById('count-perfect').textContent = countPerfect;
+            document.getElementById('count-good').textContent = countGood;
+            document.getElementById('count-miss').textContent = countMiss;
+
+            document.getElementById('encouragement-message').textContent = 'すばらしいえんそうだったよ！この調子でけんばんマスターになろう！';
+        }
+
+        function restartCurrentLevel() {
+            if (currentMode === 'quiz') {
+                startQuizMode();
+            } else if (currentSong) {
+                startRhythmGame(currentLevel, currentSong);
+            } else {
+                showTitle();
+            }
+        }
+
+        // キーボード操作対応（PCキーボードの1〜8で白鍵打鍵）
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            const keyMap = { '1': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7 };
+            if (keyMap[e.key] !== undefined) {
+                const noteId = keyMap[e.key];
+                const keyElem = document.getElementById(`key-white-${noteId}`);
+                if (keyElem) handleKeyPress(noteId, false, keyElem);
+            }
+        });
+    </script>
+</body>
+</html>

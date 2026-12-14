@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>おはじきで学ぼう！たのしいかけ算</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            background-color: #f0fdf4;
+        }
+        .ohajiki {
+            width: 52px;
+            height: 52px;
+            border-radius: 12px;
+            position: absolute;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 1.1rem;
+            color: #ffffff;
+            box-shadow: 0 6px 0 rgba(0,0,0,0.15), inset 0 2px 4px rgba(255,255,255,0.6);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.2s ease;
+            z-index: 10;
+            touch-action: none;
+        }
+        .ohajiki:active {
+            cursor: grabbing;
+            transform: scale(1.08);
+            z-index: 50 !important;
+        }
+        .ohajiki-snapping {
+            transition: left 0.12s ease-out, top 0.12s ease-out;
+        }
+        .workspace-bg {
+            background-image: 
+                radial-gradient(#cbd5e1 1.5px, transparent 1.5px),
+                radial-gradient(#cbd5e1 1.5px, #ffffff 1.5px);
+            background-size: 26px 26px;
+            background-position: 0 0, 13px 13px;
+        }
+        .btn-3d {
+            transition: all 0.1s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.2);
+        }
+        @keyframes bounceIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            60% { transform: scale(1.03); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-bounce-in { animation: bounceIn 0.35s ease both; }
+        /* Fallbacks so layout/positioning holds even if Tailwind CDN is slow */
+        .hidden { display: none !important; }
+        header { position: relative; z-index: 40; }
+        #workspace { position: relative; overflow: hidden; }
+        #ohajiki-container { position: relative; width: 100%; height: 100%; min-height: 320px; overflow: hidden; }
+        #settings-modal, #result-modal { position: fixed; inset: 0; z-index: 50; }
+    </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col text-slate-800">
+
+    <header class="bg-emerald-500 text-white px-4 py-2 flex items-center justify-between shadow-md z-20">
+        <div class="flex items-center space-x-2">
+            <span class="text-2xl">🔴</span>
+            <h1 class="text-lg md:text-xl font-black tracking-wide">おはじき かけ算</h1>
+        </div>
+        <div class="flex items-center space-x-2">
+            <button id="sound-toggle-btn" class="bg-emerald-600 hover:bg-emerald-700 text-xs md:text-sm font-bold px-3 py-1.5 rounded-full border border-emerald-300 flex items-center gap-1">
+                <span id="sound-icon">🔊</span> <span id="sound-text">おと ON</span>
+            </button>
+            <button id="menu-btn" class="bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs md:text-sm font-bold px-3 py-1.5 rounded-full border border-amber-200">
+                ⚙️ だんをえらぶ
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col md:flex-row relative overflow-hidden">
+        <section class="w-full md:w-80 bg-emerald-50/90 p-4 border-b md:border-b-0 md:border-r border-emerald-200 flex flex-col justify-between z-10 shadow-sm overflow-y-auto">
+            <div class="space-y-3">
+                <div class="flex justify-between items-center bg-white px-3 py-1.5 rounded-lg border border-emerald-200 text-xs md:text-sm font-bold text-emerald-800">
+                    <span id="current-stage-text">3の段（じゅんばん）</span>
+                    <span id="progress-text" class="bg-emerald-100 px-2 py-0.5 rounded-full">もんだい 1 / 9</span>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 text-center border-4 border-emerald-300 shadow-inner">
+                    <p class="text-xs text-slate-500 font-bold mb-1" id="hint-target-text">おはじきを組みあわせよう！</p>
+                    <div class="flex items-center justify-center gap-2 my-1">
+                        <span id="question-text" class="text-3xl md:text-4xl font-black text-slate-800 tracking-wider">3 × 1 =</span>
+                        <input type="number" id="answer-input" readonly placeholder="?" 
+                               class="w-16 h-12 text-2xl font-black text-center bg-amber-100 border-2 border-amber-400 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500 text-amber-900 cursor-pointer shadow-inner">
+                    </div>
+                </div>
+
+                <div class="bg-white p-2.5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="grid grid-cols-5 gap-1.5 mb-1.5">
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="1">1</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="2">2</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="3">3</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="4">4</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="5">5</button>
+                    </div>
+                    <div class="grid grid-cols-5 gap-1.5">
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="6">6</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="7">7</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="8">8</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="9">9</button>
+                        <button class="num-btn bg-slate-100 hover:bg-emerald-100 text-slate-700 font-black py-2 rounded-lg text-lg btn-3d" data-val="0">0</button>
+                    </div>
+                    <div class="flex gap-1.5 mt-1.5">
+                        <button id="clear-btn" class="flex-1 bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold py-1.5 rounded-lg text-xs btn-3d">けす</button>
+                    </div>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-900 leading-relaxed">
+                    <p class="font-bold flex items-center gap-1 mb-0.5">💡 つかいかたのヒント</p>
+                    <p id="group-instruction">「3このかたまり」を「1つ」つくってみよう！<br>おはじきを近づけるとピッタリくっつくよ！</p>
+                </div>
+            </div>
+
+            <div class="space-y-2 mt-3">
+                <button id="check-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl py-3 rounded-2xl border-b-4 border-emerald-700 btn-3d flex items-center justify-center gap-2">
+                    <span>✨ 答えあわせ！</span>
+                </button>
+                <button id="reset-workspace-btn" class="w-full bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 rounded-xl text-xs btn-3d">
+                    🔄 おはじきをならべなおす
+                </button>
+            </div>
+        </section>
+
+        <section id="workspace" class="flex-1 workspace-bg relative overflow-hidden select-none min-h-[320px]">
+            <div id="workspace-guide" class="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white/90 backdrop-blur-sm border border-emerald-300 rounded-full px-4 py-1.5 text-xs md:text-sm font-bold text-emerald-800 shadow-sm pointer-events-none transition-opacity whitespace-nowrap z-20">
+                👇 おはじきを自由にうごかして くみあわせよう！
+            </div>
+            <div id="ohajiki-container" class="w-full h-full relative"></div>
+        </section>
+    </main>
+
+    <div id="settings-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-4 border-emerald-400 space-y-5 animate-bounce-in max-h-[92vh] overflow-y-auto">
+            <div class="text-center">
+                <h2 class="text-2xl font-black text-emerald-800">どれに ちょうせんする？</h2>
+                <p class="text-xs text-slate-500 mt-1">学習したい「だん」と「ならびかた」を選んでね！</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-2">1. だんを えらぶ</label>
+                <div class="grid grid-cols-5 gap-2" id="dan-selector">
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="1">1の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="2">2の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm active ring-4 ring-emerald-300" data-dan="3">3の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="4">4の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="5">5の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="6">6の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="7">7の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="8">8の段</button>
+                    <button class="dan-btn bg-emerald-100 hover:bg-emerald-300 text-emerald-900 font-black py-2.5 rounded-xl border-2 border-emerald-400 text-sm" data-dan="9">9の段</button>
+                    <button class="dan-btn bg-purple-100 hover:bg-purple-300 text-purple-900 font-black py-2.5 rounded-xl border-2 border-purple-400 text-sm" data-dan="mix">ぜんぶ</button>
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-2">2. もんだいの じゅんばん</label>
+                <div class="grid grid-cols-2 gap-3" id="order-selector">
+                    <button class="order-btn bg-amber-100 text-amber-900 border-2 border-amber-400 font-black py-3 rounded-xl text-center active" data-order="order">
+                        <div class="text-base">順番通り (じゅんばん)</div>
+                        <div class="text-[10px] text-amber-700">×1 から順に出題</div>
+                    </button>
+                    <button class="order-btn bg-slate-100 text-slate-700 border-2 border-slate-300 font-black py-3 rounded-xl text-center" data-order="random">
+                        <div class="text-base">ランダム</div>
+                        <div class="text-[10px] text-slate-500">バラバラに出題</div>
+                    </button>
+                </div>
+            </div>
+
+            <button id="start-game-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-xl py-3.5 rounded-2xl border-b-4 border-emerald-700 btn-3d shadow-lg">
+                🚀 スタート！
+            </button>
+        </div>
+    </div>
+
+    <div id="result-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div id="result-card" class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl border-4 border-emerald-400 space-y-4">
+            <div id="result-icon" class="text-6xl animate-bounce">🎉</div>
+            <h3 id="result-title" class="text-2xl font-black text-emerald-800">だいせいかい！</h3>
+            <div id="result-msg" class="text-sm font-bold text-slate-600 bg-emerald-50 p-3 rounded-2xl border border-emerald-200">
+                おはじきの組み合わせも ぴったり！
+            </div>
+            <button id="next-question-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg py-3 rounded-xl border-b-4 border-emerald-700 btn-3d">
+                つぎの もんだいへ ➔
+            </button>
+        </div>
+    </div>
+
+    <script>
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e) {}
+                }
+                if (this.ctx && this.ctx.state === 'suspended') { this.ctx.resume(); }
+            }
+            playSnap() {
+                if (this.muted) return;
+                this.init(); if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.05);
+                gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.05);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.05);
+            }
+            playClick() {
+                if (this.muted) return;
+                this.init(); if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.03);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.03);
+            }
+            playCorrect() {
+                if (this.muted) return;
+                this.init(); if (!this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = freq;
+                    gain.gain.setValueAtTime(0.2, this.ctx.currentTime + i * 0.08);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + i * 0.08 + 0.3);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(this.ctx.currentTime + i * 0.08);
+                    osc.stop(this.ctx.currentTime + i * 0.08 + 0.3);
+                });
+            }
+            playWrong() {
+                if (this.muted) return;
+                this.init(); if (!this.ctx) return;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+                osc.frequency.setValueAtTime(150, this.ctx.currentTime + 0.15);
+                gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.3);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(); osc.stop(this.ctx.currentTime + 0.3);
+            }
+        }
+
+        const sound = new SoundFX();
+
+        const state = {
+            selectedDan: '3',
+            orderMode: 'order',
+            questions: [],
+            currentQuestionIndex: 0,
+            currentQuestion: null,
+            ohajikis: [],
+            tileSize: 52,
+            snapThreshold: 22,
+            inputAnswer: ''
+        };
+
+        const COLOR_PALETTE = [
+            { bg: 'bg-rose-500', border: 'border-rose-600' },
+            { bg: 'bg-sky-500', border: 'border-sky-600' },
+            { bg: 'bg-amber-500', border: 'border-amber-600' },
+            { bg: 'bg-emerald-500', border: 'border-emerald-600' },
+            { bg: 'bg-purple-500', border: 'border-purple-600' },
+            { bg: 'bg-pink-500', border: 'border-pink-600' },
+            { bg: 'bg-teal-500', border: 'border-teal-600' },
+            { bg: 'bg-indigo-500', border: 'border-indigo-600' },
+            { bg: 'bg-orange-500', border: 'border-orange-600' }
+        ];
+
+        const workspace = document.getElementById('workspace');
+        const container = document.getElementById('ohajiki-container');
+        const answerInput = document.getElementById('answer-input');
+        const questionText = document.getElementById('question-text');
+        const currentStageText = document.getElementById('current-stage-text');
+        const progressText = document.getElementById('progress-text');
+        const groupInstruction = document.getElementById('group-instruction');
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupEventListeners();
+            // Pre-load the first question so the workspace already shows ohajiki behind the settings modal
+            initQuizSeries();
+            showSettingsModal();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('sound-toggle-btn').addEventListener('click', () => {
+                sound.muted = !sound.muted;
+                document.getElementById('sound-icon').textContent = sound.muted ? '🔇' : '🔊';
+                document.getElementById('sound-text').textContent = sound.muted ? 'おと OFF' : 'おと ON';
+            });
+            document.getElementById('menu-btn').addEventListener('click', showSettingsModal);
+
+            document.querySelectorAll('#dan-selector .dan-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('#dan-selector .dan-btn').forEach(b => b.classList.remove('active', 'ring-4', 'ring-emerald-300', 'ring-purple-300'));
+                    const isMix = e.currentTarget.dataset.dan === 'mix';
+                    e.currentTarget.classList.add('active', 'ring-4', isMix ? 'ring-purple-300' : 'ring-emerald-300');
+                    state.selectedDan = e.currentTarget.dataset.dan;
+                    sound.playClick();
+                });
+            });
+
+            document.querySelectorAll('#order-selector .order-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('#order-selector .order-btn').forEach(b => {
+                        b.classList.remove('active', 'bg-amber-100', 'border-amber-400', 'text-amber-900');
+                        b.classList.add('bg-slate-100', 'border-slate-300', 'text-slate-700');
+                        const sub = b.querySelector('div:last-child');
+                        if (sub) { sub.classList.remove('text-amber-700'); sub.classList.add('text-slate-500'); }
+                    });
+                    e.currentTarget.classList.add('active', 'bg-amber-100', 'border-amber-400', 'text-amber-900');
+                    e.currentTarget.classList.remove('bg-slate-100', 'border-slate-300', 'text-slate-700');
+                    const sub2 = e.currentTarget.querySelector('div:last-child');
+                    if (sub2) { sub2.classList.remove('text-slate-500'); sub2.classList.add('text-amber-700'); }
+                    state.orderMode = e.currentTarget.dataset.order;
+                    sound.playClick();
+                });
+            });
+
+            document.getElementById('start-game-btn').addEventListener('click', () => {
+                sound.playClick();
+                hideSettingsModal();
+                initQuizSeries();
+            });
+
+            document.querySelectorAll('.num-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    sound.playClick();
+                    if (state.inputAnswer.length < 3) {
+                        state.inputAnswer += e.currentTarget.dataset.val;
+                        answerInput.value = state.inputAnswer;
+                    }
+                });
+            });
+
+            document.getElementById('clear-btn').addEventListener('click', () => {
+                sound.playClick();
+                state.inputAnswer = '';
+                answerInput.value = '';
+            });
+
+            document.getElementById('check-btn').addEventListener('click', checkAnswer);
+
+            document.getElementById('reset-workspace-btn').addEventListener('click', () => {
+                sound.playClick();
+                resetOhajikiPositions();
+            });
+
+            document.getElementById('next-question-btn').addEventListener('click', () => {
+                sound.playClick();
+                document.getElementById('result-modal').classList.add('hidden');
+                // onclick handler in showResultModal/next flow takes precedence when set; this listener is fallback
+            });
+        }
+
+        function showSettingsModal() {
+            document.getElementById('settings-modal').classList.remove('hidden');
+        }
+        function hideSettingsModal() {
+            document.getElementById('settings-modal').classList.add('hidden');
+        }
+
+        function initQuizSeries() {
+            state.questions = [];
+            if (state.selectedDan === 'mix') {
+                for (let d = 1; d <= 9; d++) {
+                    for (let i = 1; i <= 9; i++) {
+                        state.questions.push({ a: d, b: i, ans: d * i });
+                    }
+                }
+            } else {
+                const d = parseInt(state.selectedDan, 10);
+                for (let i = 1; i <= 9; i++) {
+                    state.questions.push({ a: d, b: i, ans: d * i });
+                }
+            }
+            if (state.orderMode === 'random') {
+                for (let i = state.questions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [state.questions[i], state.questions[j]] = [state.questions[j], state.questions[i]];
+                }
+            }
+            state.currentQuestionIndex = 0;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            state.currentQuestion = state.questions[state.currentQuestionIndex];
+            const q = state.currentQuestion;
+            questionText.textContent = `${q.a} × ${q.b} =`;
+            state.inputAnswer = '';
+            answerInput.value = '';
+
+            const danName = state.selectedDan === 'mix' ? 'ぜんぶの段' : `${q.a}の段`;
+            const orderName = state.orderMode === 'random' ? 'ランダム' : 'じゅんばん';
+            currentStageText.textContent = `${danName}（${orderName}）`;
+            progressText.textContent = `もんだい ${state.currentQuestionIndex + 1} / ${state.questions.length}`;
+
+            groupInstruction.innerHTML = `「<strong class="text-rose-600 font-extrabold text-sm">${q.a}このかたまり</strong>」を「<strong class="text-rose-600 font-extrabold text-sm">${q.b}つ</strong>」 つくってみよう！<br>（または ${q.a} × ${q.b} の長方形にならべてね）`;
+
+            initOhajikis(q.ans);
+        }
+
+        function initOhajikis(count) {
+            container.innerHTML = '';
+            state.ohajikis = [];
+            const rect = workspace.getBoundingClientRect();
+            const w = Math.max(rect.width, 280);
+            const h = Math.max(rect.height, 260);
+            const cols = Math.min(6, Math.ceil(Math.sqrt(count)));
+            const rows = Math.ceil(count / cols);
+            const gap = 14;
+            const totalW = cols * state.tileSize + (cols - 1) * gap;
+            const totalH = rows * state.tileSize + (rows - 1) * gap;
+            const startX = Math.max(12, (w - totalW) / 2);
+            const startY = Math.max(56, h - totalH - 24);
+
+            for (let i = 0; i < count; i++) {
+                const col = i % cols;
+                const row = Math.floor(i / cols);
+                const jitterX = (Math.random() - 0.5) * 6;
+                const jitterY = (Math.random() - 0.5) * 6;
+                const x = Math.max(8, Math.min(w - state.tileSize - 8, startX + col * (state.tileSize + gap) + jitterX));
+                const y = Math.max(8, Math.min(h - state.tileSize - 8, startY + row * (state.tileSize + gap) + jitterY));
+                const item = { id: i, x: Math.round(x), y: Math.round(y) };
+                state.ohajikis.push(item);
+                createOhajikiDOM(item);
+            }
+            updateGroupColors();
+        }
+
+        function resetOhajikiPositions() {
+            if (state.currentQuestion) {
+                initOhajikis(state.currentQuestion.ans);
+            }
+        }
+
+        function createOhajikiDOM(item) {
+            const el = document.createElement('div');
+            el.id = `ohajiki-${item.id}`;
+            el.className = `ohajiki ${COLOR_PALETTE[0].bg} border-2 ${COLOR_PALETTE[0].border}`;
+            el.textContent = '●';
+            el.style.left = `${item.x}px`;
+            el.style.top = `${item.y}px`;
+
+            let isDragging = false;
+            let startX, startY;
+            let initialLeft, initialTop;
+
+            const onPointerDown = (e) => {
+                e.preventDefault();
+                sound.playClick();
+                isDragging = true;
+                el.classList.remove('ohajiki-snapping');
+                if (el.setPointerCapture && e.pointerId !== undefined) {
+                    try { el.setPointerCapture(e.pointerId); } catch(err) {}
+                }
+                startX = e.clientX;
+                startY = e.clientY;
+                initialLeft = item.x;
+                initialTop = item.y;
+                el.style.zIndex = 100;
+                window.addEventListener('pointermove', onPointerMove);
+                window.addEventListener('pointerup', onPointerUp);
+                window.addEventListener('pointercancel', onPointerUp);
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                const dx = e.clientX - startX;
+                const dy = e.clientY - startY;
+                const rect = workspace.getBoundingClientRect();
+                let newX = initialLeft + dx;
+                let newY = initialTop + dy;
+                newX = Math.max(5, Math.min(rect.width - state.tileSize - 5, newX));
+                newY = Math.max(5, Math.min(rect.height - state.tileSize - 5, newY));
+                item.x = newX;
+                item.y = newY;
+                el.style.left = `${newX}px`;
+                el.style.top = `${newY}px`;
+            };
+
+            const onPointerUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                el.style.zIndex = 10;
+                window.removeEventListener('pointermove', onPointerMove);
+                window.removeEventListener('pointerup', onPointerUp);
+                window.removeEventListener('pointercancel', onPointerUp);
+                applySnap(item);
+                updateGroupColors();
+            };
+
+            el.addEventListener('pointerdown', onPointerDown);
+            container.appendChild(el);
+        }
+
+        function applySnap(target) {
+            const S = state.tileSize;
+            const threshold = state.snapThreshold;
+            let snapped = false;
+            for (let other of state.ohajikis) {
+                if (other.id === target.id) continue;
+                const candidateOffsets = [
+                    { dx: S, dy: 0 },
+                    { dx: -S, dy: 0 },
+                    { dx: 0, dy: S },
+                    { dx: 0, dy: -S }
+                ];
+                for (let offset of candidateOffsets) {
+                    const idealX = other.x + offset.dx;
+                    const idealY = other.y + offset.dy;
+                    const dist = Math.hypot(target.x - idealX, target.y - idealY);
+                    if (dist < threshold) {
+                        // avoid overlapping an existing tile at that spot
+                        const occupied = state.ohajikis.some(o => o.id !== target.id && Math.abs(o.x - idealX) <= 2 && Math.abs(o.y - idealY) <= 2);
+                        if (occupied) continue;
+                        target.x = idealX;
+                        target.y = idealY;
+                        snapped = true;
+                        const el = document.getElementById(`ohajiki-${target.id}`);
+                        if (el) {
+                            el.classList.add('ohajiki-snapping');
+                            el.style.left = `${idealX}px`;
+                            el.style.top = `${idealY}px`;
+                        }
+                        sound.playSnap();
+                        break;
+                    }
+                }
+                if (snapped) break;
+            }
+        }
+
+        function calculateGroups() {
+            const S = state.tileSize;
+            const n = state.ohajikis.length;
+            const adj = Array.from({ length: n }, () => []);
+            for (let i = 0; i < n; i++) {
+                for (let j = i + 1; j < n; j++) {
+                    const o1 = state.ohajikis[i];
+                    const o2 = state.ohajikis[j];
+                    const dx = Math.abs(o1.x - o2.x);
+                    const dy = Math.abs(o1.y - o2.y);
+                    const isAdjacentHorizontal = Math.abs(dx - S) <= 2 && dy <= 2;
+                    const isAdjacentVertical = Math.abs(dy - S) <= 2 && dx <= 2;
+                    if (isAdjacentHorizontal || isAdjacentVertical) {
+                        adj[i].push(j);
+                        adj[j].push(i);
+                    }
+                }
+            }
+            const visited = new Array(n).fill(false);
+            const groups = [];
+            for (let i = 0; i < n; i++) {
+                if (!visited[i]) {
+                    const group = [];
+                    const queue = [i];
+                    visited[i] = true;
+                    while (queue.length > 0) {
+                        const curr = queue.shift();
+                        group.push(state.ohajikis[curr]);
+                        for (let neighbor of adj[curr]) {
+                            if (!visited[neighbor]) {
+                                visited[neighbor] = true;
+                                queue.push(neighbor);
+                            }
+                        }
+                    }
+                    groups.push(group);
+                }
+            }
+            return groups;
+        }
+
+        function updateGroupColors() {
+            const groups = calculateGroups();
+            groups.forEach((group, gIdx) => {
+                const color = COLOR_PALETTE[gIdx % COLOR_PALETTE.length];
+                group.forEach(item => {
+                    const el = document.getElementById(`ohajiki-${item.id}`);
+                    if (el) {
+                        COLOR_PALETTE.forEach(c => el.classList.remove(c.bg, c.border));
+                        el.classList.add(color.bg, 'border-2', color.border);
+                    }
+                });
+            });
+        }
+
+        function checkAnswer() {
+            const q = state.currentQuestion;
+            if (!q) return;
+            const inputAns = parseInt(state.inputAnswer, 10);
+            const isNumberCorrect = (inputAns === q.ans);
+
+            const groups = calculateGroups();
+            let isCombinationCorrect = false;
+            let isArrayCorrect = false;
+
+            const expectedCountA = q.b;
+            const expectedSizeA = q.a;
+            const expectedCountB = q.a;
+            const expectedSizeB = q.b;
+
+            const isPatternA = groups.length === expectedCountA && groups.every(g => g.length === expectedSizeA);
+            const isPatternB = groups.length === expectedCountB && groups.every(g => g.length === expectedSizeB);
+
+            if (groups.length === 1 && groups[0].length === q.ans) {
+                const singleGroup = groups[0];
+                const xs = singleGroup.map(o => o.x);
+                const ys = singleGroup.map(o => o.y);
+                const minX = Math.min(...xs), maxX = Math.max(...xs);
+                const minY = Math.min(...ys), maxY = Math.max(...ys);
+                const S = state.tileSize;
+                const widthCount = Math.round((maxX - minX) / S) + 1;
+                const heightCount = Math.round((maxY - minY) / S) + 1;
+                // also verify full rectangle fill (no holes)
+                const area = widthCount * heightCount;
+                if (area === q.ans && ((widthCount === q.a && heightCount === q.b) || (widthCount === q.b && heightCount === q.a))) {
+                    isArrayCorrect = true;
+                }
+            }
+
+            isCombinationCorrect = isPatternA || isPatternB || isArrayCorrect;
+
+            if (isNumberCorrect && isCombinationCorrect) {
+                sound.playCorrect();
+                showResultModal(
+                    true,
+                    '🎉 だいせいかい！',
+                    `こたえ「${q.ans}」も おはじきの くみあわせも ぴったり！<br><span class="text-emerald-700 font-extrabold text-xs">✨ かけ算のいみが ばっちり わかっているね！</span>`
+                );
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                }
+            } else if (isNumberCorrect && !isCombinationCorrect) {
+                sound.playWrong();
+                showResultModal(
+                    false,
+                    '🤔 おしい！',
+                    `こたえの「${q.ans}」はあっているよ！<br>おはじきを「<strong>${q.a}このかたまり を ${q.b}つ</strong>」にするか、きれいに「<strong>${q.a}×${q.b}の長方形</strong>」にしてみよう！`
+                );
+            } else if (!isNumberCorrect && isCombinationCorrect) {
+                sound.playWrong();
+                showResultModal(
+                    false,
+                    '🤔 もうちょっと！',
+                    `おはじきの くみあわせは ばっちり！<br>ぜんぶで おはじきが なんこあるか もういちど かぞえて 式の答え（？のばしょ）にいれてね！`
+                );
+            } else {
+                sound.playWrong();
+                showResultModal(
+                    false,
+                    '💭 おはじきをうごかしてみよう！',
+                    `まず おはじきを <strong>${q.a}こずつくっつけて</strong>かたまりを<strong>${q.b}つ</strong> つくってみよう！`
+                );
+            }
+        }
+
+        function showResultModal(isSuccess, title, msg) {
+            const modal = document.getElementById('result-modal');
+            const icon = document.getElementById('result-icon');
+            const titleEl = document.getElementById('result-title');
+            const msgEl = document.getElementById('result-msg');
+            const nextBtn = document.getElementById('next-question-btn');
+
+            icon.textContent = isSuccess ? '🎊' : '💡';
+            titleEl.textContent = title;
+            titleEl.className = `text-2xl font-black ${isSuccess ? 'text-emerald-800' : 'text-amber-800'}`;
+            msgEl.innerHTML = msg;
+
+            if (isSuccess) {
+                nextBtn.textContent = 'つぎの もんだいへ ➔';
+                nextBtn.className = 'w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg py-3 rounded-xl border-b-4 border-emerald-700 btn-3d';
+                nextBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                    nextQuestion();
+                };
+            } else {
+                nextBtn.textContent = 'もういちど 挑戦（ちょうせん）';
+                nextBtn.className = 'w-full bg-amber-500 hover:bg-amber-600 text-white font-black text-lg py-3 rounded-xl border-b-4 border-amber-700 btn-3d';
+                nextBtn.onclick = () => {
+                    modal.classList.add('hidden');
+                };
+            }
+            modal.classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            if (state.currentQuestionIndex < state.questions.length - 1) {
+                state.currentQuestionIndex++;
+                loadQuestion();
+            } else {
+                sound.playCorrect();
+                if (typeof confetti === 'function') {
+                    confetti({ particleCount: 200, spread: 100, origin: { y: 0.5 } });
+                }
+                showResultModal(
+                    true,
+                    '🏆 全問クリア！ すごい！',
+                    `このだんの もんだいを ぜんぶ クリアしたよ！<br>ほかの だんにも ちょうせんしてみよう！`
+                );
+                const btn = document.getElementById('next-question-btn');
+                btn.textContent = '最初にもどる';
+                btn.onclick = () => {
+                    document.getElementById('result-modal').classList.add('hidden');
+                    showSettingsModal();
+                };
+            }
+        }
+    </script>
+</body>
+</html>

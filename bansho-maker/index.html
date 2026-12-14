@@ -1,0 +1,3687 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小学校 先生のための構造的板書メーカー</title>
+<style>
+:root {
+--bg-app: #eef2f6;
+--bg-panel: #ffffff;
+--board-green: #1b4332;
+--board-wood: #8c5828;
+--board-wood-dark: #5e3816;
+--chalk-white: #ffffff;
+--chalk-yellow: #ffe066;
+--chalk-red: #ff8787;
+--chalk-blue: #74c0fc;
+--primary: #1d4ed8;
+--primary-hover: #1e40af;
+--success: #15803d;
+--warning: #b45309;
+--danger: #b91c1c;
+--text-main: #1e293b;
+--text-muted: #64748b;
+--border-color: #cbd5e1;
+}
+* {
+box-sizing: border-box;
+}
+html, body {
+margin: 0;
+padding: 0;
+height: 100%;
+font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo",
+sans-serif;
+background-color: var(--bg-app);
+color: var(--text-main);
+font-size: 13px;
+line-height: 1.4;
+}
+/* PC画面では1画面（100vh）にピタッと収める */
+body {
+display: flex;
+flex-direction: column;
+overflow: hidden;
+
+}
+/* 上部ヘッダー（1行にコンパクト集約） */
+header {
+background-color: #16324f;
+color: #ffffff;
+padding: 5px 10px;
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+justify-content: space-between;
+gap: 6px;
+flex-shrink: 0;
+box-shadow: 0 1px 4px rgba(0,0,0,0.18);
+}
+.header-left {
+display: flex;
+align-items: center;
+gap: 8px;
+}
+.app-title {
+font-size: 14px;
+font-weight: bold;
+margin: 0;
+display: flex;
+align-items: center;
+gap: 5px;
+white-space: nowrap;
+}
+.header-actions {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 4px;
+}
+button {
+font-family: inherit;
+font-size: 12px;
+font-weight: bold;
+padding: 4px 8px;
+border-radius: 4px;
+border: none;
+cursor: pointer;
+display: inline-flex;
+
+align-items: center;
+gap: 3px;
+transition: background-color 0.15s, transform 0.05s;
+white-space: nowrap;
+}
+button:active {
+transform: translateY(1px);
+}
+button:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+.btn-primary { background-color: var(--primary); color: #ffffff; }
+.btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+.btn-success { background-color: var(--success); color: #ffffff; }
+.btn-success:hover:not(:disabled) { background-color: #166534; }
+.btn-warning { background-color: var(--warning); color: #ffffff; }
+.btn-warning:hover:not(:disabled) { background-color: #92400e; }
+.btn-danger { background-color: var(--danger); color: #ffffff; }
+.btn-danger:hover:not(:disabled) { background-color: #991b1b; }
+.btn-light {
+background-color: #ffffff;
+color: #1e293b;
+border: 1px solid #cbd5e1;
+}
+.btn-light:hover:not(:disabled) { background-color: #f1f5f9; }
+.btn-pen-active {
+background-color: #f59e0b !important;
+color: #0f172a !important;
+border: 1px solid #fef08a !important;
+}
+.btn-sidebar-toggle {
+background-color: #2b547e;
+color: #ffffff;
+border: 1px solid rgba(255,255,255,0.35);
+padding: 4px 8px;
+font-size: 12px;
+}
+.btn-sidebar-toggle:hover {
+
+background-color: #366799;
+}
+.btn-sm {
+padding: 3px 7px;
+font-size: 11px;
+}
+/* 全体レイアウト */
+.app-layout {
+display: flex;
+flex: 1;
+min-height: 0;
+overflow: hidden;
+}
+/* 左サイドバー（出し入れ可能） */
+.sidebar {
+width: 225px;
+min-width: 215px;
+background-color: var(--bg-panel);
+border-right: 1px solid var(--border-color);
+padding: 8px 10px;
+display: flex;
+flex-direction: column;
+gap: 6px;
+overflow: hidden;
+flex-shrink: 0;
+}
+body.sidebar-hidden .sidebar {
+display: none;
+}
+.sidebar-header {
+display: flex;
+align-items: center;
+justify-content: space-between;
+padding-bottom: 4px;
+border-bottom: 2px solid #e2e8f0;
+flex-shrink: 0;
+}
+.sidebar-header h2 {
+font-size: 13px;
+margin: 0;
+}
+
+.filter-group {
+display: flex;
+flex-direction: column;
+gap: 4px;
+flex-shrink: 0;
+}
+.filter-group select,
+.filter-group input {
+width: 100%;
+padding: 4px 6px;
+font-size: 12px;
+border: 1px solid var(--border-color);
+border-radius: 4px;
+font-family: inherit;
+}
+.plan-list {
+list-style: none;
+margin: 0;
+padding: 0;
+display: flex;
+flex-direction: column;
+gap: 5px;
+overflow-y: auto;
+flex: 1;
+min-height: 0;
+}
+.plan-item {
+border: 1px solid var(--border-color);
+border-radius: 5px;
+padding: 5px 7px;
+background-color: #f8fafc;
+cursor: pointer;
+flex-shrink: 0;
+}
+.plan-item:hover {
+border-color: var(--primary);
+background-color: #eff6ff;
+}
+.plan-item.active {
+border: 2px solid var(--primary);
+background-color: #dbeafe;
+}
+
+.plan-item-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 10.5px;
+color: var(--text-muted);
+margin-bottom: 2px;
+}
+.badge-subject {
+background-color: #16324f;
+color: #ffffff;
+padding: 1px 5px;
+border-radius: 3px;
+font-weight: bold;
+font-size: 10.5px;
+}
+.plan-item-title {
+font-weight: bold;
+font-size: 12px;
+color: var(--text-main);
+margin-bottom: 2px;
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.plan-item-bottom {
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 10.5px;
+color: var(--text-muted);
+}
+.sidebar-footer {
+padding-top: 6px;
+border-top: 1px solid var(--border-color);
+display: flex;
+flex-direction: column;
+gap: 4px;
+flex-shrink: 0;
+}
+/* 右メインエリア */
+.main-area {
+flex: 1;
+
+min-width: 0;
+min-height: 0;
+padding: 5px 8px;
+display: flex;
+flex-direction: column;
+gap: 5px;
+overflow: hidden;
+}
+/* 上部：授業情報＆板書の型バー */
+.control-panel {
+background-color: var(--bg-panel);
+border: 1px solid var(--border-color);
+border-radius: 6px;
+padding: 5px 9px;
+display: flex;
+flex-direction: column;
+gap: 5px;
+flex-shrink: 0;
+}
+.control-panel.collapsed .structure-bar {
+display: none;
+}
+.meta-row {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 5px 8px;
+}
+.field-inline {
+display: flex;
+align-items: center;
+gap: 4px;
+flex-shrink: 0;
+}
+.field-inline.field-unit {
+flex: 1 1 160px;
+min-width: 140px;
+}
+.field-inline label {
+font-size: 12px;
+font-weight: bold;
+color: #334155;
+
+white-space: nowrap;
+}
+.field-inline input,
+.field-inline select {
+padding: 2px 6px;
+font-size: 12.5px;
+border: 1px solid var(--border-color);
+border-radius: 4px;
+font-family: inherit;
+background-color: #ffffff;
+height: 26px;
+}
+.field-inline input[type="date"] {
+width: auto;
+min-width: 124px;
+}
+.field-inline select {
+width: auto;
+min-width: 70px;
+}
+.field-unit input {
+width: 100%;
+}
+/* 〇年〇組第〇時/全〇時間 専用パーツ */
+.hour-parts {
+display: flex;
+align-items: center;
+gap: 2px;
+background-color: #f8fafc;
+border: 1px solid var(--border-color);
+border-radius: 4px;
+padding: 1px 6px;
+font-size: 12px;
+font-weight: bold;
+color: #1e293b;
+height: 26px;
+}
+.hour-parts input.num-box {
+width: 28px;
+height: 20px;
+padding: 0 2px;
+text-align: center;
+
+font-size: 12.5px;
+font-weight: bold;
+border: 1px solid #94a3b8;
+border-radius: 3px;
+background-color: #ffffff;
+color: #0f172a;
+}
+.hour-parts input.num-box.class-box {
+width: 34px;
+}
+.hour-parts input.num-box:focus {
+outline: 2px solid var(--primary);
+border-color: var(--primary);
+}
+/* 単元連続スライドナビ（編集画面用ミニバー） */
+.slide-nav-pill {
+display: inline-flex;
+align-items: center;
+gap: 3px;
+background-color: #eff6ff;
+border: 1px solid #93c5fd;
+border-radius: 4px;
+padding: 1px 5px;
+height: 26px;
+font-size: 11px;
+font-weight: bold;
+color: #1e3a8a;
+}
+.slide-nav-btn {
+background-color: #ffffff;
+color: #1e3a8a;
+border: 1px solid #93c5fd;
+padding: 1px 5px;
+font-size: 11px;
+border-radius: 3px;
+height: 20px;
+}
+.slide-nav-btn:hover:not(:disabled) {
+background-color: #dbeafe;
+}
+.structure-bar {
+display: flex;
+flex-wrap: wrap;
+
+align-items: center;
+justify-content: space-between;
+gap: 4px;
+padding-top: 4px;
+border-top: 1px dashed var(--border-color);
+}
+.template-buttons {
+display: flex;
+flex-wrap: wrap;
+align-items: center;
+gap: 4px;
+}
+.tpl-btn {
+background-color: #f1f5f9;
+color: #1e293b;
+border: 1px solid #cbd5e1;
+font-size: 11px;
+padding: 2px 7px;
+}
+.tpl-btn.active {
+background-color: #16324f;
+color: #ffffff;
+border-color: #16324f;
+}
+/* チョークペンお絵描き専用ツールバー */
+.pen-toolbar {
+display: none;
+background-color: #1e293b;
+color: #ffffff;
+padding: 5px 10px;
+border-radius: 6px;
+align-items: center;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 6px;
+flex-shrink: 0;
+border: 2px solid #f59e0b;
+}
+body.pen-active .pen-toolbar {
+display: flex;
+}
+.pen-tool-group {
+
+display: flex;
+align-items: center;
+gap: 5px;
+flex-wrap: wrap;
+}
+.pen-color-btn {
+width: 22px;
+height: 22px;
+border-radius: 50%;
+border: 2px solid rgba(255,255,255,0.5);
+padding: 0;
+cursor: pointer;
+}
+.pen-color-btn.selected {
+border: 3px solid #f59e0b;
+transform: scale(1.12);
+box-shadow: 0 0 0 2px #0f172a;
+}
+/* 黒板フレーム */
+.blackboard-frame {
+flex: 1;
+min-height: 0;
+background: linear-gradient(180deg, var(--board-wood) 0%, #75471e 100%);
+padding: 5px 5px 12px 5px;
+border-radius: 7px;
+box-shadow: 0 3px 10px rgba(0,0,0,0.18);
+position: relative;
+display: flex;
+flex-direction: column;
+}
+.chalk-tray {
+position: absolute;
+bottom: 0;
+left: 0;
+right: 0;
+height: 8px;
+background: linear-gradient(180deg, #9e6734 0%, var(--board-wood-dark) 100%);
+border-radius: 0 0 7px 7px;
+display: flex;
+align-items: center;
+justify-content: flex-end;
+padding-right: 24px;
+gap: 6px;
+}
+
+.chalk-stick { width: 18px; height: 3px; border-radius: 2px; }
+.chalk-eraser {
+width: 32px;
+height: 5px;
+background: linear-gradient(180deg, #f97316 0%, #f97316 55%, #334155 55%, #334155
+100%);
+border-radius: 2px;
+margin-right: 10px;
+}
+/* 黒板盤面 */
+.blackboard {
+position: relative;
+flex: 1;
+min-height: 0;
+background-color: var(--board-green);
+background-image: radial-gradient(rgba(255,255,255,0.03) 1px, transparent 0);
+background-size: 18px 18px;
+border: 2px solid #102a1f;
+border-radius: 4px;
+padding: 6px 8px;
+color: var(--chalk-white);
+display: flex;
+flex-direction: column;
+gap: 5px;
+overflow: hidden;
+}
+/* フリーハンドチョークお絵描きキャンバス */
+#chalkCanvas {
+position: absolute;
+inset: 0;
+width: 100%;
+height: 100%;
+z-index: 15;
+pointer-events: none;
+touch-action: none;
+}
+body.pen-active #chalkCanvas {
+pointer-events: auto;
+cursor: crosshair;
+}
+body.pen-active.eraser-mode #chalkCanvas {
+cursor: cell;
+}
+
+/* 黒板最上部の日付・単元ヘッダー帯 */
+.board-top-strip {
+display: flex;
+justify-content: space-between;
+align-items: center;
+border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+padding-bottom: 3px;
+font-size: 13px;
+font-weight: bold;
+color: #e2e8f0;
+flex-shrink: 0;
+}
+.board-top-strip .board-unit-title {
+color: var(--chalk-yellow);
+font-size: 15px;
+}
+/* 3ゾーン構造 */
+.board-zones {
+flex: 1;
+min-height: 0;
+display: grid;
+grid-template-columns: 26fr 48fr 26fr;
+gap: 7px;
+overflow: hidden;
+}
+/* 国語・道徳用の右から左レイアウト */
+.blackboard.dir-rtl .zone-intro { order: 3; }
+.blackboard.dir-rtl .zone-main { order: 2; }
+.blackboard.dir-rtl .zone-summary { order: 1; }
+.board-zone {
+border: 1px dashed rgba(255, 255, 255, 0.25);
+border-radius: 4px;
+padding: 4px 5px;
+display: flex;
+flex-direction: column;
+gap: 4px;
+background-color: rgba(0, 0, 0, 0.08);
+min-width: 0;
+min-height: 0;
+overflow: hidden;
+transition: background-color 0.15s, border-color 0.15s;
+}
+.board-zone.drag-over-zone {
+
+background-color: rgba(255, 224, 102, 0.12);
+border: 2px dashed var(--chalk-yellow);
+}
+.zone-header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-size: 11px;
+font-weight: bold;
+color: #a7f3d0;
+padding-bottom: 2px;
+border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+flex-shrink: 0;
+gap: 4px;
+}
+.zone-header > span {
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+}
+.zone-add-group {
+display: flex;
+gap: 3px;
+flex-shrink: 0;
+}
+.z-btn {
+background-color: rgba(255, 255, 255, 0.16);
+color: #ffffff;
+font-size: 10.5px;
+padding: 1px 5px;
+border-radius: 3px;
+}
+.z-btn:hover { background-color: rgba(255, 255, 255, 0.3); }
+/* ゾーン内スクロールコンテナ */
+.zone-items {
+flex: 1;
+min-height: 0;
+overflow-y: auto;
+overflow-x: hidden;
+display: grid;
+grid-template-columns: minmax(0, 1fr);
+gap: 5px;
+align-content: start;
+
+padding-right: 2px;
+}
+.zone-main .zone-items {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.board-item.span-full {
+grid-column: 1 / -1;
+}
+/* 板書ブロック */
+.board-item {
+position: relative;
+min-width: 0;
+padding: 4px 6px;
+border-radius: 4px;
+display: flex;
+flex-direction: column;
+gap: 2px;
+transition: opacity 0.15s, transform 0.15s, background-color 0.15s;
+}
+.board-item:hover {
+background-color: rgba(255, 255, 255, 0.05);
+}
+.board-item.file-drop-target {
+background-color: rgba(116, 192, 252, 0.25) !important;
+outline: 2px dashed #74c0fc;
+}
+.board-item.dragging,
+.arrow-connector.dragging {
+opacity: 0.4;
+}
+/* ドロップ挿入位置の目印 */
+.drop-before {
+box-shadow: 0 -3px 0 0 var(--chalk-yellow) !important;
+}
+.drop-after {
+box-shadow: 0 3px 0 0 var(--chalk-yellow) !important;
+}
+.blackboard.dir-rtl .drop-before {
+box-shadow: 3px 0 0 0 var(--chalk-yellow) !important;
+}
+.blackboard.dir-rtl .drop-after {
+
+box-shadow: -3px 0 0 0 var(--chalk-yellow) !important;
+}
+/* ドラッグつまみハンドル */
+.drag-handle {
+cursor: grab;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+padding: 0 3px;
+border-radius: 3px;
+background-color: rgba(255, 255, 255, 0.15);
+color: #e2e8f0;
+font-size: 11px;
+user-select: none;
+flex-shrink: 0;
+}
+.drag-handle:hover {
+background-color: rgba(255, 224, 102, 0.35);
+color: #ffffff;
+}
+.drag-handle:active {
+cursor: grabbing;
+}
+.board-item.height-tall .item-text {
+min-height: 92px;
+}
+/* 囲み枠 */
+.frame-none { border: 1px dotted rgba(255, 255, 255, 0.22); }
+.frame-solid { border: 1.5px solid currentColor; }
+.frame-double { border: 3px double currentColor; background-color: rgba(0, 0, 0, 0.12); }
+.frame-bubble { border: 1.5px dashed currentColor; border-radius: 10px; }
+.frame-board-card {
+border: 1.5px solid #cbd5e1;
+background-color: rgba(255, 255, 255, 0.12);
+border-radius: 4px;
+}
+/* チョーク文字色 */
+.chalk-white { color: var(--chalk-white); }
+.chalk-yellow { color: var(--chalk-yellow); }
+.chalk-red { color: var(--chalk-red); }
+.chalk-blue { color: var(--chalk-blue); }
+/* マグネット短冊見出し */
+.item-header-row {
+
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: 3px;
+min-width: 0;
+}
+.header-left-pack {
+display: flex;
+align-items: center;
+gap: 3px;
+min-width: 0;
+flex: 1;
+}
+.magnet-strip {
+display: inline-flex;
+align-items: center;
+padding: 1px 5px;
+border-radius: 3px;
+font-weight: bold;
+font-size: 11.5px;
+box-shadow: 1px 1px 2px rgba(0,0,0,0.35);
+max-width: 100%;
+}
+.magnet-none { background: transparent; color: inherit; box-shadow: none; padding: 0; }
+.magnet-yellow { background-color: #fde047; color: #1e293b; border-left: 3px solid
+#ca8a04; }
+.magnet-white { background-color: #f8fafc; color: #0f172a; border-left: 3px solid #64748b; }
+.magnet-red { background-color: #fecaca; color: #7f1d1d; border-left: 3px solid #dc2626; }
+.magnet-blue { background-color: #bae6fd; color: #0c4a6e; border-left: 3px solid #0284c7; }
+.strip-input {
+background: transparent;
+border: none;
+color: inherit;
+font-family: inherit;
+font-weight: bold;
+font-size: 11.5px;
+width: 82px;
+min-width: 36px;
+outline: none;
+}
+.print-strip-mirror {
+display: none;
+font-weight: bold;
+
+}
+/* 編集画面用「目隠し予約」バッジ */
+.hide-tag-badge {
+background-color: #f59e0b;
+color: #0f172a;
+font-size: 9.5px;
+font-weight: bold;
+padding: 0 4px;
+border-radius: 3px;
+white-space: nowrap;
+flex-shrink: 0;
+}
+/* 編集用テキストエリア */
+.item-text {
+width: 100%;
+min-height: 32px;
+background: transparent;
+border: none;
+color: inherit;
+font-family: inherit;
+font-size: 13px;
+font-weight: bold;
+line-height: 1.35;
+resize: vertical;
+padding: 1px 2px;
+outline: none;
+overflow: hidden;
+}
+.item-text:focus {
+background-color: rgba(0, 0, 0, 0.25);
+border-radius: 3px;
+}
+/* 文字サイズ個別指定 */
+.fsize-small .item-text,
+.fsize-small .print-text-mirror { font-size: 11.5px; }
+.fsize-medium .item-text,
+.fsize-medium .print-text-mirror { font-size: 13px; }
+.fsize-large .item-text,
+.fsize-large .print-text-mirror { font-size: 15.5px; }
+/* 印刷専用ミラー要素 */
+.print-text-mirror {
+display: none;
+white-space: pre-wrap;
+
+word-break: break-word;
+font-weight: bold;
+line-height: 1.36;
+font-size: 13px;
+}
+/* 挿入された画像表示コンテナ */
+.image-box {
+position: relative;
+margin-top: 2px;
+padding: 3px;
+background-color: rgba(255, 255, 255, 0.92);
+border: 1.5px solid #cbd5e1;
+border-radius: 4px;
+display: flex;
+align-items: center;
+justify-content: center;
+writing-mode: horizontal-tb;
+box-shadow: 1px 1px 3px rgba(0,0,0,0.35);
+}
+.image-box img {
+max-width: 100%;
+max-height: 88px;
+width: auto;
+height: auto;
+object-fit: contain;
+display: block;
+border-radius: 2px;
+}
+.image-box.img-large img {
+max-height: 155px;
+}
+body.present-mode .image-box img {
+max-height: 140px;
+cursor: zoom-in;
+}
+body.present-mode .image-box.img-large img {
+max-height: 210px;
+}
+.img-ctrl-group {
+position: absolute;
+top: 2px;
+right: 2px;
+
+display: flex;
+gap: 2px;
+}
+.img-mini-btn {
+background-color: rgba(15, 23, 42, 0.82);
+color: #ffffff;
+font-size: 9.5px;
+padding: 1px 4px;
+border-radius: 3px;
+line-height: 1.15;
+}
+.img-mini-btn:hover {
+background-color: #1d4ed8;
+}
+.img-mini-btn.del {
+background-color: rgba(185, 28, 28, 0.88);
+}
+.img-mini-btn.del:hover {
+background-color: #dc2626;
+}
+/* 電子黒板モードでの画像拡大プレビュー（ライトボックス） */
+.img-zoom-backdrop {
+display: none;
+position: fixed;
+inset: 0;
+background-color: rgba(15, 23, 42, 0.85);
+z-index: 1200;
+align-items: center;
+justify-content: center;
+padding: 20px;
+cursor: zoom-out;
+}
+.img-zoom-backdrop.open {
+display: flex;
+}
+.img-zoom-backdrop img {
+max-width: 94vw;
+max-height: 90vh;
+background-color: #ffffff;
+padding: 8px;
+border-radius: 8px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+object-fit: contain;
+}
+.img-zoom-hint {
+position: fixed;
+
+bottom: 16px;
+left: 50%;
+transform: translateX(-50%);
+background-color: rgba(0, 0, 0, 0.75);
+color: #ffe066;
+padding: 5px 14px;
+border-radius: 20px;
+font-size: 13px;
+font-weight: bold;
+pointer-events: none;
+}
+/* 関係矢印パーツ */
+.arrow-connector {
+grid-column: 1 / -1;
+display: flex;
+align-items: center;
+justify-content: center;
+gap: 4px;
+padding: 1px 4px;
+color: var(--chalk-yellow);
+font-weight: bold;
+}
+.arrow-connector input {
+background: rgba(0, 0, 0, 0.25);
+border: 1px dashed rgba(255, 224, 102, 0.55);
+color: var(--chalk-yellow);
+font-family: inherit;
+font-weight: bold;
+font-size: 12px;
+text-align: center;
+padding: 1px 8px;
+border-radius: 12px;
+width: 85%;
+}
+.print-arrow-mirror {
+display: none;
+text-align: center;
+font-weight: bold;
+color: var(--chalk-yellow);
+border: 1px dashed rgba(255, 224, 102, 0.7);
+border-radius: 12px;
+padding: 2px 8px;
+width: 92%;
+}
+
+/* 国語・道徳 縦書きモード */
+.blackboard.dir-rtl .zone-items {
+display: flex;
+flex-direction: row-reverse;
+overflow-x: auto;
+overflow-y: hidden;
+gap: 6px;
+align-items: stretch;
+}
+.blackboard.dir-rtl .board-item {
+writing-mode: vertical-rl;
+text-orientation: upright;
+min-width: 88px;
+max-width: 155px;
+height: 100%;
+padding: 5px 4px;
+flex-shrink: 0;
+}
+.blackboard.dir-rtl .item-header-row {
+flex-direction: row;
+align-items: flex-start;
+}
+.blackboard.dir-rtl .header-left-pack {
+flex-direction: row;
+align-items: center;
+}
+.blackboard.dir-rtl .strip-input {
+width: 20px;
+height: 84px;
+}
+.blackboard.dir-rtl .item-text {
+height: 100%;
+min-height: 160px;
+width: 60px;
+resize: horizontal;
+}
+.blackboard.dir-rtl .item-toolbar {
+writing-mode: horizontal-tb;
+position: absolute;
+bottom: 2px;
+left: 2px;
+right: 2px;
+
+background: rgba(15, 23, 42, 0.92);
+padding: 2px;
+border-radius: 3px;
+}
+.blackboard.dir-rtl .arrow-connector {
+writing-mode: vertical-rl;
+text-orientation: upright;
+width: 30px;
+flex-shrink: 0;
+}
+.blackboard.dir-rtl .arrow-connector input {
+width: 24px;
+height: 80%;
+padding: 3px 2px;
+}
+/* カード操作ミニバー */
+.item-toolbar {
+display: flex;
+flex-wrap: nowrap;
+align-items: center;
+justify-content: space-between;
+gap: 2px;
+padding-top: 2px;
+border-top: 1px dashed rgba(255, 255, 255, 0.16);
+opacity: 0.72;
+transition: opacity 0.15s;
+overflow: hidden;
+}
+.board-item:hover .item-toolbar,
+.board-item:focus-within .item-toolbar {
+opacity: 1;
+}
+.tool-group {
+display: flex;
+align-items: center;
+gap: 2px;
+flex-shrink: 0;
+}
+.c-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+
+border: 1px solid #ffffff;
+padding: 0;
+cursor: pointer;
+flex-shrink: 0;
+}
+.c-white { background-color: var(--chalk-white); }
+.c-yellow { background-color: var(--chalk-yellow); }
+.c-red { background-color: var(--chalk-red); }
+.c-blue { background-color: var(--chalk-blue); }
+.tiny-select {
+background-color: rgba(0, 0, 0, 0.55);
+color: #ffffff;
+border: 1px solid rgba(255, 255, 255, 0.3);
+border-radius: 3px;
+font-size: 10px;
+padding: 0 2px;
+height: 17px;
+font-family: inherit;
+min-width: 0;
+}
+.tiny-btn {
+background-color: rgba(255, 255, 255, 0.18);
+color: #ffffff;
+font-size: 10px;
+padding: 0 4px;
+height: 17px;
+border-radius: 3px;
+line-height: 1;
+}
+.tiny-btn:hover { background-color: rgba(255, 255, 255, 0.35); }
+.tiny-btn.active-flag {
+background-color: #f59e0b;
+color: #0f172a;
+}
+/* 下部：スリム1行指導メモ＆時間配分バー */
+.teacher-note-bar {
+background-color: var(--bg-panel);
+border: 1px solid var(--border-color);
+border-radius: 6px;
+padding: 4px 9px;
+display: grid;
+grid-template-columns: auto 1fr;
+gap: 10px;
+align-items: center;
+flex-shrink: 0;
+
+}
+.time-pills {
+display: flex;
+align-items: center;
+gap: 5px;
+flex-wrap: nowrap;
+}
+.time-pill {
+background-color: #f1f5f9;
+border: 1px solid #cbd5e1;
+border-radius: 4px;
+padding: 2px 5px;
+font-size: 11px;
+font-weight: bold;
+display: flex;
+align-items: center;
+gap: 3px;
+white-space: nowrap;
+}
+.time-pill input {
+width: 36px;
+padding: 1px 2px;
+text-align: right;
+font-size: 12px;
+border: 1px solid var(--border-color);
+border-radius: 3px;
+}
+.memo-inline {
+display: flex;
+align-items: center;
+gap: 6px;
+min-width: 0;
+}
+.memo-inline label {
+font-size: 11.5px;
+font-weight: bold;
+color: #16324f;
+white-space: nowrap;
+}
+.memo-inline textarea {
+width: 100%;
+height: 26px;
+
+padding: 3px 6px;
+font-size: 12px;
+border: 1px solid var(--border-color);
+border-radius: 4px;
+font-family: inherit;
+resize: none;
+line-height: 1.3;
+}
+.memo-inline textarea:focus {
+height: 46px;
+}
+.print-memo-mirror {
+display: none;
+white-space: pre-wrap;
+font-size: 10.5px;
+line-height: 1.3;
+}
+/* =========================================================
+電子黒板モード＆目隠しシート機能＆単元連続スライド切替
+========================================================= */
+.present-bar {
+display: none;
+background-color: #0f172a;
+color: #ffffff;
+padding: 5px 10px;
+border-radius: 6px;
+align-items: center;
+justify-content: space-between;
+flex-wrap: wrap;
+gap: 6px;
+flex-shrink: 0;
+}
+body.present-mode .present-bar { display: flex; }
+body.present-mode .sidebar,
+body.present-mode .control-panel,
+body.present-mode .teacher-note-bar,
+body.present-mode .zone-add-group,
+body.present-mode .item-toolbar,
+body.present-mode .drag-handle,
+body.present-mode .tool-group,
+body.present-mode .tiny-btn,
+body.present-mode .img-ctrl-group,
+body.present-mode .hide-tag-badge,
+
+body.present-mode .no-print-ctrl {
+display: none !important;
+}
+body.present-mode .main-area {
+padding: 5px 8px;
+}
+body.present-mode .item-text {
+font-size: 18px;
+}
+.present-slide-box {
+display: inline-flex;
+align-items: center;
+gap: 4px;
+background-color: #1e293b;
+border: 1px solid #475569;
+padding: 2px 6px;
+border-radius: 4px;
+font-size: 11.5px;
+}
+/* 電子黒板モード中の目隠しシートカバー */
+.curtain-cover {
+display: none;
+}
+body.present-mode .board-item.is-curtained .curtain-cover {
+display: flex;
+position: absolute;
+inset: 0;
+z-index: 20;
+background: linear-gradient(135deg, #275842 0%, #193d2d 100%);
+border: 2px dashed #ffe066;
+border-radius: 4px;
+color: #ffe066;
+font-weight: bold;
+font-size: 14px;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 3px;
+cursor: pointer;
+box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+user-select: none;
+writing-mode: horizontal-tb;
+text-align: center;
+
+padding: 4px;
+}
+body.present-mode .board-item.is-curtained .curtain-cover:hover {
+background: linear-gradient(135deg, #316b51 0%, #204d39 100%);
+transform: scale(1.01);
+}
+.rehide-present-btn {
+display: none;
+}
+body.present-mode .board-item:not(.is-curtained) .rehide-present-btn {
+display: inline-flex;
+position: absolute;
+top: 3px;
+right: 4px;
+background-color: rgba(255, 255, 255, 0.16);
+color: #e2e8f0;
+font-size: 10px;
+padding: 1px 5px;
+border-radius: 3px;
+z-index: 10;
+writing-mode: horizontal-tb;
+}
+body.present-mode .board-item:not(.is-curtained) .rehide-present-btn:hover {
+background-color: #f59e0b;
+color: #0f172a;
+}
+.blackboard.step-1 .zone-main,
+.blackboard.step-1 .zone-summary,
+.blackboard.step-2 .zone-summary {
+opacity: 0.1;
+pointer-events: none;
+}
+/* トースト */
+.toast {
+position: fixed;
+bottom: 16px;
+right: 16px;
+background-color: #0f172a;
+color: #ffffff;
+padding: 8px 16px;
+border-radius: 6px;
+font-size: 13px;
+font-weight: bold;
+box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+
+opacity: 0;
+pointer-events: none;
+transition: opacity 0.25s;
+z-index: 999;
+}
+.toast.show { opacity: 1; }
+/* 印刷が枠（iframe）内でブロックされたときの案内モーダル */
+.print-help-backdrop {
+display: none;
+position: fixed;
+inset: 0;
+background-color: rgba(15, 23, 42, 0.72);
+z-index: 1300;
+align-items: center;
+justify-content: center;
+padding: 18px;
+}
+.print-help-backdrop.open { display: flex; }
+.print-help-card {
+background-color: #ffffff;
+color: #1e293b;
+width: 100%;
+max-width: 540px;
+border-radius: 8px;
+padding: 18px 20px;
+box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+}
+.print-help-card h2 {
+font-size: 16px;
+margin: 0 0 8px;
+color: #16324f;
+}
+.print-help-card p {
+font-size: 13px;
+line-height: 1.65;
+margin: 0 0 8px;
+}
+.print-help-actions {
+display: flex;
+flex-wrap: wrap;
+gap: 6px;
+margin-top: 12px;
+}
+@media print {
+.print-help-backdrop { display: none !important; }
+}
+/* 狭小画面でのフォールバック */
+@media (max-width: 960px) {
+html, body { height: auto; overflow: auto; }
+.app-layout { flex-direction: column; overflow: visible; }
+.sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); }
+.plan-list { max-height: 150px; }
+.main-area { overflow: visible; }
+.board-zones { grid-template-columns: 1fr; overflow: visible; }
+.blackboard.dir-rtl .zone-intro,
+.blackboard.dir-rtl .zone-main,
+.blackboard.dir-rtl .zone-summary { order: 0; }
+.teacher-note-bar { grid-template-columns: 1fr; }
+.app-title { white-space: normal; }
+.zone-main .zone-items { grid-template-columns: minmax(0, 1fr); }
+.item-toolbar { flex-wrap: wrap; }
+.tool-group { flex-wrap: wrap; }
+}
+/* =========================================================
+A4横向き 1ページ完全フィット＆操作ボタン完全非表示印刷設定
+========================================================= */
+@media print {
+@page {
+size: A4 landscape;
+margin: 6mm;
+}
+html, body {
+height: auto !important;
+overflow: visible !important;
+background-color: #ffffff !important;
+color: #000000 !important;
+display: block !important;
+}
+/* 印刷時に不要なUI・操作ボタン・目隠しシートカバーを完全に非表示 */
+header,
+.sidebar,
+.structure-bar,
+.pen-toolbar,
+.slide-nav-pill,
+.blackboard .zone-add-group,
+.blackboard .item-toolbar,
+.blackboard .drag-handle,
+.blackboard .tool-group,
+
+.blackboard .tiny-btn,
+.img-ctrl-group,
+.hide-tag-badge,
+.curtain-cover,
+.rehide-present-btn,
+.no-print-ctrl,
+.present-bar,
+.chalk-tray,
+.img-zoom-backdrop,
+.toast {
+display: none !important;
+visibility: hidden !important;
+}
+.app-layout {
+display: block !important;
+overflow: visible !important;
+}
+.main-area {
+display: block !important;
+padding: 0 !important;
+overflow: visible !important;
+}
+.control-panel {
+padding: 4px 8px !important;
+margin-bottom: 4px !important;
+border: 1px solid #334155 !important;
+border-radius: 4px !important;
+box-shadow: none !important;
+}
+.meta-row {
+display: flex !important;
+flex-wrap: nowrap !important;
+justify-content: space-between !important;
+gap: 10px !important;
+}
+.field-inline label { font-size: 10px !important; }
+.field-inline input,
+.field-inline select {
+border: none !important;
+border-bottom: 1px solid #64748b !important;
+border-radius: 0 !important;
+padding: 1px 3px !important;
+font-size: 11px !important;
+
+font-weight: bold !important;
+background: transparent !important;
+color: #000000 !important;
+min-width: auto !important;
+height: auto !important;
+}
+.hour-parts {
+border: none !important;
+background: transparent !important;
+padding: 0 !important;
+font-size: 11px !important;
+height: auto !important;
+}
+.hour-parts input.num-box {
+width: 24px !important;
+height: auto !important;
+border: none !important;
+border-bottom: 1px solid #64748b !important;
+border-radius: 0 !important;
+padding: 0 !important;
+font-size: 11px !important;
+background: transparent !important;
+}
+.blackboard-frame {
+display: block !important;
+padding: 5px !important;
+margin-bottom: 4px !important;
+border-radius: 6px !important;
+background: #5e3816 !important;
+box-shadow: none !important;
+-webkit-print-color-adjust: exact !important;
+print-color-adjust: exact !important;
+page-break-inside: avoid !important;
+}
+.blackboard {
+display: flex !important;
+flex-direction: column !important;
+height: auto !important;
+min-height: 148mm !important;
+padding: 6px 8px !important;
+gap: 5px !important;
+overflow: visible !important;
+background-color: #1b4332 !important;
+-webkit-print-color-adjust: exact !important;
+
+print-color-adjust: exact !important;
+}
+.board-top-strip {
+font-size: 12px !important;
+padding-bottom: 3px !important;
+}
+.board-top-strip .board-unit-title {
+font-size: 14px !important;
+}
+.board-zones {
+display: grid !important;
+grid-template-columns: 27fr 46fr 27fr !important;
+gap: 6px !important;
+overflow: visible !important;
+align-items: stretch !important;
+}
+.board-zone {
+padding: 5px !important;
+gap: 4px !important;
+overflow: visible !important;
+}
+.zone-header {
+font-size: 10px !important;
+padding-bottom: 2px !important;
+}
+.zone-items {
+overflow: visible !important;
+gap: 5px !important;
+}
+.board-item {
+padding: 4px 6px !important;
+gap: 3px !important;
+page-break-inside: avoid !important;
+}
+.magnet-strip {
+padding: 1px 6px !important;
+font-size: 10px !important;
+-webkit-print-color-adjust: exact !important;
+print-color-adjust: exact !important;
+}
+
+.strip-input {
+display: none !important;
+}
+.print-strip-mirror {
+display: inline !important;
+font-size: 10px !important;
+}
+.item-text {
+display: none !important;
+}
+.print-text-mirror {
+display: block !important;
+font-size: 11px !important;
+line-height: 1.32 !important;
+}
+.fsize-small .print-text-mirror { font-size: 9.5px !important; }
+.fsize-medium .print-text-mirror { font-size: 11px !important; }
+.fsize-large .print-text-mirror { font-size: 13px !important; }
+.image-box {
+padding: 2px !important;
+box-shadow: none !important;
+-webkit-print-color-adjust: exact !important;
+print-color-adjust: exact !important;
+}
+.image-box img {
+max-height: 68px !important;
+}
+.image-box.img-large img {
+max-height: 108px !important;
+}
+.arrow-connector input {
+display: none !important;
+}
+.print-arrow-mirror {
+display: block !important;
+font-size: 10px !important;
+}
+/* 縦書きモード印刷時の調整 */
+.blackboard.dir-rtl .zone-items {
+display: flex !important;
+flex-direction: row-reverse !important;
+
+overflow: visible !important;
+gap: 5px !important;
+min-height: 132mm !important;
+}
+.blackboard.dir-rtl .board-item {
+min-width: 0 !important;
+max-width: none !important;
+flex: 1 1 auto !important;
+height: 132mm !important;
+padding: 4px !important;
+}
+.blackboard.dir-rtl .print-text-mirror {
+height: 100% !important;
+font-size: 10.5px !important;
+}
+.blackboard.dir-rtl .print-arrow-mirror {
+writing-mode: vertical-rl !important;
+text-orientation: upright !important;
+width: auto !important;
+height: 95% !important;
+padding: 4px 2px !important;
+}
+/* 下部指導メモ＆時間配分 */
+.teacher-note-bar {
+padding: 4px 8px !important;
+border: 1px solid #334155 !important;
+border-radius: 4px !important;
+grid-template-columns: auto 1fr !important;
+gap: 8px !important;
+page-break-inside: avoid !important;
+}
+.time-pill {
+padding: 2px 5px !important;
+font-size: 10px !important;
+}
+.time-pill input {
+width: 30px !important;
+font-size: 10px !important;
+border: none !important;
+}
+.memo-inline textarea {
+display: none !important;
+}
+.print-memo-mirror {
+display: block !important;
+font-size: 10.5px !important;
+color: #000000 !important;
+
+}
+/* 白黒・インク節約印刷モード */
+body.print-bw .blackboard-frame {
+background: #ffffff !important;
+border: 2px solid #000000 !important;
+}
+body.print-bw .blackboard {
+background-color: #ffffff !important;
+background-image: none !important;
+border: 1.5px solid #000000 !important;
+color: #000000 !important;
+}
+body.print-bw .board-top-strip {
+color: #000000 !important;
+border-bottom: 1.5px solid #000000 !important;
+}
+body.print-bw .board-top-strip .board-unit-title {
+color: #000000 !important;
+}
+body.print-bw .board-zone {
+background-color: #ffffff !important;
+border: 1px dashed #666666 !important;
+}
+body.print-bw .zone-header {
+color: #000000 !important;
+border-bottom: 1px solid #666666 !important;
+}
+body.print-bw .chalk-white,
+body.print-bw .chalk-yellow,
+body.print-bw .chalk-red,
+body.print-bw .chalk-blue {
+color: #000000 !important;
+}
+body.print-bw .frame-none {
+border: 1px dotted #888888 !important;
+}
+body.print-bw .frame-double {
+background-color: #f8fafc !important;
+}
+body.print-bw .magnet-strip {
+background-color: #f1f5f9 !important;
+color: #000000 !important;
+border: 1px solid #000000 !important;
+border-left: 4px solid #000000 !important;
+box-shadow: none !important;
+}
+body.print-bw .print-arrow-mirror {
+
+color: #000000 !important;
+border: 1px dashed #000000 !important;
+}
+body.print-bw .image-box {
+border: 1px solid #000000 !important;
+}
+body.print-bw .image-box img {
+filter: grayscale(100%) contrast(115%) !important;
+}
+body.print-bw #chalkCanvas {
+filter: brightness(0) !important;
+}
+}
+</style>
+</head>
+<body class="sidebar-hidden">
+<header>
+<div class="header-left">
+<button type="button" class="btn-sidebar-toggle" id="btnToggleSidebar" title="左側の保存一覧を出したりしまったりします">📂 保存一覧を出す</button>
+<h1 class="app-title">🏫 小学校 先生のための構造的板書メーカー</h1>
+</div>
+<div class="header-actions">
+<button type="button" class="btn-light" id="btnResetSamples">✨ 見本追加</button>
+<button type="button" class="btn-light" id="btnNew">📄 新規作成</button>
+<button type="button" class="btn-light" id="btnCopyNext">📋 次時へコピー</button>
+<button type="button" class="btn-success" id="btnSave">💾 保存</button>
+<button type="button" class="btn-light" id="btnTogglePen" title="黒板の上にチョークで手書きのお絵描き・丸囲みができます">✏️ チョークペン</button>
+<button type="button" class="btn-warning" id="btnPresent">🖥️ 電子黒板モード</button>
+<button type="button" class="btn-light" id="btnTogglePrintColor" title="印刷時の色を切り替えます">🎨 印刷色：黒板カラー</button>
+<button type="button" class="btn-primary" id="btnPrint">🖨️ A4横で印刷</button>
+<button type="button" class="btn-light" id="btnPrintFile" title="印刷専用のページを新しいタブで開きます。そのタブからA4横で印刷できます">📄 印刷ページを開く</button>
+</div>
+</header>
+<div class="app-layout">
+<!-- 左側：保存一覧（出し入れ自由） -->
+<aside class="sidebar" id="sidebarPanel">
+<div class="sidebar-header">
+<h2>保存した板書計画</h2>
+<button type="button" class="btn-light btn-sm" id="btnCloseSidebar" title="一覧を隠して黒板を広くします">◀ しまう</button>
+</div>
+<div class="filter-group">
+<select id="filterSubject" aria-label="教科で絞り込み">
+<option value="ALL">すべての教科</option>
+
+<option value="国語">国語</option>
+<option value="社会">社会</option>
+<option value="算数">算数</option>
+<option value="理科">理科</option>
+<option value="生活">生活</option>
+<option value="音楽">音楽</option>
+<option value="図工">図工</option>
+<option value="家庭">家庭</option>
+<option value="体育">体育</option>
+<option value="道徳">道徳</option>
+<option value="外国語">外国語</option>
+<option value="総合">総合</option>
+<option value="学活">学活</option>
+</select>
+<input type="text" id="filterText" placeholder="単元名・キーワードで検索">
+</div>
+<ul class="plan-list" id="planList"></ul>
+<div class="sidebar-footer">
+<button type="button" class="btn-light btn-sm" id="btnExport">📤 ファイルに書き出す
+</button>
+<button type="button" class="btn-light btn-sm" id="btnImport">📥 ファイルから読み込む
+</button>
+<input type="file" id="fileInput" accept=".bansho,.json,.txt" style="display:none;">
+<button type="button" class="btn-danger btn-sm" id="btnClearAll">🗑️ すべてのデータを
+消去</button>
+</div>
+</aside>
+<!-- 右側：1画面完結メインエリア -->
+<main class="main-area">
+<!-- 電子黒板モード専用コントロールバー -->
+<div class="present-bar">
+<div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+<span style="font-weight:bold;">🖥️ 提示：</span>
+<button type="button" class="btn-light btn-sm" id="btnStep1">① 導入</button>
+<button type="button" class="btn-light btn-sm" id="btnStep2">② 展開まで</button>
+<button type="button" class="btn-light btn-sm" id="btnStepAll">③ 全体</button>
+<span style="border-left:1px solid rgba(255,255,255,0.3); padding-left:6px;font-weight:bold;">目隠し：</span>
+<button type="button" class="btn-light btn-sm" id="btnCurtainPreset">🙈 予約隠し
+</button>
+<button type="button" class="btn-light btn-sm" id="btnCurtainAll">🙈 全隠し</button>
+<button type="button" class="btn-light btn-sm" id="btnRevealAll">👀 全めくり</button>
+<span style="border-left:1px solid rgba(255,255,255,0.3); padding-left:6px;"></span>
+<button type="button" class="btn-light btn-sm" id="btnPresentPen">✏️ チョークペン
+</button>
+
+</div>
+<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+<div class="present-slide-box" title="同じ単元・教科の保存済み板書を前後の時間へ切り替えます">
+<button type="button" class="btn-light btn-sm" id="btnSlidePrevPresent">◀ 前時
+</button>
+<span id="slideStatusPresent" style="font-weight:bold; color:#ffe066; padding:0 4px;">
+第1時 (1/1)</span>
+<button type="button" class="btn-light btn-sm" id="btnSlideNextPresent">次時
+▶</button>
+</div>
+<button type="button" class="btn-warning btn-sm" id="btnExitPresent">🔙 編集へ戻る
+</button>
+</div>
+</div>
+<!-- チョークペンお絵描きツールバー（ペンON時のみ表示） -->
+<div class="pen-toolbar" id="penToolbar">
+<div class="pen-tool-group">
+<span style="font-weight:bold; color:#ffe066;">✏️ チョーク手書きモード中：</span>
+<button type="button" class="pen-color-btn selected" data-pcolor="#ffffff"
+style="background:#ffffff;" title="白チョーク"></button>
+<button type="button" class="pen-color-btn" data-pcolor="#ffe066"
+style="background:#ffe066;" title="黄チョーク"></button>
+<button type="button" class="pen-color-btn" data-pcolor="#ff8787"
+style="background:#ff8787;" title="赤チョーク"></button>
+<button type="button" class="pen-color-btn" data-pcolor="#74c0fc"
+style="background:#74c0fc;" title="青チョーク"></button>
+<button type="button" class="btn-light btn-sm" id="btnPenSize">太さ：標準</button>
+<button type="button" class="btn-light btn-sm" id="btnPenEraser">🧽 黒板消し
+</button>
+<button type="button" class="btn-light btn-sm" id="btnPenUndo">↩️ 1つ戻す</button>
+<button type="button" class="btn-danger btn-sm" id="btnPenClear">🗑️ 手書き全消去
+</button>
+</div>
+<button type="button" class="btn-success btn-sm" id="btnPenDone">✅ 手書き完了（文
+字編集に戻る）</button>
+</div>
+<!-- 上部：授業情報＆板書の型バー -->
+<section class="control-panel" id="controlPanel">
+<div class="meta-row">
+<div class="field-inline">
+<label for="inDate">日付</label>
+<input type="date" id="inDate">
+</div>
+
+<div class="field-inline">
+<label for="inSubject">教科</label>
+<select id="inSubject">
+<option value="国語">国語</option>
+<option value="社会">社会</option>
+<option value="算数" selected>算数</option>
+<option value="理科">理科</option>
+<option value="生活">生活</option>
+<option value="音楽">音楽</option>
+<option value="図工">図工</option>
+<option value="家庭">家庭</option>
+<option value="体育">体育</option>
+<option value="道徳">道徳</option>
+<option value="外国語">外国語</option>
+<option value="総合">総合</option>
+<option value="学活">学活</option>
+</select>
+</div>
+<div class="field-inline field-unit">
+<label for="inUnit">単元名</label>
+<input type="text" id="inUnit" placeholder="例：面積のはかり方と表し方">
+</div>
+<div class="field-inline">
+<label>時数・組</label>
+<div class="hour-parts">
+<input type="text" id="inGrade" class="num-box" maxlength="2" placeholder="4"
+aria-label="学年"><span>年</span>
+<input type="text" id="inClass" class="num-box class-box" maxlength="4"
+placeholder="1" aria-label="組"><span>組</span>
+<span style="margin-left:3px;">第</span><input type="text" id="inLesson"
+class="num-box" maxlength="2" placeholder="4" aria-label="第何時"><span>時</span>
+<span>/ 全</span><input type="text" id="inTotal" class="num-box" maxlength="2"
+placeholder="10" aria-label="全何時間"><span>時間</span>
+</div>
+</div>
+<!-- 編集画面用：単元スライド切替ナビ -->
+<div class="slide-nav-pill no-print-ctrl" title="保存されている同じ単元・教科の前後の時間へ切り替えます">
+<button type="button" class="slide-nav-btn" id="btnSlidePrevEdit">◀ 前時</button>
+<span id="slideStatusEdit" style="padding:0 3px;">1/1</span>
+<button type="button" class="slide-nav-btn" id="btnSlideNextEdit">次時 ▶</button>
+</div>
+<button type="button" class="btn-light btn-sm no-print-ctrl" id="btnToggleTopBar" title="板書の型メニューをたたんで黒板をさらに広くします">▲ たたむ</button>
+
+</div>
+<div class="structure-bar">
+<div class="template-buttons">
+<span style="font-weight:bold; font-size:11.5px; color:#334155;">板書の型：</span>
+<button type="button" class="tpl-btn" data-tpl="math">📐 算数・問題解決型</button>
+<button type="button" class="tpl-btn" data-tpl="japanese">📖 国語・道徳（縦書き・
+右→左）</button>
+<button type="button" class="tpl-btn" data-tpl="science">🔬 理科・予想→実験→考察
+型</button>
+<button type="button" class="tpl-btn" data-tpl="social">⚖️ 社会・比較対比型</button>
+</div>
+<div style="display:flex; gap:6px; align-items:center;">
+<span style="font-size:11px; color:#64748b;">💡 <b>🖼️画像</b>（ドラッグ＆ドロッ
+プ・貼り付け対応）／ <b>🙈隠す</b> ／ <b>✏️ペン</b></span>
+<button type="button" class="btn-light btn-sm" id="btnToggleDir">🔄 横書き / 縦書き
+切替</button>
+</div>
+</div>
+</section>
+<!-- 中央：リアル黒板エリア -->
+<section class="blackboard-frame">
+<div class="blackboard" id="blackboard">
+<!-- フリーハンドチョークお絵描きレイヤー -->
+<canvas id="chalkCanvas" width="1200" height="720"></canvas>
+<!-- 黒板最上部の日付・単元タイトル帯 -->
+<div class="board-top-strip">
+<span id="stripDateText">日付</span>
+<span class="board-unit-title" id="stripUnitText">単元名</span>
+<span id="stripHourText">時数</span>
+</div>
+<!-- 3ゾーン構造 -->
+<div class="board-zones">
+<!-- 導入ゾーン -->
+<div class="board-zone zone-intro" data-zone="intro">
+<div class="zone-header">
+<span>① 導入（問題・めあて・見通し）</span>
+<div class="zone-add-group no-print-ctrl">
+<button type="button" class="z-btn no-print-ctrl" data-add="intro"
+data-kind="block">＋枠</button>
+<button type="button" class="z-btn no-print-ctrl" data-add="intro"
+data-kind="arrow">＋矢印</button>
+</div>
+</div>
+<div class="zone-items" id="items-intro" data-zone="intro"></div>
+
+</div>
+<!-- 展開ゾーン -->
+<div class="board-zone zone-main" data-zone="main">
+<div class="zone-header">
+<span>② 展開（考えの比較・話し合い・実験）</span>
+<div class="zone-add-group no-print-ctrl">
+<button type="button" class="z-btn no-print-ctrl" data-add="main"
+data-kind="block">＋考え枠</button>
+<button type="button" class="z-btn no-print-ctrl" data-add="main"
+data-kind="arrow">＋矢印・つなぎ</button>
+</div>
+</div>
+<div class="zone-items" id="items-main" data-zone="main"></div>
+</div>
+<!-- 終末ゾーン -->
+<div class="board-zone zone-summary" data-zone="summary">
+<div class="zone-header">
+<span>③ 終末（まとめ・練習・ふりかえり）</span>
+<div class="zone-add-group no-print-ctrl">
+<button type="button" class="z-btn no-print-ctrl" data-add="summary"
+data-kind="block">＋枠</button>
+<button type="button" class="z-btn no-print-ctrl" data-add="summary"
+data-kind="arrow">＋矢印</button>
+</div>
+</div>
+<div class="zone-items" id="items-summary" data-zone="summary"></div>
+</div>
+</div>
+</div>
+<!-- チョーク受け装飾 -->
+<div class="chalk-tray" aria-hidden="true">
+<div class="chalk-stick" style="background:#ffffff;"></div>
+<div class="chalk-stick" style="background:#ffe066;"></div>
+<div class="chalk-stick" style="background:#ff8787;"></div>
+<div class="chalk-stick" style="background:#74c0fc;"></div>
+<div class="chalk-eraser"></div>
+</div>
+</section>
+<!-- 下部：スリム1行指導メモ＆時間配分バー -->
+<section class="teacher-note-bar">
+<div class="time-pills">
+<div class="time-pill">
+<label for="tIntro">①導入</label>
+<input type="number" id="tIntro" min="0" max="90" value="10">分
+
+</div>
+<div class="time-pill">
+<label for="tMain">②展開</label>
+<input type="number" id="tMain" min="0" max="90" value="25">分
+</div>
+<div class="time-pill">
+<label for="tSummary">③まとめ</label>
+<input type="number" id="tSummary" min="0" max="90" value="10">分
+</div>
+</div>
+<div class="memo-inline">
+<label for="inMemo">📝 指導メモ・準備物：</label>
+<textarea id="inMemo" placeholder="発問の意図・つまずきへの手立て・掲示物や配布プリントのメモなど"></textarea>
+<div class="print-memo-mirror" id="printMemoMirror"></div>
+</div>
+</section>
+</main>
+</div>
+<!-- 枠への画像挿入用隠しファイル選択 -->
+<input type="file" id="itemImageInput" accept="image/*" style="display:none;">
+<!-- 電子黒板モードでの画像拡大表示オーバーレイ -->
+<div class="img-zoom-backdrop" id="imgZoomBackdrop">
+<img id="imgZoomTarget" alt="拡大資料画像">
+<div class="img-zoom-hint">👆 画面のどこかをタップ（クリック）すると黒板に戻ります
+</div>
+</div>
+<!-- 印刷ブロック時の案内モーダル -->
+<div class="print-help-backdrop" id="printHelpBackdrop">
+<div class="print-help-card" role="dialog" aria-modal="true" aria-labelledby="printHelpTitle">
+<h2 id="printHelpTitle">この画面の中では、印刷が止められることがあります</h2>
+<p>公開リンクのページは、アプリを枠（iframe）の中で表示しています。そのため「🖨️ A4横で印刷」ボタンを押しても、ブラウザが印刷を無言でブロックして、反応がないように見えることがあります。</p>
+<p>下のボタンで<b>印刷用ページを新しいタブで開いて</b>ください。枠の外で開けるので、そのタブでは自動で印刷画面が出ます。出ない場合は、そのタブの「🖨️ A4横で印刷する」ボタンか Ctrl+P（Macは⌘P）で、同じレイアウトのまま <b>A4横・1ページ</b> に印刷できます。</p>
+<p id="printHelpBlockedNote" style="display:none; color:#b91c1c; font-weight:bold;">新しいタブを開けませんでした。ブラウザに「ポップアップがブロックされました」と出ていたら、このサイトのポップアップを許可してから、もう一度ボタンを押してください。</p>
+<div class="print-help-actions">
+<button type="button" class="btn-primary" id="btnPrintHelpOpen">📄 印刷ページを新しいタブで開く</button>
+<button type="button" class="btn-light" id="btnPrintHelpTry">それでもこの画面で印刷を試す</button>
+<button type="button" class="btn-light" id="btnPrintHelpClose">閉じる</button>
+</div>
+</div>
+</div>
+<div class="toast" id="toast">保存しました</div>
+<script>
+(function() {
+const STORAGE_KEY = "elementary_bansho_struct_v7";
+const LEGACY_KEYS = ["elementary_bansho_struct_v6", "elementary_bansho_struct_v5",
+"elementary_bansho_struct_v4"];
+const ZONE_ORDER = ["intro", "main", "summary"];
+let dragState = null;
+let imageInsertTarget = null; // { zoneKey, idx }
+// チョーク手書きキャンバス用状態
+const canvas = document.getElementById("chalkCanvas");
+const ctx = canvas.getContext("2d");
+let penActive = false;
+let eraserMode = false;
+let penColor = "#ffffff";
+
+let penWidth = 4;
+let isDrawing = false;
+let lastPt = null;
+let undoStack = [];
+/* =========================================================
+画像の自動リサイズ・軽量化圧縮（保存容量を圧迫しない処理）
+========================================================= */
+function compressImageFile(file, callback) {
+if (!file || !file.type || !file.type.startsWith("image/")) {
+alert("画像ファイル（JPG・PNGなど）を選択してください。");
+return;
+}
+const reader = new FileReader();
+reader.onload = function(ev) {
+const img = new Image();
+img.onload = function() {
+const maxSide = 720;
+let w = img.width;
+let h = img.height;
+if (w > maxSide || h > maxSide) {
+if (w >= h) {
+h = Math.round((h * maxSide) / w);
+w = maxSide;
+} else {
+w = Math.round((w * maxSide) / h);
+h = maxSide;
+}
+}
+const offCanvas = document.createElement("canvas");
+offCanvas.width = w;
+offCanvas.height = h;
+const offCtx = offCanvas.getContext("2d");
+// 透過PNGでも黒板の上で見やすいように白背景を敷いてJPEG圧縮で軽量化
+offCtx.fillStyle = "#ffffff";
+offCtx.fillRect(0, 0, w, h);
+offCtx.drawImage(img, 0, 0, w, h);
+const compressedDataUrl = offCanvas.toDataURL("image/jpeg", 0.82);
+callback(compressedDataUrl);
+};
+img.onerror = function() {
+alert("画像の読み込みに失敗しました。別の画像でお試しください。");
+};
+img.src = ev.target.result;
+};
+reader.readAsDataURL(file);
+}
+
+function applyImageToItem(zoneKey, idx, file) {
+if (!current || !current.zones[zoneKey] || !current.zones[zoneKey][idx]) return;
+compressImageFile(file, (dataUrl) => {
+const item = current.zones[zoneKey][idx];
+if (!item) return;
+item.image = dataUrl;
+if (!item.imageSize) item.imageSize = "normal";
+renderZone(zoneKey);
+showToast("🖼️ 枠に画像を挿入しました");
+});
+}
+document.getElementById("itemImageInput").addEventListener("change", (e) => {
+const file = e.target.files[0];
+if (file && imageInsertTarget) {
+applyImageToItem(imageInsertTarget.zoneKey, imageInsertTarget.idx, file);
+}
+imageInsertTarget = null;
+e.target.value = "";
+});
+// 電子黒板での画像拡大表示閉じ操作
+document.getElementById("imgZoomBackdrop").addEventListener("click", () => {
+document.getElementById("imgZoomBackdrop").classList.remove("open");
+document.getElementById("imgZoomTarget").removeAttribute("src");
+});
+function buildHourText(grade, cls, lesson, total) {
+const g = (grade || "").trim();
+const c = (cls || "").trim();
+const l = (lesson || "").trim();
+const t = (total || "").trim();
+let leftPart = "";
+if (g) leftPart += `${g}年`;
+if (c) leftPart += `${c}組`;
+let rightPart = "";
+if (l && t) {
+rightPart = `第${l}時/全${t}時間`;
+} else if (l) {
+rightPart = `第${l}時`;
+} else if (t) {
+rightPart = `全${t}時間`;
+}
+return [leftPart, rightPart].filter(Boolean).join(" ");
+}
+
+function ensureHourFields(plan) {
+if (plan.grade !== undefined || plan.cls !== undefined || plan.lesson !== undefined ||
+plan.total !== undefined) {
+return;
+}
+const raw = plan.hour || "";
+const m = raw.match(/(?:([0-9０-９]+)\s*年)?\s*(?:([^\s第]+)\s*組)?\s*(?:第\s*([0-9０-９]+)\s*時)?\s*(?:\/?\s*全\s*([0-9０-９]+)\s*時間)?/);
+if (m) {
+plan.grade = m[1] || "";
+plan.cls = m[2] || "";
+plan.lesson = m[3] || "";
+plan.total = m[4] || "";
+} else {
+plan.grade = "";
+plan.cls = "";
+plan.lesson = "";
+plan.total = "";
+}
+}
+function getTemplateData(type) {
+const today = new Date().toISOString().split("T")[0];
+if (type === "math-prev") {
+return {
+id: "tpl-math-prev-" + Date.now(),
+date: today,
+subject: "算数",
+unit: "面積のはかり方と表し方",
+grade: "4",
+cls: "1",
+lesson: "3",
+total: "10",
+dir: "ltr",
+tpl: "math",
+tIntro: 10,
+tMain: 25,
+tSummary: 10,
+memo: "・前時（第3時）の振り返り用板書。ここから「次時 ▶」を押すと第4時（L字型の面積）へ進みます。",
+drawing: "",
+zones: {
+intro: [
+{ kind: "block", strip: "問題", stripColor: "white", color: "white", frame: "solid", span:
+"normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "たて4cm、横6cmの長方形の面積を、1㎠の正方形をならべずに計算で求めよう。" },
+
+{ kind: "block", strip: "めあて", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "長方形や正方形の面積を求める公式をつくろう。" }
+],
+main: [
+{ kind: "block", strip: "たてのならび", stripColor: "white", color: "white", frame: "solid",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "1㎠がたてに 4こ\n（たての長さ 4cm）" },
+{ kind: "block", strip: "横のならび", stripColor: "blue", color: "blue", frame: "solid",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "横に 6れつ\n（横の長さ 6cm）" },
+{ kind: "arrow", text: "➡ 全部の個数は「たて×横」で求められる！" },
+{ kind: "block", strip: "式と答え", stripColor: "red", color: "red", frame: "solid", span:
+"full", fontSize: "medium", tall: false, hideOnPresent: false, text: "式：4 × 6 ＝ 24  答え：24㎠" }
+],
+summary: [
+{ kind: "block", strip: "公式・まとめ", stripColor: "yellow", color: "yellow", frame:
+"double", span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "長方形の面積 ＝ たて × 横\n正方形の面積 ＝ 1辺 × 1辺" }
+]
+}
+};
+}
+if (type === "japanese") {
+return {
+id: "tpl-jp-" + Date.now(),
+date: today,
+subject: "国語",
+unit: "ごんぎつね（第四場面）",
+grade: "4",
+cls: "2",
+lesson: "5",
+total: "8",
+dir: "rtl",
+tpl: "japanese",
+tIntro: 8,
+tMain: 27,
+tSummary: 10,
+memo: "・黒板の右から左へ縦書きで構造化する ／ ・電子黒板モードでは「まとめ」に目隠しシートをかけて児童と作る",
+drawing: "",
+zones: {
+intro: [
+{ kind: "block", strip: "めあて", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "くりやまつたけを届けつづけるごんの気持ちと、兵十の思いを読みとろう。" },
+
+{ kind: "block", strip: "場面の確認", stripColor: "white", color: "white", frame: "solid",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "【第四場面】\n・毎日くりやまつたけを置いていくごん\n・神様のしわざだと思いこむ兵十" }
+],
+main: [
+{ kind: "block", strip: "ごんの思い", stripColor: "blue", color: "blue", frame: "solid",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "「つぐないをしたい」\n「兵十にわかってほしい」\n→ ついていくけれど気づかれない" },
+{ kind: "block", strip: "中心発問", stripColor: "red", color: "red", frame: "bubble", span:
+"normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "なぜごんは「引き合わないなあ」と思いながらも、次の日もくりを持っていったのだろう？" },
+{ kind: "block", strip: "兵十の思い", stripColor: "white", color: "white", frame: "solid",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "「おかげさまで助かっている」\n「だれが持ってきてくれるのか」\n→ ごんのしわざとは夢にも思わない" }
+],
+summary: [
+{ kind: "block", strip: "まとめ", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: true, text: "ごんは兵十へのつぐないの気持ちから行動しつづけるが、二人の心はすれちがったまま深まっていく。" },
+{ kind: "block", strip: "ふりかえり", stripColor: "white", color: "white", frame: "none",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "・ごんが切ないと思った。\n・次の場面で二人の心が通じ合うか読みたい。" }
+]
+}
+};
+}
+if (type === "science") {
+return {
+id: "tpl-sci-" + Date.now(),
+date: today,
+subject: "理科",
+unit: "もののあたたまり方（金属）",
+grade: "4",
+cls: "1",
+lesson: "2",
+total: "6",
+dir: "ltr",
+tpl: "science",
+tIntro: 12,
+tMain: 23,
+tSummary: 10,
+memo: "・示温インクを塗った金属の棒と板の写真や実験図を「🖼️画像」で貼れます／ ・電子黒板モードで「実験結果」「考察」「まとめ」をめくって提示",
+drawing: "",
+zones: {
+intro: [
+
+{ kind: "block", strip: "問題", stripColor: "white", color: "white", frame: "solid", span:
+"normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "金属のぼうや板を熱すると、どのようにあたたまっていくのだろうか。" },
+{ kind: "block", strip: "めあて", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "金属のあたたまり方を実験して調べよう。" },
+{ kind: "block", strip: "予想", stripColor: "blue", color: "blue", frame: "bubble", span:
+"normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "ア：熱した所から順にあたたまる\nイ：全体が一度にあたたまる\nウ：上の方から先にあたたまる" }
+],
+main: [
+{ kind: "block", strip: "実験方法", stripColor: "white", color: "white", frame:
+"board-card", span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "・ぼうの端／中央を熱する\n・板の角を熱する\n（実験図や写真をここに挿入できます）" },
+{ kind: "block", strip: "実験結果", stripColor: "red", color: "red", frame: "solid", span:
+"normal", fontSize: "medium", tall: false, hideOnPresent: true, text: "・端を熱する → 端から反対側へ順にピンクに変化\n・中央を熱する → 両端へ順に変化\n・板の角 → 同心円状に広がる" },
+{ kind: "arrow", text: "⬇ 結果から言えること（考察）" },
+{ kind: "block", strip: "考察", stripColor: "blue", color: "blue", frame: "solid", span: "full",
+fontSize: "medium", tall: false, hideOnPresent: true, text: "熱した部分から遠い部分へ、隣り合うように順々に熱が伝わっていく（熱伝導）。" }
+],
+summary: [
+{ kind: "block", strip: "まとめ", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: true, text: "金属は、熱した部分から順にあたたまっていく。" },
+{ kind: "block", strip: "次時の予告", stripColor: "white", color: "white", frame: "none",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "次は「水」や「空気」のあたたまり方を調べよう。" }
+]
+}
+};
+}
+if (type === "social") {
+return {
+id: "tpl-soc-" + Date.now(),
+date: today,
+subject: "社会",
+unit: "くらしの移り変わり（昔の道具と今の道具）",
+grade: "3",
+cls: "1",
+lesson: "3",
+total: "7",
+dir: "ltr",
+tpl: "social",
+tIntro: 10,
+
+tMain: 25,
+tSummary: 10,
+memo: "・七輪とガスコンロの実物写真をそれぞれの枠に「🖼️画像」で挿入して左右に並べて比較できます",
+drawing: "",
+zones: {
+intro: [
+{ kind: "block", strip: "学習問題", stripColor: "white", color: "white", frame: "solid",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "昔の道具から今の道具に変わることで、人々のくらしはどう変わったのだろう。" },
+{ kind: "block", strip: "めあて", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "「七輪」と「ガスコンロ」をくらべて、道具の工夫と変化を見つけよう。" }
+],
+main: [
+{ kind: "block", strip: "A：昔の道具（七輪）", stripColor: "blue", color: "blue", frame:
+"solid", span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "・すみを使う\n・うちわであおぐ\n・火おこしに時間がかかる" },
+{ kind: "block", strip: "B：今の道具（コンロ）", stripColor: "red", color: "red", frame:
+"solid", span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "・ガスや電気を使う\n・スイッチ一つで点火\n・安全装置がついている" },
+{ kind: "arrow", text: "⇔ くらべてわかった変化（時間・手間・安全性）" },
+{ kind: "block", strip: "話し合い", stripColor: "white", color: "white", frame: "bubble",
+span: "full", fontSize: "medium", tall: false, hideOnPresent: false, text: "「火を使う時間が短くなって、家事の負担が減った！」「だれでも安全に使えるように工夫されている。」" }
+],
+summary: [
+{ kind: "block", strip: "まとめ", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: true, text: "道具は、人々の「もっと安全に・早く・便利にしたい」という願いや工夫によって進化してきた。" },
+{ kind: "block", strip: "ふりかえり", stripColor: "white", color: "white", frame: "none",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "洗濯板と洗濯機についても家で聞いてみよう。" }
+]
+}
+};
+}
+return {
+id: "tpl-math-" + Date.now(),
+date: today,
+subject: "算数",
+unit: "面積のはかり方と表し方",
+grade: "4",
+cls: "1",
+lesson: "4",
+total: "10",
+dir: "ltr",
+
+tpl: "math",
+tIntro: 10,
+tMain: 25,
+tSummary: 10,
+memo: "・L字型図形の画像は「🖼️画像」ボタンやドラッグ＆ドロップで貼れます ／ ・電子黒板モードで「まとめ」を目隠しシートからめくる",
+drawing: "",
+zones: {
+intro: [
+{ kind: "block", strip: "問題", stripColor: "white", color: "white", frame: "solid", span:
+"normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "たて6cm、横8cmの長方形から、たて3cm、横4cmがかけた形の面積を求めよう。" },
+{ kind: "block", strip: "めあて", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "L字型の図形の面積の求め方を考えよう。" },
+{ kind: "block", strip: "見通し", stripColor: "blue", color: "blue", frame: "none", span:
+"normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "・線を入れて長方形に分ける\n・大きな長方形と見る\n・公式：たて×横 を使う" }
+],
+main: [
+{ kind: "block", strip: "ア：たてに分ける", stripColor: "white", color: "white", frame:
+"solid", span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "さとうさん：\n6×4＝24\n3×4＝12\n24＋12＝36 答え 36㎠" },
+{ kind: "block", strip: "イ：横に分ける", stripColor: "blue", color: "blue", frame: "solid",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "すずきさん：\n3×4＝12\n3×8＝24\n12＋24＝36 答え 36㎠" },
+{ kind: "arrow", text: "➡ 3つの考えの共通点（どれも既習の長方形・正方形に直している！）" },
+{ kind: "block", strip: "ウ：全体からひく", stripColor: "red", color: "red", frame: "solid",
+span: "full", fontSize: "medium", tall: false, hideOnPresent: false, text: "たなかさん：大きな長方形からかけた部分をひく\n6×8＝48（全体） 3×4＝12（かけた部分） 48－12＝36 答え36㎠" }
+],
+summary: [
+{ kind: "block", strip: "まとめ", stripColor: "yellow", color: "yellow", frame: "double",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: true, text: "L字型の面積は、分けたり、大きな長方形からひいたりして、長方形や正方形の公式を使えば求められる。"
+},
+{ kind: "block", strip: "練習問題", stripColor: "white", color: "white", frame: "board-card",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "教科書 P.92 ①・②\n好きな方法で求めよう。" },
+{ kind: "block", strip: "ふりかえり", stripColor: "white", color: "white", frame: "none",
+span: "normal", fontSize: "medium", tall: false, hideOnPresent: false, text: "・ひく方法が一番計算が少なくて早かった。" }
+]
+}
+};
+}
+
+let plans = [];
+let current = null;
+let printBwMode = false;
+function showToast(msg) {
+const el = document.getElementById("toast");
+el.textContent = msg;
+el.classList.add("show");
+setTimeout(() => el.classList.remove("show"), 2400);
+}
+function autoResizeTextarea(ta) {
+if (!ta) return;
+if (document.getElementById("blackboard").classList.contains("dir-rtl")) {
+ta.style.height = "";
+return;
+}
+ta.style.height = "auto";
+ta.style.height = Math.max(32, ta.scrollHeight) + "px";
+}
+/* =========================================================
+フリーハンド・チョークお絵描き制御
+========================================================= */
+function loadCanvasDrawing(dataUrl) {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+undoStack = [];
+if (!dataUrl) return;
+const img = new Image();
+img.onload = () => {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+};
+img.src = dataUrl;
+}
+function pushUndoSnapshot() {
+try {
+if (undoStack.length >= 15) undoStack.shift();
+undoStack.push(canvas.toDataURL("image/png"));
+} catch (e) {}
+}
+function syncCanvasToCurrent() {
+if (!current) return;
+try {
+current.drawing = canvas.toDataURL("image/png");
+
+} catch (e) {}
+}
+function getCanvasLogicalPoint(e) {
+const rect = canvas.getBoundingClientRect();
+const x = ((e.clientX - rect.left) / rect.width) * canvas.width;
+const y = ((e.clientY - rect.top) / rect.height) * canvas.height;
+return { x, y };
+}
+canvas.addEventListener("pointerdown", (e) => {
+if (!penActive) return;
+e.preventDefault();
+canvas.setPointerCapture(e.pointerId);
+pushUndoSnapshot();
+isDrawing = true;
+lastPt = getCanvasLogicalPoint(e);
+ctx.save();
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+if (eraserMode) {
+ctx.globalCompositeOperation = "destination-out";
+ctx.lineWidth = 26;
+} else {
+ctx.globalCompositeOperation = "source-over";
+ctx.strokeStyle = penColor;
+ctx.lineWidth = penWidth;
+}
+ctx.beginPath();
+ctx.moveTo(lastPt.x, lastPt.y);
+ctx.lineTo(lastPt.x + 0.1, lastPt.y + 0.1);
+ctx.stroke();
+ctx.restore();
+});
+canvas.addEventListener("pointermove", (e) => {
+if (!penActive || !isDrawing || !lastPt) return;
+e.preventDefault();
+const pt = getCanvasLogicalPoint(e);
+ctx.save();
+ctx.lineCap = "round";
+ctx.lineJoin = "round";
+if (eraserMode) {
+ctx.globalCompositeOperation = "destination-out";
+ctx.lineWidth = 26;
+} else {
+ctx.globalCompositeOperation = "source-over";
+
+ctx.strokeStyle = penColor;
+ctx.lineWidth = penWidth;
+}
+ctx.beginPath();
+ctx.moveTo(lastPt.x, lastPt.y);
+ctx.lineTo(pt.x, pt.y);
+ctx.stroke();
+ctx.restore();
+lastPt = pt;
+});
+function endCanvasStroke(e) {
+if (!isDrawing) return;
+isDrawing = false;
+lastPt = null;
+if (e && e.pointerId !== undefined) {
+try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+}
+syncCanvasToCurrent();
+}
+canvas.addEventListener("pointerup", endCanvasStroke);
+canvas.addEventListener("pointercancel", endCanvasStroke);
+function setPenActive(active) {
+penActive = active;
+document.body.classList.toggle("pen-active", active);
+const btnMain = document.getElementById("btnTogglePen");
+const btnPres = document.getElementById("btnPresentPen");
+btnMain.classList.toggle("btn-pen-active", active);
+btnPres.classList.toggle("btn-pen-active", active);
+btnMain.textContent = active ? "✏️ ペン使用中" : "✏️ チョークペン";
+btnPres.textContent = active ? "✏️ ペン使用中" : "✏️ チョークペン";
+if (active) {
+showToast("チョーク手書きモード：黒板の上に直接描けます");
+}
+}
+document.getElementById("btnTogglePen").addEventListener("click", () => {
+setPenActive(!penActive);
+});
+document.getElementById("btnPresentPen").addEventListener("click", () => {
+setPenActive(!penActive);
+});
+document.getElementById("btnPenDone").addEventListener("click", () => {
+setPenActive(false);
+
+});
+document.querySelectorAll(".pen-color-btn").forEach((btn) => {
+btn.addEventListener("click", () => {
+eraserMode = false;
+document.body.classList.remove("eraser-mode");
+document.getElementById("btnPenEraser").classList.remove("btn-pen-active");
+penColor = btn.getAttribute("data-pcolor");
+document.querySelectorAll(".pen-color-btn").forEach((b) =>
+b.classList.remove("selected"));
+btn.classList.add("selected");
+});
+});
+document.getElementById("btnPenSize").addEventListener("click", () => {
+penWidth = penWidth === 4 ? 8 : 4;
+document.getElementById("btnPenSize").textContent = penWidth === 4 ? "太さ：標準" : "太さ：太め";
+});
+document.getElementById("btnPenEraser").addEventListener("click", () => {
+eraserMode = !eraserMode;
+document.body.classList.toggle("eraser-mode", eraserMode);
+document.getElementById("btnPenEraser").classList.toggle("btn-pen-active",
+eraserMode);
+if (eraserMode) {
+document.querySelectorAll(".pen-color-btn").forEach((b) =>
+b.classList.remove("selected"));
+}
+});
+document.getElementById("btnPenUndo").addEventListener("click", () => {
+if (undoStack.length === 0) {
+showToast("これ以上戻せません");
+return;
+}
+const prevUrl = undoStack.pop();
+const img = new Image();
+img.onload = () => {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+syncCanvasToCurrent();
+};
+img.src = prevUrl;
+});
+document.getElementById("btnPenClear").addEventListener("click", () => {
+if (confirm("黒板に描いたチョークの手書き線をすべて消しますか？")) {
+
+pushUndoSnapshot();
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+if (current) current.drawing = "";
+showToast("手書き線を消去しました");
+}
+});
+/* =========================================================
+単元連続スライド切替（前時・次時ジャンプ）制御
+========================================================= */
+function getSlideSeries() {
+if (!current) return [];
+const curUnit = (document.getElementById("inUnit").value || current.unit || "").trim();
+const curSubj = document.getElementById("inSubject").value || current.subject || "";
+let sameUnit = plans.filter((p) => (p.unit || "").trim() === curUnit && curUnit !== "");
+let series = sameUnit.length >= 2 ? sameUnit : plans.filter((p) => p.subject === curSubj);
+const exists = series.some((p) => p.id === current.id);
+if (!exists) {
+series = series.concat([current]);
+}
+return series.slice().sort((a, b) => {
+const la = parseInt(a.lesson, 10);
+const lb = parseInt(b.lesson, 10);
+if (!isNaN(la) && !isNaN(lb) && la !== lb) return la - lb;
+return (a.date || "").localeCompare(b.date || "");
+});
+}
+function updateSlideNavUI() {
+const series = getSlideSeries();
+const idx = series.findIndex((p) => p.id === current.id);
+const total = series.length;
+const pos = idx >= 0 ? idx + 1 : 1;
+const lessonLabel = current && current.lesson ? `第${current.lesson}時 ` : "";
+document.getElementById("slideStatusEdit").textContent = `${pos}/${total}`;
+document.getElementById("slideStatusPresent").textContent = `${lessonLabel}(${pos}/${total})`;
+const canPrev = idx > 0;
+const canNext = idx >= 0 && idx < total - 1;
+document.getElementById("btnSlidePrevEdit").disabled = !canPrev;
+document.getElementById("btnSlideNextEdit").disabled = !canNext;
+document.getElementById("btnSlidePrevPresent").disabled = !canPrev;
+
+document.getElementById("btnSlideNextPresent").disabled = !canNext;
+}
+function jumpSlide(delta) {
+syncFormToCurrent();
+const existingIdx = plans.findIndex((p) => p.id === current.id);
+if (existingIdx >= 0) {
+plans[existingIdx] = JSON.parse(JSON.stringify(current));
+saveStorage();
+}
+const series = getSlideSeries();
+const idx = series.findIndex((p) => p.id === current.id);
+const nextIdx = idx + delta;
+if (nextIdx < 0 || nextIdx >= series.length) return;
+current = JSON.parse(JSON.stringify(series[nextIdx]));
+renderBoard();
+renderPlanList();
+const lText = current.lesson ? `第${current.lesson}時` : "選択した板書";
+showToast(`スライド切替：「${current.unit || "無題"}」 ${lText}`);
+}
+document.getElementById("btnSlidePrevEdit").addEventListener("click", () =>
+jumpSlide(-1));
+document.getElementById("btnSlideNextEdit").addEventListener("click", () =>
+jumpSlide(1));
+document.getElementById("btnSlidePrevPresent").addEventListener("click", () =>
+jumpSlide(-1));
+document.getElementById("btnSlideNextPresent").addEventListener("click", () =>
+jumpSlide(1));
+/* =========================================================
+データ読み書き＆画面描画
+========================================================= */
+function loadStorage() {
+try {
+let raw = localStorage.getItem(STORAGE_KEY);
+if (!raw) {
+for (const oldKey of LEGACY_KEYS) {
+const oldData = localStorage.getItem(oldKey);
+if (oldData) {
+raw = oldData;
+break;
+}
+}
+}
+if (raw) {
+
+plans = JSON.parse(raw);
+plans.forEach(ensureHourFields);
+saveStorage();
+} else {
+plans = [
+getTemplateData("math"),
+getTemplateData("math-prev"),
+getTemplateData("japanese"),
+getTemplateData("science"),
+getTemplateData("social")
+];
+saveStorage();
+}
+} catch (e) {
+plans = [getTemplateData("math")];
+}
+}
+function saveStorage() {
+try {
+localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));
+} catch (e) {
+alert("保存領域がいっぱいです。不要な画像や古い板書計画を削除してください。");
+}
+}
+function syncFormToCurrent() {
+if (!current) return;
+current.date = document.getElementById("inDate").value;
+current.subject = document.getElementById("inSubject").value;
+current.unit = document.getElementById("inUnit").value;
+current.grade = document.getElementById("inGrade").value;
+current.cls = document.getElementById("inClass").value;
+current.lesson = document.getElementById("inLesson").value;
+current.total = document.getElementById("inTotal").value;
+current.tIntro = Number(document.getElementById("tIntro").value) || 0;
+current.tMain = Number(document.getElementById("tMain").value) || 0;
+current.tSummary = Number(document.getElementById("tSummary").value) || 0;
+current.memo = document.getElementById("inMemo").value;
+syncCanvasToCurrent();
+document.getElementById("printMemoMirror").textContent = current.memo || "（メモなし）";
+updateBoardTopStrip();
+}
+function updateBoardTopStrip() {
+const d = document.getElementById("inDate").value;
+const u = document.getElementById("inUnit").value;
+
+const s = document.getElementById("inSubject").value;
+const g = document.getElementById("inGrade").value;
+const c = document.getElementById("inClass").value;
+const l = document.getElementById("inLesson").value;
+const t = document.getElementById("inTotal").value;
+document.getElementById("stripDateText").textContent = d ? d.replace(/-/g, "/") : "";
+document.getElementById("stripUnitText").textContent = `【${s}】 ${u || "（単元名を入力）"}`;
+document.getElementById("stripHourText").textContent = buildHourText(g, c, l, t);
+updateSlideNavUI();
+}
+function renderBoard() {
+if (!current) return;
+ensureHourFields(current);
+document.getElementById("inDate").value = current.date || "";
+document.getElementById("inSubject").value = current.subject || "算数";
+document.getElementById("inUnit").value = current.unit || "";
+document.getElementById("inGrade").value = current.grade || "";
+document.getElementById("inClass").value = current.cls || "";
+document.getElementById("inLesson").value = current.lesson || "";
+document.getElementById("inTotal").value = current.total || "";
+document.getElementById("tIntro").value = current.tIntro ?? 10;
+document.getElementById("tMain").value = current.tMain ?? 25;
+document.getElementById("tSummary").value = current.tSummary ?? 10;
+document.getElementById("inMemo").value = current.memo || "";
+document.getElementById("printMemoMirror").textContent = current.memo || "（メモなし）";
+loadCanvasDrawing(current.drawing || "");
+updateBoardTopStrip();
+const boardEl = document.getElementById("blackboard");
+if (current.dir === "rtl") {
+boardEl.classList.add("dir-rtl");
+} else {
+boardEl.classList.remove("dir-rtl");
+}
+document.querySelectorAll(".tpl-btn").forEach((btn) => {
+btn.classList.toggle("active", btn.getAttribute("data-tpl") === current.tpl);
+});
+renderAllZones();
+}
+function renderAllZones() {
+renderZone("intro");
+
+renderZone("main");
+renderZone("summary");
+}
+function moveItem(fromZone, fromIndex, toZone, toIndex) {
+const srcList = current.zones[fromZone];
+const dstList = current.zones[toZone];
+if (!srcList || !dstList) return;
+if (fromIndex < 0 || fromIndex >= srcList.length) return;
+const [moved] = srcList.splice(fromIndex, 1);
+let insertIdx = toIndex;
+if (fromZone === toZone && fromIndex < toIndex) {
+insertIdx = Math.max(0, toIndex - 1);
+}
+if (insertIdx > dstList.length) {
+insertIdx = dstList.length;
+}
+dstList.splice(insertIdx, 0, moved);
+renderAllZones();
+showToast("枠を入れ替えました");
+}
+function clearDropIndicators() {
+document.querySelectorAll(".drop-before, .drop-after").forEach((el) => {
+el.classList.remove("drop-before", "drop-after");
+});
+document.querySelectorAll(".drag-over-zone").forEach((el) => {
+el.classList.remove("drag-over-zone");
+});
+document.querySelectorAll(".file-drop-target").forEach((el) => {
+el.classList.remove("file-drop-target");
+});
+}
+function hasImageFileInTransfer(e) {
+if (!e.dataTransfer || !e.dataTransfer.types) return false;
+return Array.from(e.dataTransfer.types).includes("Files");
+}
+function attachDragEvents(element, zoneKey, idx) {
+element.setAttribute("draggable", "true");
+element.querySelectorAll("input, textarea, select").forEach((field) => {
+field.addEventListener("mouseenter", () => {
+element.setAttribute("draggable", "false");
+});
+field.addEventListener("mouseleave", () => {
+
+element.setAttribute("draggable", "true");
+});
+field.addEventListener("focus", () => {
+element.setAttribute("draggable", "false");
+});
+field.addEventListener("blur", () => {
+element.setAttribute("draggable", "true");
+});
+});
+element.addEventListener("dragstart", (e) => {
+dragState = { fromZone: zoneKey, fromIndex: idx };
+element.classList.add("dragging");
+if (e.dataTransfer) {
+e.dataTransfer.effectAllowed = "move";
+e.dataTransfer.setData("text/plain", `${zoneKey}:${idx}`);
+}
+});
+element.addEventListener("dragend", () => {
+element.classList.remove("dragging");
+clearDropIndicators();
+dragState = null;
+});
+element.addEventListener("dragover", (e) => {
+// 外部からの画像ファイルドラッグ＆ドロップの場合
+if (!dragState && hasImageFileInTransfer(e)) {
+e.preventDefault();
+e.stopPropagation();
+clearDropIndicators();
+element.classList.add("file-drop-target");
+return;
+}
+if (!dragState) return;
+e.preventDefault();
+e.stopPropagation();
+if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
+clearDropIndicators();
+const rect = element.getBoundingClientRect();
+const isRtl = document.getElementById("blackboard").classList.contains("dir-rtl");
+let isBefore = false;
+if (isRtl) {
+isBefore = (e.clientX - rect.left) > (rect.width / 2);
+} else {
+isBefore = (e.clientY - rect.top) < (rect.height / 2);
+
+}
+element.classList.add(isBefore ? "drop-before" : "drop-after");
+});
+element.addEventListener("dragleave", (e) => {
+if (!element.contains(e.relatedTarget)) {
+element.classList.remove("file-drop-target");
+}
+});
+element.addEventListener("drop", (e) => {
+// 外部からの画像ファイルドロップ処理
+if (!dragState && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length >
+0) {
+e.preventDefault();
+e.stopPropagation();
+clearDropIndicators();
+const file = e.dataTransfer.files[0];
+if (current.zones[zoneKey][idx] && current.zones[zoneKey][idx].kind === "block") {
+applyImageToItem(zoneKey, idx, file);
+}
+return;
+}
+if (!dragState) return;
+e.preventDefault();
+e.stopPropagation();
+const rect = element.getBoundingClientRect();
+const isRtl = document.getElementById("blackboard").classList.contains("dir-rtl");
+let isBefore = false;
+if (isRtl) {
+isBefore = (e.clientX - rect.left) > (rect.width / 2);
+} else {
+isBefore = (e.clientY - rect.top) < (rect.height / 2);
+}
+const targetIndex = isBefore ? idx : idx + 1;
+const { fromZone, fromIndex } = dragState;
+clearDropIndicators();
+dragState = null;
+if (fromZone === zoneKey && (fromIndex === targetIndex || fromIndex + 1 ===
+targetIndex)) {
+return;
+}
+moveItem(fromZone, fromIndex, zoneKey, targetIndex);
+
+});
+}
+document.querySelectorAll(".board-zone").forEach((zoneEl) => {
+const zoneKey = zoneEl.getAttribute("data-zone");
+zoneEl.addEventListener("dragover", (e) => {
+if (!dragState && hasImageFileInTransfer(e)) {
+e.preventDefault();
+clearDropIndicators();
+zoneEl.classList.add("drag-over-zone");
+return;
+}
+if (!dragState) return;
+e.preventDefault();
+clearDropIndicators();
+zoneEl.classList.add("drag-over-zone");
+});
+zoneEl.addEventListener("dragleave", (e) => {
+if (!zoneEl.contains(e.relatedTarget)) {
+zoneEl.classList.remove("drag-over-zone");
+}
+});
+zoneEl.addEventListener("drop", (e) => {
+// ゾーンの空き領域に画像を直接ドロップした場合は、新しい画像枠を作って挿入する
+if (!dragState && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length >
+0) {
+e.preventDefault();
+clearDropIndicators();
+const file = e.dataTransfer.files[0];
+if (file && file.type && file.type.startsWith("image/")) {
+const newIdx = current.zones[zoneKey].length;
+current.zones[zoneKey].push({
+kind: "block",
+strip: "資料画像",
+stripColor: "white",
+color: "white",
+frame: "board-card",
+span: "normal",
+fontSize: "medium",
+tall: false,
+hideOnPresent: false,
+text: ""
+});
+applyImageToItem(zoneKey, newIdx, file);
+}
+return;
+}
+
+if (!dragState) return;
+e.preventDefault();
+const { fromZone, fromIndex } = dragState;
+clearDropIndicators();
+dragState = null;
+const dstLen = (current.zones[zoneKey] || []).length;
+moveItem(fromZone, fromIndex, zoneKey, dstLen);
+});
+});
+function renderZone(zoneKey) {
+const container = document.getElementById(`items-${zoneKey}`);
+container.innerHTML = "";
+const items = current.zones[zoneKey] || [];
+const zonePos = ZONE_ORDER.indexOf(zoneKey);
+items.forEach((item, idx) => {
+if (item.kind === "arrow") {
+const arrowDiv = document.createElement("div");
+arrowDiv.className = "arrow-connector";
+const handle = document.createElement("span");
+handle.className = "drag-handle no-print-ctrl";
+handle.textContent = "⠿";
+handle.title = "ここをつかんで好きな場所へ動かせます";
+const input = document.createElement("input");
+input.type = "text";
+input.value = item.text || "⬇ つぎに・くらべてみると";
+const printMirror = document.createElement("div");
+printMirror.className = "print-arrow-mirror";
+printMirror.textContent = input.value;
+input.addEventListener("input", (e) => {
+item.text = e.target.value;
+printMirror.textContent = e.target.value;
+});
+const delBtn = document.createElement("button");
+delBtn.type = "button";
+delBtn.className = "tiny-btn no-print-ctrl";
+delBtn.textContent = "×";
+delBtn.title = "矢印を削除";
+delBtn.addEventListener("click", () => {
+items.splice(idx, 1);
+renderZone(zoneKey);
+});
+
+arrowDiv.appendChild(handle);
+arrowDiv.appendChild(input);
+arrowDiv.appendChild(printMirror);
+arrowDiv.appendChild(delBtn);
+attachDragEvents(arrowDiv, zoneKey, idx);
+container.appendChild(arrowDiv);
+return;
+}
+const box = document.createElement("div");
+const spanClass = item.span === "full" ? "span-full" : "";
+const fsizeClass = `fsize-${item.fontSize || "medium"}`;
+const heightClass = item.tall ? "height-tall" : "";
+const curtainClass = item.hideOnPresent ? "is-curtained" : "";
+box.className = `board-item chalk-${item.color || "white"} frame-${item.frame || "none"} ${spanClass} ${fsizeClass} ${heightClass} ${curtainClass}`;
+// クリップボードからの画像貼り付け（Ctrl+V）対応
+box.addEventListener("paste", (e) => {
+const clipboardItems = e.clipboardData && e.clipboardData.items;
+if (!clipboardItems) return;
+for (let i = 0; i < clipboardItems.length; i++) {
+if (clipboardItems[i].type.indexOf("image") !== -1) {
+e.preventDefault();
+const file = clipboardItems[i].getAsFile();
+if (file) {
+applyImageToItem(zoneKey, idx, file);
+}
+break;
+}
+}
+});
+// 電子黒板モード用の目隠しカバー（タップでめくれる）
+const curtainCover = document.createElement("div");
+curtainCover.className = "curtain-cover";
+curtainCover.innerHTML = `<span>🙈 【${item.strip || "ここ"}】</span><span
+style="font-size:11px; color:#ffffff;">👆 タップしてめくる</span>`;
+curtainCover.addEventListener("click", (e) => {
+e.stopPropagation();
+box.classList.remove("is-curtained");
+});
+box.appendChild(curtainCover);
+const rehideBtn = document.createElement("button");
+rehideBtn.type = "button";
+
+rehideBtn.className = "rehide-present-btn";
+rehideBtn.textContent = "🙈";
+rehideBtn.title = "もう一度シートで隠す";
+rehideBtn.addEventListener("click", (e) => {
+e.stopPropagation();
+box.classList.add("is-curtained");
+});
+box.appendChild(rehideBtn);
+const headerRow = document.createElement("div");
+headerRow.className = "item-header-row";
+const leftPack = document.createElement("div");
+leftPack.className = "header-left-pack";
+const handle = document.createElement("span");
+handle.className = "drag-handle no-print-ctrl";
+handle.textContent = "⠿";
+handle.title = "つかんで自由に入れ替え（別の列にも移動できます）";
+const stripBadge = document.createElement("div");
+stripBadge.className = `magnet-strip magnet-${item.stripColor || "none"}`;
+const stripInput = document.createElement("input");
+stripInput.type = "text";
+stripInput.className = "strip-input";
+stripInput.value = item.strip || "";
+stripInput.placeholder = "短冊見出し";
+const printStripMirror = document.createElement("span");
+printStripMirror.className = "print-strip-mirror";
+printStripMirror.textContent = item.strip || "";
+stripInput.addEventListener("input", (e) => {
+item.strip = e.target.value;
+printStripMirror.textContent = e.target.value;
+});
+stripBadge.appendChild(stripInput);
+stripBadge.appendChild(printStripMirror);
+leftPack.appendChild(handle);
+leftPack.appendChild(stripBadge);
+if (item.hideOnPresent) {
+const hideTag = document.createElement("span");
+hideTag.className = "hide-tag-badge no-print-ctrl";
+hideTag.textContent = "🙈提示時隠す";
+leftPack.appendChild(hideTag);
+
+}
+const moveGroup = document.createElement("div");
+moveGroup.className = "tool-group no-print-ctrl";
+if (zonePos > 0) {
+const leftZoneBtn = document.createElement("button");
+leftZoneBtn.type = "button";
+leftZoneBtn.className = "tiny-btn no-print-ctrl";
+leftZoneBtn.textContent = "⬅列";
+leftZoneBtn.title = "左の列へ移動";
+leftZoneBtn.addEventListener("click", () => {
+const targetZone = ZONE_ORDER[zonePos - 1];
+moveItem(zoneKey, idx, targetZone, current.zones[targetZone].length);
+});
+moveGroup.appendChild(leftZoneBtn);
+}
+if (idx > 0) {
+const prevBtn = document.createElement("button");
+prevBtn.type = "button";
+prevBtn.className = "tiny-btn no-print-ctrl";
+prevBtn.textContent = "◀";
+prevBtn.title = "1つ前へ入れ替え";
+prevBtn.addEventListener("click", () => {
+[items[idx - 1], items[idx]] = [items[idx], items[idx - 1]];
+renderZone(zoneKey);
+});
+moveGroup.appendChild(prevBtn);
+}
+if (idx < items.length - 1) {
+const nextBtn = document.createElement("button");
+nextBtn.type = "button";
+nextBtn.className = "tiny-btn no-print-ctrl";
+nextBtn.textContent = "▶";
+nextBtn.title = "1つ後ろへ入れ替え";
+nextBtn.addEventListener("click", () => {
+[items[idx + 1], items[idx]] = [items[idx], items[idx + 1]];
+renderZone(zoneKey);
+});
+moveGroup.appendChild(nextBtn);
+}
+if (zonePos < ZONE_ORDER.length - 1) {
+const rightZoneBtn = document.createElement("button");
+rightZoneBtn.type = "button";
+rightZoneBtn.className = "tiny-btn no-print-ctrl";
+
+rightZoneBtn.textContent = "列➡";
+rightZoneBtn.title = "右の列へ移動";
+rightZoneBtn.addEventListener("click", () => {
+const targetZone = ZONE_ORDER[zonePos + 1];
+moveItem(zoneKey, idx, targetZone, current.zones[targetZone].length);
+});
+moveGroup.appendChild(rightZoneBtn);
+}
+const delBtn = document.createElement("button");
+delBtn.type = "button";
+delBtn.className = "tiny-btn no-print-ctrl";
+delBtn.textContent = "×";
+delBtn.title = "この枠を削除";
+delBtn.addEventListener("click", () => {
+items.splice(idx, 1);
+renderZone(zoneKey);
+});
+moveGroup.appendChild(delBtn);
+headerRow.appendChild(leftPack);
+headerRow.appendChild(moveGroup);
+box.appendChild(headerRow);
+// 挿入された画像がある場合は表示
+if (item.image) {
+const imgBox = document.createElement("div");
+imgBox.className = "image-box" + (item.imageSize === "large" ? " img-large" : "");
+const imgEl = document.createElement("img");
+imgEl.src = item.image;
+imgEl.alt = item.strip || "資料画像";
+imgEl.title = "電子黒板モード中にクリックすると画面いっぱいに拡大表示されます";
+imgEl.addEventListener("click", (e) => {
+if (document.body.classList.contains("present-mode")) {
+e.stopPropagation();
+document.getElementById("imgZoomTarget").src = item.image;
+document.getElementById("imgZoomBackdrop").classList.add("open");
+}
+});
+imgBox.appendChild(imgEl);
+const imgCtrl = document.createElement("div");
+imgCtrl.className = "img-ctrl-group no-print-ctrl";
+const sizeToggleBtn = document.createElement("button");
+sizeToggleBtn.type = "button";
+sizeToggleBtn.className = "img-mini-btn";
+
+sizeToggleBtn.textContent = item.imageSize === "large" ? "標準" : "大きく";
+sizeToggleBtn.title = "画像の表示サイズを切り替えます";
+sizeToggleBtn.addEventListener("click", (e) => {
+e.stopPropagation();
+item.imageSize = item.imageSize === "large" ? "normal" : "large";
+renderZone(zoneKey);
+});
+const imgDelBtn = document.createElement("button");
+imgDelBtn.type = "button";
+imgDelBtn.className = "img-mini-btn del";
+imgDelBtn.textContent = "×画像";
+imgDelBtn.title = "この画像を削除します";
+imgDelBtn.addEventListener("click", (e) => {
+e.stopPropagation();
+delete item.image;
+delete item.imageSize;
+renderZone(zoneKey);
+showToast("画像を削除しました");
+});
+imgCtrl.appendChild(sizeToggleBtn);
+imgCtrl.appendChild(imgDelBtn);
+imgBox.appendChild(imgCtrl);
+box.appendChild(imgBox);
+}
+const textarea = document.createElement("textarea");
+textarea.className = "item-text";
+textarea.value = item.text || "";
+textarea.placeholder = "黒板に書く内容...";
+const printMirror = document.createElement("div");
+printMirror.className = "print-text-mirror";
+printMirror.textContent = item.text || "";
+textarea.addEventListener("input", (e) => {
+item.text = e.target.value;
+printMirror.textContent = e.target.value;
+autoResizeTextarea(textarea);
+});
+box.appendChild(textarea);
+box.appendChild(printMirror);
+const toolbar = document.createElement("div");
+toolbar.className = "item-toolbar no-print-ctrl";
+
+const colorGroup = document.createElement("div");
+colorGroup.className = "tool-group";
+["white", "yellow", "red", "blue"].forEach((c) => {
+const dot = document.createElement("button");
+dot.type = "button";
+dot.className = `c-dot c-${c}`;
+dot.title = "チョークの色を変更";
+dot.addEventListener("click", () => {
+item.color = c;
+renderZone(zoneKey);
+});
+colorGroup.appendChild(dot);
+});
+const rightControls = document.createElement("div");
+rightControls.className = "tool-group";
+// 画像挿入ボタン
+const imgBtn = document.createElement("button");
+imgBtn.type = "button";
+imgBtn.className = "tiny-btn" + (item.image ? " active-flag" : "");
+imgBtn.textContent = "🖼️画像";
+imgBtn.title = "パソコンの中の画像や写真を選んで貼ります（ドラッグ＆ドロップや貼り付けでもOK）";
+imgBtn.addEventListener("click", () => {
+imageInsertTarget = { zoneKey, idx };
+document.getElementById("itemImageInput").click();
+});
+rightControls.appendChild(imgBtn);
+const hideBtn = document.createElement("button");
+hideBtn.type = "button";
+hideBtn.className = "tiny-btn" + (item.hideOnPresent ? " active-flag" : "");
+hideBtn.textContent = "🙈隠す";
+hideBtn.title = "電子黒板モードにしたとき、最初は目隠しシートで隠しておきます";
+hideBtn.addEventListener("click", () => {
+item.hideOnPresent = !item.hideOnPresent;
+renderZone(zoneKey);
+showToast(item.hideOnPresent ? "電子黒板モードで最初は隠す設定にしました" : "目隠し設定を解除しました");
+});
+rightControls.appendChild(hideBtn);
+const stripSel = document.createElement("select");
+stripSel.className = "tiny-select";
+stripSel.title = "見出し短冊の色";
+[
+{ v: "none", t: "短冊無" },
+
+{ v: "yellow", t: "黄短冊" },
+{ v: "white", t: "白短冊" },
+{ v: "red", t: "赤短冊" },
+{ v: "blue", t: "青短冊" }
+].forEach((o) => {
+const opt = document.createElement("option");
+opt.value = o.v;
+opt.textContent = o.t;
+if (item.stripColor === o.v) opt.selected = true;
+stripSel.appendChild(opt);
+});
+stripSel.addEventListener("change", (e) => {
+item.stripColor = e.target.value;
+renderZone(zoneKey);
+});
+const frameSel = document.createElement("select");
+frameSel.className = "tiny-select";
+frameSel.title = "チョークの囲み枠";
+[
+{ v: "none", t: "枠無" },
+{ v: "solid", t: "実線" },
+{ v: "double", t: "二重" },
+{ v: "bubble", t: "吹出" },
+{ v: "board-card", t: "掲示" }
+].forEach((o) => {
+const opt = document.createElement("option");
+opt.value = o.v;
+opt.textContent = o.t;
+if (item.frame === o.v) opt.selected = true;
+frameSel.appendChild(opt);
+});
+frameSel.addEventListener("change", (e) => {
+item.frame = e.target.value;
+renderZone(zoneKey);
+});
+const fsizeSel = document.createElement("select");
+fsizeSel.className = "tiny-select";
+fsizeSel.title = "この枠の文字サイズ";
+[
+{ v: "small", t: "小" },
+{ v: "medium", t: "中" },
+{ v: "large", t: "大" }
+].forEach((o) => {
+const opt = document.createElement("option");
+opt.value = o.v;
+opt.textContent = o.t;
+
+if ((item.fontSize || "medium") === o.v) opt.selected = true;
+fsizeSel.appendChild(opt);
+});
+fsizeSel.addEventListener("change", (e) => {
+item.fontSize = e.target.value;
+renderZone(zoneKey);
+});
+rightControls.appendChild(stripSel);
+rightControls.appendChild(frameSel);
+rightControls.appendChild(fsizeSel);
+if (current.dir !== "rtl") {
+const tallBtn = document.createElement("button");
+tallBtn.type = "button";
+tallBtn.className = "tiny-btn";
+tallBtn.textContent = item.tall ? "標準" : "広";
+tallBtn.title = item.tall ? "高さを標準に戻す" : "枠の縦幅を広くする";
+tallBtn.addEventListener("click", () => {
+item.tall = !item.tall;
+renderZone(zoneKey);
+});
+rightControls.appendChild(tallBtn);
+}
+if (zoneKey === "main" && current.dir !== "rtl") {
+const spanBtn = document.createElement("button");
+spanBtn.type = "button";
+spanBtn.className = "tiny-btn";
+spanBtn.textContent = item.span === "full" ? "半幅" : "全幅";
+spanBtn.title = "横並び比較と全幅表示を切り替えます";
+spanBtn.addEventListener("click", () => {
+item.span = item.span === "full" ? "normal" : "full";
+renderZone(zoneKey);
+});
+rightControls.appendChild(spanBtn);
+}
+toolbar.appendChild(colorGroup);
+toolbar.appendChild(rightControls);
+box.appendChild(toolbar);
+attachDragEvents(box, zoneKey, idx);
+container.appendChild(box);
+requestAnimationFrame(() => autoResizeTextarea(textarea));
+});
+}
+
+function renderPlanList() {
+const listEl = document.getElementById("planList");
+const subF = document.getElementById("filterSubject").value;
+const txtF = document.getElementById("filterText").value.trim().toLowerCase();
+listEl.innerHTML = "";
+const filtered = plans.filter((p) => {
+ensureHourFields(p);
+const hrStr = buildHourText(p.grade, p.cls, p.lesson, p.total);
+const mSub = subF === "ALL" || p.subject === subF;
+const hay = `${p.unit || ""} ${hrStr} ${p.memo || ""}`.toLowerCase();
+return mSub && (!txtF || hay.includes(txtF));
+});
+if (filtered.length === 0) {
+const li = document.createElement("li");
+li.style.fontSize = "12px";
+li.style.color = "#64748b";
+li.style.padding = "8px";
+li.textContent = "該当する板書計画がありません。";
+listEl.appendChild(li);
+return;
+}
+filtered.forEach((p) => {
+ensureHourFields(p);
+const li = document.createElement("li");
+li.className = "plan-item" + (current && current.id === p.id ? " active" : "");
+const top = document.createElement("div");
+top.className = "plan-item-top";
+const badge = document.createElement("span");
+badge.className = "badge-subject";
+badge.textContent = p.subject || "教科";
+const dt = document.createElement("span");
+dt.textContent = p.date || "";
+top.appendChild(badge);
+top.appendChild(dt);
+const title = document.createElement("div");
+title.className = "plan-item-title";
+title.textContent = p.unit || "（無題の板書計画）";
+const bottom = document.createElement("div");
+bottom.className = "plan-item-bottom";
+const hr = document.createElement("span");
+hr.textContent = buildHourText(p.grade, p.cls, p.lesson, p.total);
+
+const del = document.createElement("button");
+del.type = "button";
+del.className = "btn-light btn-sm";
+del.style.padding = "1px 5px";
+del.style.fontSize = "10.5px";
+del.textContent = "削除";
+del.addEventListener("click", (e) => {
+e.stopPropagation();
+if (confirm(`「${p.unit || "無題"}」を削除しますか？`)) {
+plans = plans.filter((item) => item.id !== p.id);
+saveStorage();
+if (current && current.id === p.id) {
+current = plans.length > 0 ? JSON.parse(JSON.stringify(plans[0])) :
+getTemplateData("math");
+renderBoard();
+}
+renderPlanList();
+showToast("削除しました");
+}
+});
+bottom.appendChild(hr);
+bottom.appendChild(del);
+li.appendChild(top);
+li.appendChild(title);
+li.appendChild(bottom);
+li.addEventListener("click", () => {
+current = JSON.parse(JSON.stringify(p));
+renderBoard();
+renderPlanList();
+showToast(`「${p.unit || "無題"}」を開きました`);
+});
+listEl.appendChild(li);
+});
+}
+function setSidebarHidden(hidden) {
+document.body.classList.toggle("sidebar-hidden", hidden);
+const btn = document.getElementById("btnToggleSidebar");
+btn.textContent = hidden ? "📂 保存一覧を出す" : "📂 保存一覧をしまう";
+}
+document.getElementById("btnToggleSidebar").addEventListener("click", () => {
+const isCurrentlyHidden = document.body.classList.contains("sidebar-hidden");
+setSidebarHidden(!isCurrentlyHidden);
+});
+
+document.getElementById("btnCloseSidebar").addEventListener("click", () => {
+setSidebarHidden(true);
+});
+document.getElementById("btnToggleTopBar").addEventListener("click", () => {
+const panel = document.getElementById("controlPanel");
+const isCollapsed = panel.classList.toggle("collapsed");
+document.getElementById("btnToggleTopBar").textContent = isCollapsed ? "▼ 広げる" :
+"▲ たたむ";
+});
+["inDate", "inSubject", "inUnit", "inGrade", "inClass", "inLesson", "inTotal"].forEach((id) => {
+const el = document.getElementById(id);
+el.addEventListener("input", updateBoardTopStrip);
+el.addEventListener("change", updateBoardTopStrip);
+});
+document.getElementById("inMemo").addEventListener("input", (e) => {
+document.getElementById("printMemoMirror").textContent = e.target.value || "（メモなし）";
+});
+document.querySelectorAll(".tpl-btn").forEach((btn) => {
+btn.addEventListener("click", () => {
+const tpl = btn.getAttribute("data-tpl");
+if (confirm("選択した「板書の型（構造テンプレート）」に切り替えますか？\n（現在の黒板の内容はテンプレートに置き換わります）")) {
+current = getTemplateData(tpl);
+renderBoard();
+showToast("板書の型を切り替えました");
+}
+});
+});
+document.getElementById("btnToggleDir").addEventListener("click", () => {
+current.dir = current.dir === "rtl" ? "ltr" : "rtl";
+renderBoard();
+showToast(current.dir === "rtl" ? "縦書き（右→左）に切り替えました" : "横書き（左→右）に切り替えました");
+});
+document.querySelectorAll("[data-add]").forEach((btn) => {
+btn.addEventListener("click", () => {
+const zone = btn.getAttribute("data-add");
+const kind = btn.getAttribute("data-kind");
+if (kind === "arrow") {
+current.zones[zone].push({
+
+kind: "arrow",
+text: "⬇ つぎに・くらべてみると"
+});
+} else {
+current.zones[zone].push({
+kind: "block",
+strip: zone === "main" ? "児童の考え" : "項目",
+stripColor: zone === "main" ? "white" : "yellow",
+color: "white",
+frame: zone === "main" ? "solid" : "none",
+span: "normal",
+fontSize: "medium",
+tall: false,
+hideOnPresent: false,
+text: ""
+});
+}
+renderZone(zone);
+});
+});
+document.getElementById("btnSave").addEventListener("click", () => {
+syncFormToCurrent();
+if (!current.unit.trim()) {
+current.unit = "無題の板書計画";
+document.getElementById("inUnit").value = current.unit;
+updateBoardTopStrip();
+}
+const idx = plans.findIndex((p) => p.id === current.id);
+const copy = JSON.parse(JSON.stringify(current));
+if (idx >= 0) {
+plans[idx] = copy;
+} else {
+plans.unshift(copy);
+}
+saveStorage();
+renderPlanList();
+updateSlideNavUI();
+showToast("✅ 板書計画を保存しました！");
+});
+document.getElementById("btnNew").addEventListener("click", () => {
+const subj = document.getElementById("inSubject").value;
+const tplType = (subj === "国語" || subj === "道徳") ? "japanese" : (subj === "理科") ?
+"science" : (subj === "社会") ? "social" : "math";
+current = getTemplateData(tplType);
+current.subject = subj;
+current.unit = "";
+
+current.lesson = "";
+current.drawing = "";
+Object.keys(current.zones).forEach((z) => {
+current.zones[z].forEach((item) => {
+if (item.kind === "block") {
+item.text = "";
+delete item.image;
+delete item.imageSize;
+}
+});
+});
+renderBoard();
+renderPlanList();
+showToast("新しい白紙の板書計画を用意しました");
+});
+document.getElementById("btnCopyNext").addEventListener("click", () => {
+syncFormToCurrent();
+if (!plans.some((p) => p.id === current.id)) {
+plans.unshift(JSON.parse(JSON.stringify(current)));
+}
+const copy = JSON.parse(JSON.stringify(current));
+copy.id = "plan-" + Date.now();
+copy.drawing = "";
+const num = parseInt(copy.lesson, 10);
+if (!isNaN(num)) {
+copy.lesson = String(num + 1);
+}
+plans.unshift(JSON.parse(JSON.stringify(copy)));
+saveStorage();
+current = copy;
+renderBoard();
+renderPlanList();
+showToast("コピーして保存しました（第" + (copy.lesson || "〇") + "時に進めました）");
+});
+document.getElementById("btnResetSamples").addEventListener("click", () => {
+if (confirm("算数（第3時・第4時連続）・国語・理科・社会の見本板書をリストに追加しますか？")) {
+const samples = [
+getTemplateData("math"),
+getTemplateData("math-prev"),
+getTemplateData("japanese"),
+getTemplateData("science"),
+getTemplateData("social")
+];
+samples.forEach((s, i) => {
+s.id = s.id + "-" + i;
+
+plans.unshift(s);
+});
+saveStorage();
+current = JSON.parse(JSON.stringify(plans[0]));
+renderBoard();
+renderPlanList();
+setSidebarHidden(false);
+showToast("見本板書を追加しました");
+}
+});
+/* 電子黒板モード＆目隠しシート操作 */
+document.getElementById("btnPresent").addEventListener("click", () => {
+syncFormToCurrent();
+renderAllZones();
+document.body.classList.add("present-mode");
+const board = document.getElementById("blackboard");
+board.classList.remove("step-1", "step-2");
+updateSlideNavUI();
+});
+document.getElementById("btnExitPresent").addEventListener("click", () => {
+document.body.classList.remove("present-mode");
+const board = document.getElementById("blackboard");
+board.classList.remove("step-1", "step-2");
+renderAllZones();
+});
+document.getElementById("btnStep1").addEventListener("click", () => {
+const board = document.getElementById("blackboard");
+board.classList.remove("step-2");
+board.classList.add("step-1");
+});
+document.getElementById("btnStep2").addEventListener("click", () => {
+const board = document.getElementById("blackboard");
+board.classList.remove("step-1");
+board.classList.add("step-2");
+});
+document.getElementById("btnStepAll").addEventListener("click", () => {
+const board = document.getElementById("blackboard");
+board.classList.remove("step-1", "step-2");
+});
+document.getElementById("btnCurtainPreset").addEventListener("click", () => {
+renderAllZones();
+showToast("「🙈隠す」に設定した枠を目隠ししました");
+
+});
+document.getElementById("btnCurtainAll").addEventListener("click", () => {
+document.querySelectorAll(".board-item").forEach((el) => {
+el.classList.add("is-curtained");
+});
+showToast("すべての枠を目隠しシートで隠しました");
+});
+document.getElementById("btnRevealAll").addEventListener("click", () => {
+document.querySelectorAll(".board-item").forEach((el) => {
+el.classList.remove("is-curtained");
+});
+showToast("すべての目隠しをめくりました");
+});
+document.getElementById("btnTogglePrintColor").addEventListener("click", () => {
+printBwMode = !printBwMode;
+document.body.classList.toggle("print-bw", printBwMode);
+document.getElementById("btnTogglePrintColor").textContent = printBwMode ? "🎨 印刷色：白黒節約" : "🎨 印刷色：黒板カラー";
+showToast(printBwMode ? "印刷時に白黒・インク節約デザインで出力します" : "印刷時に緑色の黒板カラーで出力します");
+});
+/* =========================================================
+印刷用ページ（枠の外の新しいタブで開いてA4横印刷するための単独HTML）の生成
+========================================================= */
+function escapeHtmlForPrintFile(str) {
+return String(str == null ? "" : str)
+.replace(/&/g, "&amp;")
+.replace(/</g, "&lt;")
+.replace(/>/g, "&gt;")
+.replace(/"/g, "&quot;");
+}
+function buildPrintableHTML() {
+const isBw = printBwMode;
+const isRtl = current.dir === "rtl";
+const dateText = (current.date || "").replace(/-/g, "/");
+const hourText = buildHourText(current.grade, current.cls, current.lesson, current.total);
+const zoneDefs = [
+{ key: "intro", cls: "zone-intro", title: "① 導入（問題・めあて・見通し）" },
+{ key: "main", cls: "zone-main", title: "② 展開（考えの比較・話し合い・実験）" },
+{ key: "summary", cls: "zone-summary", title: "③ 終末（まとめ・練習・ふりかえり）" }
+];
+let zonesHtml = "";
+zoneDefs.forEach((zd) => {
+const items = (current.zones && current.zones[zd.key]) || [];
+let itemsHtml = "";
+items.forEach((item) => {
+if (item.kind === "arrow") {
+itemsHtml += '<div class="arrow">' + escapeHtmlForPrintFile(item.text || "") + "</div>";
+return;
+}
+let stripHtml = "";
+if (item.strip) {
+stripHtml = '<div class="magnet magnet-' + escapeHtmlForPrintFile(item.stripColor || "none") + '">' + escapeHtmlForPrintFile(item.strip) + "</div>";
+}
+let imgHtml = "";
+if (item.image) {
+imgHtml = '<div class="image-box' + (item.imageSize === "large" ? " img-large" : "") + '"><img src="' + item.image + '" alt=""></div>';
+}
+itemsHtml += '<div class="board-item chalk-' + escapeHtmlForPrintFile(item.color || "white") +
+" frame-" + escapeHtmlForPrintFile(item.frame || "none") +
+" fsize-" + escapeHtmlForPrintFile(item.fontSize || "medium") +
+(item.span === "full" ? " span-full" : "") + '">' +
+stripHtml + imgHtml +
+'<div class="text">' + escapeHtmlForPrintFile(item.text || "") + "</div></div>";
+});
+zonesHtml += '<div class="zone ' + zd.cls + '"><div class="zone-header">' +
+escapeHtmlForPrintFile(zd.title) + '</div><div class="zone-items">' + itemsHtml + "</div></div>";
+});
+const drawingHtml = current.drawing ? '<img class="drawing" src="' + current.drawing + '" alt="">' : "";
+const printCss =
+"*{box-sizing:border-box;}" +
+"html,body{margin:0;padding:0;font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic','Meiryo',sans-serif;color:#1e293b;}" +
+"body{background:#e8edf2;padding:10px;}" +
+".toolbar{max-width:270mm;margin:0 auto 8px;background:#16324f;color:#fff;border-radius:6px;padding:8px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}" +
+".toolbar .t-title{font-weight:bold;font-size:14px;}" +
+".toolbar .t-note{font-size:12px;line-height:1.5;flex:1;min-width:200px;}" +
+".toolbar button{font-family:inherit;font-size:13px;font-weight:bold;padding:7px 14px;border-radius:4px;border:none;cursor:pointer;background:#1d4ed8;color:#fff;}" +
+".sheet{max-width:270mm;margin:0 auto;}" +
+".meta{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;background:#fff;border:1px solid #334155;border-radius:4px;padding:5px 9px;margin-bottom:5px;font-size:12px;}" +
+".meta b{color:#334155;}" +
+".meta .meta-unit{font-weight:bold;font-size:13px;}" +
+".board-frame{background:#5e3816;padding:5px;border-radius:6px;}" +
+".board{position:relative;background:#1b4332;border:2px solid #102a1f;border-radius:4px;padding:6px 8px;color:#fff;display:flex;flex-direction:column;gap:5px;min-height:148mm;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
+".drawing{position:absolute;inset:0;width:100%;height:100%;z-index:15;pointer-events:none;}" +
+".board-top{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(255,255,255,0.35);padding-bottom:3px;font-size:12px;font-weight:bold;color:#e2e8f0;}" +
+".board-top .unit-title{color:#ffe066;font-size:14px;}" +
+".zones{flex:1;display:grid;grid-template-columns:27fr 46fr 27fr;gap:6px;align-items:stretch;}" +
+".zone{border:1px dashed rgba(255,255,255,0.25);border-radius:4px;padding:5px;display:flex;flex-direction:column;gap:4px;background:rgba(0,0,0,0.08);min-width:0;}" +
+".zone-header{font-size:10px;font-weight:bold;color:#a7f3d0;padding-bottom:2px;border-bottom:1px solid rgba(255,255,255,0.2);}" +
+".zone-items{display:grid;grid-template-columns:minmax(0,1fr);gap:5px;align-content:start;}" +
+".zone-main .zone-items{grid-template-columns:repeat(2,minmax(0,1fr));}" +
+".board-item{padding:4px 6px;border-radius:4px;display:flex;flex-direction:column;gap:3px;min-width:0;page-break-inside:avoid;}" +
+".span-full{grid-column:1 / -1;}" +
+".frame-none{border:1px dotted rgba(255,255,255,0.22);}" +
+".frame-solid{border:1.5px solid currentColor;}" +
+".frame-double{border:3px double currentColor;background:rgba(0,0,0,0.12);}" +
+".frame-bubble{border:1.5px dashed currentColor;border-radius:10px;}" +
+".frame-board-card{border:1.5px solid #cbd5e1;background:rgba(255,255,255,0.12);}" +
+".chalk-white{color:#ffffff;}.chalk-yellow{color:#ffe066;}.chalk-red{color:#ff8787;}.chalk-blue{color:#74c0fc;}" +
+".magnet{display:inline-block;align-self:flex-start;padding:1px 6px;border-radius:3px;font-weight:bold;font-size:10px;box-shadow:1px 1px 2px rgba(0,0,0,0.35);-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
+".magnet-none{background:transparent;color:inherit;box-shadow:none;padding:0;}" +
+".magnet-yellow{background:#fde047;color:#1e293b;border-left:3px solid #ca8a04;}" +
+".magnet-white{background:#f8fafc;color:#0f172a;border-left:3px solid #64748b;}" +
+".magnet-red{background:#fecaca;color:#7f1d1d;border-left:3px solid #dc2626;}" +
+".magnet-blue{background:#bae6fd;color:#0c4a6e;border-left:3px solid #0284c7;}" +
+".text{white-space:pre-wrap;word-break:break-word;font-weight:bold;line-height:1.32;font-size:11px;}" +
+".fsize-small .text{font-size:9.5px;}.fsize-medium .text{font-size:11px;}.fsize-large .text{font-size:13px;}" +
+".image-box{margin-top:2px;padding:2px;background:rgba(255,255,255,0.92);border:1.5px solid #cbd5e1;border-radius:4px;display:flex;align-items:center;justify-content:center;-webkit-print-color-adjust:exact;print-color-adjust:exact;}" +
+".image-box img{max-width:100%;max-height:68px;width:auto;height:auto;object-fit:contain;display:block;}" +
+".image-box.img-large img{max-height:108px;}" +
+".arrow{grid-column:1 / -1;text-align:center;font-weight:bold;font-size:10px;color:#ffe066;border:1px dashed rgba(255,224,102,0.7);border-radius:12px;padding:2px 8px;}" +
+".note-bar{background:#fff;border:1px solid #334155;border-radius:4px;padding:4px 8px;margin-top:5px;display:flex;gap:14px;align-items:flex-start;font-size:10.5px;page-break-inside:avoid;}" +
+".note-bar .times{white-space:nowrap;font-weight:bold;}" +
+".note-bar .memo{white-space:pre-wrap;line-height:1.3;}" +
+".board.dir-rtl .zones{direction:rtl;}" +
+".board.dir-rtl .zone-items{display:flex;flex-direction:row-reverse;gap:5px;}" +
+".board.dir-rtl .board-item{writing-mode:vertical-rl;text-orientation:upright;flex:1 1 auto;min-height:120mm;}" +
+".board.dir-rtl .text{font-size:10.5px;}" +
+".board.dir-rtl .arrow{writing-mode:vertical-rl;text-orientation:upright;}" +
+"body.bw .board-frame{background:#fff;border:2px solid #000;}" +
+"body.bw .board{background:#fff;background-image:none;border:1.5px solid #000;color:#000;}" +
+"body.bw .board-top{color:#000;border-bottom:1.5px solid #000;}" +
+"body.bw .board-top .unit-title{color:#000;}" +
+"body.bw .zone{background:#fff;border:1px dashed #666;}" +
+"body.bw .zone-header{color:#000;border-bottom:1px solid #666;}" +
+"body.bw .chalk-white,body.bw .chalk-yellow,body.bw .chalk-red,body.bw .chalk-blue{color:#000;}" +
+"body.bw .frame-none{border:1px dotted #888;}" +
+"body.bw .frame-double{background:#f8fafc;}" +
+"body.bw .magnet{background:#f1f5f9;color:#000;border:1px solid #000;border-left:4px solid #000;box-shadow:none;}" +
+"body.bw .arrow{color:#000;border:1px dashed #000;}" +
+"body.bw .image-box{border:1px solid #000;}" +
+"body.bw .image-box img{filter:grayscale(100%) contrast(115%);}" +
+"body.bw .drawing{filter:brightness(0);}" +
+"@page{size:A4 landscape;margin:6mm;}" +
+"@media print{body{background:#fff;padding:0;}.toolbar{display:none !important;}.sheet{max-width:none;}}";
+const html =
+"<!DOCTYPE html>\n" +
+'<html lang="ja">\n<head>\n<meta charset="UTF-8">\n' +
+"<title>" + escapeHtmlForPrintFile((current.unit || "板書計画") + "｜印刷用") + "</title>\n" +
+"<style>" + printCss + "</style>\n</head>\n" +
+'<body class="' + (isBw ? "bw" : "") + '" onload="setTimeout(function(){window.print();},500)">\n' +
+'<div class="toolbar"><span class="t-title">📄 印刷用ページ</span>' +
+'<span class="t-note">このページはアプリの枠の外で開かれています。開くと自動で印刷画面が出ます。出ない場合は右のボタンを押してください（A4横・1ページ）。</span>' +
+'<button type="button" onclick="window.print()">🖨️ A4横で印刷する</button></div>\n' +
+'<div class="sheet">\n' +
+'<div class="meta"><span><b>日付</b> ' + escapeHtmlForPrintFile(dateText) + "</span>" +
+"<span><b>教科</b> " + escapeHtmlForPrintFile(current.subject || "") + "</span>" +
+'<span class="meta-unit">' + escapeHtmlForPrintFile(current.unit || "") + "</span>" +
+"<span>" + escapeHtmlForPrintFile(hourText) + "</span></div>\n" +
+'<div class="board-frame"><div class="board' + (isRtl ? " dir-rtl" : "") + '">' +
+'<div class="board-top"><span>' + escapeHtmlForPrintFile(dateText) + "</span>" +
+'<span class="unit-title">【' + escapeHtmlForPrintFile(current.subject || "") + "】 " + escapeHtmlForPrintFile(current.unit || "（単元名を入力）") + "</span>" +
+"<span>" + escapeHtmlForPrintFile(hourText) + "</span></div>" +
+'<div class="zones">' + zonesHtml + "</div>" +
+drawingHtml +
+"</div></div>\n" +
+'<div class="note-bar"><span class="times">①導入 ' + escapeHtmlForPrintFile(current.tIntro ?? 10) + "分　②展開 " + escapeHtmlForPrintFile(current.tMain ?? 25) + "分　③まとめ " + escapeHtmlForPrintFile(current.tSummary ?? 10) + '分</span>' +
+'<span class="memo">📝 指導メモ・準備物：' + escapeHtmlForPrintFile(current.memo || "（メモなし）") + "</span></div>\n" +
+"</div>\n</body>\n</html>";
+return html;
+}
+function openPrintPageInNewTab() {
+syncFormToCurrent();
+const html = buildPrintableHTML();
+const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+const url = URL.createObjectURL(blob);
+let win = null;
+try {
+win = window.open(url, "_blank");
+} catch (e) {
+win = null;
+}
+if (!win) {
+setTimeout(() => URL.revokeObjectURL(url), 3000);
+showPrintHelp("blocked");
+return false;
+}
+try { win.focus(); } catch (e) {}
+setTimeout(() => URL.revokeObjectURL(url), 60000);
+showToast("📄 印刷用ページを新しいタブで開きました。そのタブで印刷してください");
+return true;
+}
+function isInIframe() {
+try {
+return window.self !== window.top;
+} catch (e) {
+return true;
+}
+}
+function showPrintHelp(reason) {
+const note = document.getElementById("printHelpBlockedNote");
+if (note) note.style.display = reason === "blocked" ? "block" : "none";
+document.getElementById("printHelpBackdrop").classList.add("open");
+}
+function hidePrintHelp() {
+document.getElementById("printHelpBackdrop").classList.remove("open");
+}
+document.getElementById("btnPrintFile").addEventListener("click", openPrintPageInNewTab);
+document.getElementById("btnPrintHelpOpen").addEventListener("click", () => {
+if (openPrintPageInNewTab()) hidePrintHelp();
+});
+document.getElementById("btnPrintHelpTry").addEventListener("click", () => {
+hidePrintHelp();
+window.print();
+});
+document.getElementById("btnPrintHelpClose").addEventListener("click", hidePrintHelp);
+document.getElementById("printHelpBackdrop").addEventListener("click", (e) => {
+if (e.target === e.currentTarget) hidePrintHelp();
+});
+function prepareAndPrint() {
+syncFormToCurrent();
+if (isInIframe()) {
+showPrintHelp();
+return;
+}
+window.print();
+}
+document.getElementById("btnPrint").addEventListener("click", prepareAndPrint);
+window.addEventListener("beforeprint", syncFormToCurrent);
+document.getElementById("filterSubject").addEventListener("change", renderPlanList);
+document.getElementById("filterText").addEventListener("input", renderPlanList);
+document.getElementById("btnExport").addEventListener("click", () => {
+syncFormToCurrent();
+const blob = new Blob([JSON.stringify(plans, null, 2)], { type: "text/plain;charset=utf-8" });
+const url = URL.createObjectURL(blob);
+const a = document.createElement("a");
+const today = new Date().toISOString().split("T")[0];
+a.href = url;
+a.download = `構造的板書計画_${today}.bansho`;
+document.body.appendChild(a);
+a.click();
+document.body.removeChild(a);
+URL.revokeObjectURL(url);
+
+showToast("バックアップファイルを保存しました");
+});
+document.getElementById("btnImport").addEventListener("click", () => {
+document.getElementById("fileInput").click();
+});
+document.getElementById("fileInput").addEventListener("change", (e) => {
+const file = e.target.files[0];
+if (!file) return;
+const reader = new FileReader();
+reader.onload = (ev) => {
+try {
+const arr = JSON.parse(ev.target.result);
+if (Array.isArray(arr)) {
+arr.forEach(ensureHourFields);
+plans = arr.concat(plans);
+saveStorage();
+current = JSON.parse(JSON.stringify(plans[0]));
+renderBoard();
+renderPlanList();
+setSidebarHidden(false);
+showToast("ファイルから読み込みました");
+} else {
+alert("読み込めない形式のファイルです。");
+}
+} catch (err) {
+alert("ファイルの読み込みに失敗しました。");
+}
+e.target.value = "";
+};
+reader.readAsText(file);
+});
+document.getElementById("btnClearAll").addEventListener("click", () => {
+if (confirm("保存されているすべての板書計画を消去しますか？\n（一度消すと元に戻せません）")) {
+if (confirm("本当によろしいですか？共有パソコンを使う場合は必ず実行してください。")) {
+localStorage.removeItem(STORAGE_KEY);
+LEGACY_KEYS.forEach((k) => localStorage.removeItem(k));
+plans = [];
+current = getTemplateData("math");
+renderBoard();
+renderPlanList();
+showToast("すべてのデータを消去しました");
+}
+}
+
+});
+loadStorage();
+current = plans.length > 0 ? JSON.parse(JSON.stringify(plans[0])) :
+getTemplateData("math");
+renderBoard();
+renderPlanList();
+})();
+</script>
+</body>
+</html>
