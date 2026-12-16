@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>たんいへんかんレスキュー！</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 丸みのある日本語フォント（Google Fonts + システムフォールバック） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* =========================================================================
+       全体テーマ・児童用タブレット（16:9 / 16:10 横画面）向けカスタムスタイル
+       ========================================================================= */
+    :root {
+      --font-kids: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'BIZ UDPGothic', 'Yu Gothic', sans-serif;
+    }
+
+    html, body {
+      font-family: var(--font-kids);
+      touch-action: manipulation; /* ダブルタップズーム防止で押しやすさ向上 */
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      line-height: 1.5;
+    }
+
+    /* ルビ（ふりがな）の行間・上下余白を確保し重なりを防止 */
+    ruby {
+      ruby-position: over;
+      ruby-align: center;
+      line-height: 2.05;
+    }
+    rt {
+      font-size: 0.54em;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      line-height: 1.1;
+      padding-bottom: 0.12em;
+      color: inherit;
+      opacity: 0.9;
+    }
+
+    /* 立体ボタン（3D押下感・高コントラストフィードバック） */
+    .btn-3d {
+      transition: transform 0.09s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.09s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease, background-color 0.14s ease;
+    }
+    .btn-3d:hover:not(:disabled) {
+      filter: brightness(1.02);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+
+    .keypad-btn {
+      min-height: 54px;
+      box-shadow: 0 4px 0 rgba(30, 41, 59, 0.13), 0 6px 14px rgba(15, 23, 42, 0.06);
+    }
+    .keypad-btn:active:not(:disabled) {
+      box-shadow: 0 1px 0 rgba(30, 41, 59, 0.13), 0 2px 5px rgba(15, 23, 42, 0.06);
+    }
+
+    /* やさしい浮遊・ポップアニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.9); opacity: 0; }
+      72% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(0deg); }
+      20% { transform: rotate(-4deg); }
+      40% { transform: rotate(4deg); }
+      60% { transform: rotate(-2deg); }
+      80% { transform: rotate(2deg); }
+    }
+    .animate-wiggle {
+      animation: wiggle 0.42s ease;
+    }
+
+    /* ソフトクリーム＋ライトミント・スカイの温かみあるパステル背景 */
+    .kids-bg {
+      background-color: #fefce8;
+      background-image:
+        radial-gradient(circle at 10% 14%, rgba(186, 230, 253, 0.55) 0%, transparent 32%),
+        radial-gradient(circle at 90% 16%, rgba(187, 247, 208, 0.52) 0%, transparent 34%),
+        radial-gradient(circle at 84% 88%, rgba(254, 215, 170, 0.45) 0%, transparent 34%),
+        radial-gradient(circle at 16% 86%, rgba(224, 242, 254, 0.65) 0%, transparent 32%);
+    }
+
+    /* 紙吹雪キャンバス（画面全面・操作を邪魔しない） */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* 横画面推奨バナー（縦長画面の時に小さく案内を出す） */
+    @media (orientation: portrait) and (max-width: 900px) {
+      .portrait-hint {
+        display: flex !important;
+      }
+    }
+
+    /* 複数解答枠・単一解答枠のアクティブ強調 */
+    .slot-active {
+      border-color: #0284c7 !important;
+      background-color: #f0f9ff !important;
+      box-shadow: 0 0 0 4px rgba(2, 132, 199, 0.22), 0 6px 14px rgba(2, 132, 199, 0.12);
+    }
+
+    /* 16:9 / 16:10 横画面ランドスケープで100dvhにぴったり収める微調整 */
+    @media (orientation: landscape) and (min-width: 900px) {
+      .keypad-btn {
+        min-height: 52px;
+      }
+    }
+  </style>
+</head>
+<body class="kids-bg text-slate-900 min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden flex flex-col">
+  <!-- 紙吹雪エフェクト用キャンバス -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- 縦画面時の横向き案内（横画面では非表示） -->
+  <div class="portrait-hint hidden bg-amber-100 border-b-2 border-amber-300 text-amber-950 px-3 py-1 text-xs sm:text-sm font-bold items-center justify-center gap-2">
+    <span>📱🔄</span>
+    <span>タブレットを<ruby>横<rt>よこ</rt></ruby>むきにすると、もっと<ruby>押<rt>お</rt></ruby>しやすくなるよ！</span>
+  </div>
+
+  <!-- =======================================================================
+       上部ヘッダー：高さを抑えてすっきり整頓（タイトル・カテゴリー・モード・操作）
+       ======================================================================= -->
+  <header class="w-full max-w-[1380px] mx-auto px-3 sm:px-4 lg:px-5 pt-2.5 pb-1.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2 shrink-0 z-10">
+    <!-- アプリロゴ＆レスキュー隊マスコット -->
+    <div class="flex items-center gap-2.5 bg-white/95 backdrop-blur-xs px-3 py-1.5 rounded-2xl shadow-xs border-2 border-sky-200/90 shrink-0">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-xl shadow-xs shrink-0" aria-hidden="true">
+        🚒
+      </div>
+      <div class="leading-snug">
+        <h1 class="text-sm sm:text-base lg:text-lg font-black text-slate-900 tracking-tight whitespace-nowrap">
+          たんいへんかんレスキュー！
+        </h1>
+        <p class="text-[11px] font-bold text-sky-800 whitespace-nowrap">
+          <ruby>単位<rt>たんい</rt></ruby>を<ruby>直<rt>なお</rt></ruby>してピンチを<ruby>救<rt>すく</rt></ruby>おう
+        </p>
+      </div>
+    </div>
+
+    <!-- カテゴリー選択タブ（「長さ」「かさ」「重さ」「時間」） -->
+    <nav id="category-nav" aria-label="たんいのしゅるい" class="flex items-center gap-1.5 overflow-x-auto max-w-full py-0.5 shrink-0">
+      <button
+        type="button"
+        data-category="length"
+        class="cat-btn btn-3d min-h-[46px] lg:min-h-[48px] px-3 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 border-2 whitespace-nowrap cursor-pointer"
+      >
+        <span class="text-base" aria-hidden="true">📏</span>
+        <span><ruby>長<rt>なが</rt></ruby>さ</span>
+      </button>
+
+      <button
+        type="button"
+        data-category="volume"
+        class="cat-btn btn-3d min-h-[46px] lg:min-h-[48px] px-3 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 border-2 whitespace-nowrap cursor-pointer"
+      >
+        <span class="text-base" aria-hidden="true">🥛</span>
+        <span>かさ</span>
+      </button>
+
+      <button
+        type="button"
+        data-category="weight"
+        class="cat-btn btn-3d min-h-[46px] lg:min-h-[48px] px-3 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 border-2 whitespace-nowrap cursor-pointer"
+      >
+        <span class="text-base" aria-hidden="true">⚖️</span>
+        <span><ruby>重<rt>おも</rt></ruby>さ</span>
+      </button>
+
+      <button
+        type="button"
+        data-category="time"
+        class="cat-btn btn-3d min-h-[46px] lg:min-h-[48px] px-3 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 border-2 whitespace-nowrap cursor-pointer"
+      >
+        <span class="text-base" aria-hidden="true">⏰</span>
+        <span><ruby>時間<rt>じかん</rt></ruby></span>
+      </button>
+    </nav>
+
+    <!-- 学習モード切替（「小数なし：1m20cm」「小数あり：1.2m」） -->
+    <div id="mode-switcher" role="group" aria-label="がくしゅうモード" class="flex items-center gap-1 bg-white/95 p-1 rounded-2xl border-2 border-amber-200/90 shadow-xs shrink-0">
+      <button
+        id="mode-no-decimal-btn"
+        type="button"
+        data-mode="noDecimal"
+        class="mode-btn btn-3d min-h-[40px] lg:min-h-[42px] px-2.5 rounded-xl font-black text-xs flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"
+      >
+        <span><ruby>小数<rt>しょうすう</rt></ruby>なし</span>
+        <span class="text-[10px] opacity-90">1m20cm</span>
+      </button>
+      <button
+        id="mode-decimal-btn"
+        type="button"
+        data-mode="decimal"
+        class="mode-btn btn-3d min-h-[40px] lg:min-h-[42px] px-2.5 rounded-xl font-black text-xs flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer"
+      >
+        <span><ruby>小数<rt>しょうすう</rt></ruby>あり</span>
+        <span class="text-[10px] opacity-90">1.2m</span>
+      </button>
+    </div>
+
+    <!-- 右上アクション：ふりかえり＆サウンド切替 -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button
+        id="open-guide-btn"
+        type="button"
+        class="btn-3d min-h-[46px] lg:min-h-[48px] px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-[0_3px_0_#065f46] flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+      >
+        <span class="text-base" aria-hidden="true">📘</span>
+        <span>ふりかえり</span>
+      </button>
+
+      <button
+        id="sound-toggle-btn"
+        type="button"
+        aria-pressed="false"
+        aria-label="おとのオン・オフ"
+        class="btn-3d min-w-[46px] lg:min-w-[48px] min-h-[46px] lg:min-h-[48px] px-2.5 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 border-2 border-slate-200 shadow-[0_3px_0_#cbd5e1] font-extrabold text-lg flex items-center justify-center cursor-pointer"
+      >
+        <span id="sound-icon" aria-hidden="true">🔊</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- =======================================================================
+       メインエリア：左カラム（約1.15fr）と右カラム（約1fr）のバランス2カラム
+       ======================================================================= -->
+  <main class="flex-1 w-full max-w-[1380px] mx-auto px-3 sm:px-4 lg:px-5 pb-2.5 pt-1 grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-3 lg:gap-4 lg:min-h-0">
+
+    <!-- 左カラム：記録バー・問題カード（解答枠＆ヒント）・フィードバックエリア -->
+    <section class="flex flex-col justify-between gap-2.5 lg:min-h-0">
+
+      <!-- ステータスバー：連続コンボ・せいかい数・獲得バッジ -->
+      <div class="bg-white/95 backdrop-blur-xs rounded-2xl px-3.5 py-1.5 border-2 border-amber-200/90 shadow-xs flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2">
+          <!-- 連続正解コンボ -->
+          <div id="combo-badge" class="bg-gradient-to-r from-orange-500 to-rose-500 text-white px-3 py-1 rounded-xl font-black text-xs sm:text-sm flex items-center gap-1 shadow-xs">
+            <span>🔥</span>
+            <span><ruby>連続<rt>れんぞく</rt></ruby> <span id="combo-count">0</span><ruby>問<rt>もん</rt></ruby></span>
+          </div>
+
+          <!-- せいかいスター -->
+          <div class="bg-amber-50 border border-amber-300 text-amber-950 px-3 py-1 rounded-xl font-extrabold text-xs sm:text-sm flex items-center gap-1">
+            <span>⭐</span>
+            <span>せいかい <span id="correct-count">0</span><ruby>回<rt>かい</rt></ruby></span>
+          </div>
+        </div>
+
+        <!-- 獲得バッジ表示 -->
+        <div class="flex items-center gap-1.5" title="かくとくしたバッジ">
+          <span class="text-xs font-extrabold text-slate-600 hidden sm:inline">バッジ</span>
+          <div id="badge-rack" class="flex items-center gap-1">
+            <!-- JSでバッジを描画 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- メイン問題カード（問題式・解答枠・ヒントを1カードに集約） -->
+      <div id="question-card" class="flex-1 bg-white rounded-3xl border-[3px] border-sky-300 shadow-[0_6px_0_#bae6fd,0_12px_24px_rgba(14,165,233,0.10)] p-4 lg:p-5 flex flex-col justify-between gap-2 min-h-0 overflow-hidden">
+        <!-- カード上部：ミッション表示＆ヒントボタン -->
+        <div class="flex items-center justify-between gap-2 shrink-0">
+          <span id="mission-tag" class="inline-flex items-center gap-1.5 bg-sky-100 text-sky-900 border border-sky-200 font-extrabold text-xs sm:text-sm px-3 py-1 rounded-full">
+            <span aria-hidden="true">🚨</span>
+            <span id="mission-text">レスキューミッション</span>
+          </span>
+
+          <button
+            id="hint-btn"
+            type="button"
+            class="btn-3d min-h-[40px] px-3.5 py-1 rounded-xl bg-amber-300 hover:bg-amber-200 text-amber-950 font-extrabold text-xs sm:text-sm shadow-[0_3px_0_#d97706] flex items-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <span aria-hidden="true">💡</span>
+            <span>ヒントを<ruby>見<rt>み</rt></ruby>る</span>
+          </button>
+        </div>
+
+        <!-- 数式＆解答枠表示エリア（1枠・2枠の複名数に美しく整列） -->
+        <div class="my-auto py-1 text-center flex flex-col items-center justify-center">
+          <div id="problem-expression" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 text-2xl sm:text-3xl lg:text-4xl font-black text-slate-900 tracking-wide">
+            <!-- JSで問題左辺・＝・解答枠・右辺単位を描画 -->
+          </div>
+
+          <!-- モード・操作に応じたやさしい案内文 -->
+          <p id="input-guide-note" class="mt-2.5 text-xs sm:text-sm font-bold text-slate-600">
+            <!-- JSでモードに合わせて切り替え -->
+          </p>
+        </div>
+
+        <!-- ヒント表示エリア（トグル表示） -->
+        <div id="hint-panel" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-amber-950 animate-pop-in shrink-0">
+          <div class="flex items-start gap-2">
+            <span class="text-base leading-none mt-0.5 shrink-0" aria-hidden="true">💡</span>
+            <div id="hint-content" class="leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- フィードバックエリア（正解・不正解の解説＆次へボタン） -->
+      <div id="feedback-area" class="min-h-[74px] lg:min-h-[78px] bg-white/95 rounded-2xl border-2 border-slate-200 shadow-xs px-3.5 py-2 flex items-center justify-between gap-3 shrink-0">
+        <div id="feedback-message" class="flex items-center gap-2.5 text-xs sm:text-sm lg:text-base font-extrabold text-slate-700 leading-snug">
+          <span class="text-xl sm:text-2xl shrink-0" aria-hidden="true">🐾</span>
+          <span><ruby>数字<rt>すうじ</rt></ruby>を<ruby>入力<rt>にゅうりょく</rt></ruby>して「こたえる！」を<ruby>押<rt>お</rt></ruby>してみよう！</span>
+        </div>
+
+        <button
+          id="next-btn"
+          type="button"
+          class="hidden btn-3d min-h-[46px] px-4 rounded-2xl bg-sky-600 hover:bg-sky-500 text-white font-black text-xs sm:text-sm shadow-[0_3px_0_#075985] shrink-0 items-center gap-1.5 whitespace-nowrap cursor-pointer"
+        >
+          <span>つぎの<ruby>問題<rt>もんだい</rt></ruby>へ</span>
+          <span aria-hidden="true">➡️</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 右カラム：大型数字テンキー（0〜9、小数点「.」、クリア「C」、1文字消す「←」、こたえる「！」） -->
+    <section aria-label="すうじテンキー" class="bg-white/95 backdrop-blur-xs rounded-3xl border-[3px] border-indigo-200 shadow-[0_6px_0_#c7d2fe,0_12px_24px_rgba(79,70,229,0.08)] p-3.5 sm:p-4 flex flex-col justify-between gap-2.5 lg:min-h-0">
+      <div class="flex items-center justify-between px-1 shrink-0">
+        <span class="text-xs sm:text-sm font-black text-indigo-950">
+          <ruby>数字<rt>すうじ</rt></ruby>ボタン
+        </span>
+        <span class="text-[11px] font-bold text-slate-500">
+          キーボードでも<ruby>入力<rt>にゅうりょく</rt></ruby>できるよ
+        </span>
+      </div>
+
+      <!-- 0〜9 と 小数点「.」と クリア「C」と 1文字消す「←」の規則正しい3列グリッド -->
+      <div class="grid grid-cols-3 gap-2 sm:gap-2.5 flex-1 min-h-0">
+        <button type="button" data-key="7" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">7</button>
+        <button type="button" data-key="8" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">8</button>
+        <button type="button" data-key="9" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">9</button>
+
+        <button type="button" data-key="4" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">4</button>
+        <button type="button" data-key="5" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">5</button>
+        <button type="button" data-key="6" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">6</button>
+
+        <button type="button" data-key="1" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">1</button>
+        <button type="button" data-key="2" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">2</button>
+        <button type="button" data-key="3" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">3</button>
+
+        <button id="dot-key" type="button" data-key="." class="num-key btn-3d keypad-btn rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 text-amber-950 text-xl sm:text-2xl font-black cursor-pointer">.</button>
+        <button type="button" data-key="0" class="num-key btn-3d keypad-btn rounded-2xl bg-slate-50 hover:bg-sky-50 active:bg-sky-100 border-2 border-slate-200 text-slate-900 text-xl sm:text-2xl font-black cursor-pointer">0</button>
+        <button type="button" id="backspace-btn" aria-label="1もじけす" class="btn-3d keypad-btn rounded-2xl bg-orange-50 hover:bg-orange-100 border-2 border-orange-200 text-orange-900 text-xl sm:text-2xl font-black flex items-center justify-center cursor-pointer">
+          ←
+        </button>
+
+        <button type="button" id="clear-btn" aria-label="ぜんぶけす" class="btn-3d keypad-btn col-span-3 rounded-2xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-800 text-base sm:text-lg font-black flex items-center justify-center gap-1.5 cursor-pointer">
+          <span>C</span>
+          <span class="text-xs sm:text-sm font-extrabold">ぜんぶけす</span>
+        </button>
+      </div>
+
+      <!-- 決定ボタン「こたえる！」 -->
+      <button
+        id="submit-btn"
+        type="button"
+        class="btn-3d min-h-[56px] lg:min-h-[60px] w-full rounded-2xl bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-600 text-white text-xl sm:text-2xl font-black shadow-[0_5px_0_#065f46,0_10px_18px_rgba(5,150,105,0.25)] flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+      >
+        <span aria-hidden="true">✨</span>
+        <span>こたえる！</span>
+      </button>
+    </section>
+  </main>
+
+  <!-- =======================================================================
+       「ふりかえり（単位早見表・ルール）」モーダル
+       ======================================================================= -->
+  <div
+    id="guide-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="guide-title"
+    class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-xs p-3 sm:p-6 flex items-center justify-center"
+  >
+    <div class="bg-white rounded-3xl border-4 border-emerald-300 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden animate-pop-in">
+      <!-- モーダルヘッダー -->
+      <div class="bg-emerald-50 border-b-2 border-emerald-200 px-5 py-3.5 flex items-center justify-between gap-3">
+        <h2 id="guide-title" class="text-lg sm:text-2xl font-black text-emerald-950 flex items-center gap-2">
+          <span>📘</span>
+          <span><ruby>単位<rt>たんい</rt></ruby>の<ruby>変身<rt>へんしん</rt></ruby>ルール（ふりかえり<ruby>早見表<rt>はやみひょう</rt></ruby>）</span>
+        </h2>
+        <div class="flex items-center gap-2">
+          <span id="guide-record-badge" class="hidden sm:inline-flex items-center bg-white border border-emerald-300 text-emerald-900 text-xs sm:text-sm font-black px-3 py-1.5 rounded-xl">
+            <!-- JSでローカル記録を表示 -->
+          </span>
+          <button
+            id="close-guide-btn"
+            type="button"
+            class="btn-3d min-h-[48px] px-4 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-black text-sm sm:text-base cursor-pointer"
+          >
+            とじる ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- モーダル本文（各カテゴリーの換算ルール＋複名数例） -->
+      <div class="p-4 sm:p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-3.5">
+        <!-- 長さ -->
+        <div class="rounded-2xl border-2 border-sky-200 bg-sky-50/60 p-4">
+          <h3 class="font-black text-sky-900 text-base sm:text-lg mb-2 flex items-center gap-1.5">
+            <span>📏</span>
+            <span><ruby>長<rt>なが</rt></ruby>さ（mm・cm・m・km）</span>
+          </h3>
+          <ul class="space-y-1.5 text-xs sm:text-sm font-bold text-slate-700">
+            <li>・1 cm ＝ 10 mm <span class="text-sky-700">（×10 / ÷10）</span></li>
+            <li>・1 m ＝ 100 cm <span class="text-sky-700">（×100 / ÷100）</span></li>
+            <li>・1 km ＝ 1000 m <span class="text-sky-700">（×1000 / ÷1000）</span></li>
+            <li class="text-amber-950 bg-amber-100/80 rounded-lg px-2.5 py-1">
+              小数なし例：1 m 20 cm ＝ 120 cm ／ 小数あり例：1.2 m ＝ 120 cm
+            </li>
+          </ul>
+        </div>
+
+        <!-- かさ -->
+        <div class="rounded-2xl border-2 border-cyan-200 bg-cyan-50/60 p-4">
+          <h3 class="font-black text-cyan-950 text-base sm:text-lg mb-2 flex items-center gap-1.5">
+            <span>🥛</span>
+            <span>かさ（mL・dL・L）</span>
+          </h3>
+          <ul class="space-y-1.5 text-xs sm:text-sm font-bold text-slate-700">
+            <li>・1 L ＝ 10 dL <span class="text-cyan-800">（×10 / ÷10）</span></li>
+            <li>・1 dL ＝ 100 mL <span class="text-cyan-800">（×100 / ÷100）</span></li>
+            <li>・1 L ＝ 1000 mL <span class="text-cyan-800">（×1000 / ÷1000）</span></li>
+            <li class="text-amber-950 bg-amber-100/80 rounded-lg px-2.5 py-1">
+              小数なし例：2 L 500 mL ＝ 2500 mL ／ 小数あり例：1.5 L ＝ 1500 mL
+            </li>
+          </ul>
+        </div>
+
+        <!-- 重さ -->
+        <div class="rounded-2xl border-2 border-amber-200 bg-amber-50/60 p-4">
+          <h3 class="font-black text-amber-950 text-base sm:text-lg mb-2 flex items-center gap-1.5">
+            <span>⚖️</span>
+            <span><ruby>重<rt>おも</rt></ruby>さ（g・kg・t）</span>
+          </h3>
+          <ul class="space-y-1.5 text-xs sm:text-sm font-bold text-slate-700">
+            <li>・1 kg ＝ 1000 g <span class="text-amber-800">（×1000 / ÷1000）</span></li>
+            <li>・1 t ＝ 1000 kg <span class="text-amber-800">（×1000 / ÷1000）</span></li>
+            <li class="text-amber-950 bg-amber-100/80 rounded-lg px-2.5 py-1">
+              小数なし例：1 kg 300 g ＝ 1300 g ／ 小数あり例：2.5 kg ＝ 2500 g
+            </li>
+          </ul>
+        </div>
+
+        <!-- 時間 -->
+        <div class="rounded-2xl border-2 border-purple-200 bg-purple-50/60 p-4">
+          <h3 class="font-black text-purple-950 text-base sm:text-lg mb-2 flex items-center gap-1.5">
+            <span>⏰</span>
+            <span><ruby>時間<rt>じかん</rt></ruby>（秒・分・時）※60に<ruby>注意<rt>ちゅうい</rt></ruby>！</span>
+          </h3>
+          <ul class="space-y-1.5 text-xs sm:text-sm font-bold text-slate-700">
+            <li>・1<ruby>分<rt>ふん</rt></ruby> ＝ 60<ruby>秒<rt>びょう</rt></ruby> <span class="text-purple-800">（×60 / ÷60）</span></li>
+            <li>・1<ruby>時間<rt>じかん</rt></ruby> ＝ 60<ruby>分<rt>ふん</rt></ruby> <span class="text-purple-800">（×60 / ÷60）</span></li>
+            <li class="text-purple-950 bg-purple-100/90 rounded-lg px-2.5 py-1">
+              小数なし例：1<ruby>分<rt>ふん</rt></ruby> 20<ruby>秒<rt>びょう</rt></ruby> ＝ 80<ruby>秒<rt>びょう</rt></ruby> ／ 小数あり例：1.5<ruby>分<rt>ふん</rt></ruby> ＝ 90<ruby>秒<rt>びょう</rt></ruby>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =======================================================================
+       アプリケーションロジック（問題生成・判定・効果音・紙吹雪・UI制御）
+       ======================================================================= -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ---------------------------------------------------------------------
+         1. Web Audio API によるやさしい効果音エンジン（外部音声ファイル不要）
+         --------------------------------------------------------------------- */
+      class SoundEffects {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        playTone(freq, startTimeOffset, duration, type = 'triangle', gainPeak = 0.16) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+
+          const now = ctx.currentTime + startTimeOffset;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        // タップ音
+        playTap() {
+          this.playTone(520, 0, 0.06, 'sine', 0.08);
+        }
+
+        // クリア音
+        playClear() {
+          this.playTone(392, 0, 0.08, 'sine', 0.09);
+          this.playTone(311, 0.06, 0.09, 'sine', 0.09);
+        }
+
+        // 正解ファンファーレ（明るく楽しいアルペジオ）
+        playCorrect(combo = 1) {
+          const pitchBoost = Math.min(combo - 1, 5) * 20;
+          this.playTone(523.25 + pitchBoost, 0.0, 0.14, 'triangle', 0.18); // ド
+          this.playTone(659.25 + pitchBoost, 0.09, 0.14, 'triangle', 0.18); // ミ
+          this.playTone(783.99 + pitchBoost, 0.18, 0.16, 'triangle', 0.18); // ソ
+          this.playTone(1046.50 + pitchBoost, 0.28, 0.34, 'triangle', 0.22); // 高いド
+        }
+
+        // 不正解のやさしい「ぽん・ぽん」音（威圧感のない低めのサイン波）
+        playTryAgain() {
+          this.playTone(330, 0.0, 0.14, 'sine', 0.12);
+          this.playTone(293.66, 0.13, 0.20, 'sine', 0.12);
+        }
+
+        // バッジ獲得音
+        playBadge() {
+          this.playTone(587.33, 0.0, 0.12, 'triangle', 0.16);
+          this.playTone(783.99, 0.1, 0.12, 'triangle', 0.16);
+          this.playTone(987.77, 0.2, 0.14, 'triangle', 0.16);
+          this.playTone(1174.66, 0.32, 0.35, 'triangle', 0.2);
+        }
+      }
+
+      /* ---------------------------------------------------------------------
+         2. 紙吹雪（Confetti）演出マネージャー
+         --------------------------------------------------------------------- */
+      class ConfettiManager {
+        constructor(canvas) {
+          this.canvas = canvas;
+          this.ctx = canvas.getContext('2d');
+          this.particles = [];
+          this.animId = null;
+          this.resize();
+          window.addEventListener('resize', () => this.resize());
+        }
+
+        resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.canvas.width = Math.floor(window.innerWidth * dpr);
+          this.canvas.height = Math.floor(window.innerHeight * dpr);
+          this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        launch(count = 55) {
+          const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6', '#ef4444'];
+          const w = window.innerWidth;
+          for (let i = 0; i < count; i++) {
+            this.particles.push({
+              x: w * (0.2 + Math.random() * 0.6),
+              y: window.innerHeight * 0.35 + (Math.random() - 0.5) * 80,
+              vx: (Math.random() - 0.5) * 11,
+              vy: -6 - Math.random() * 7,
+              size: 7 + Math.random() * 7,
+              color: colors[i % colors.length],
+              rotation: Math.random() * Math.PI * 2,
+              vRot: (Math.random() - 0.5) * 0.25,
+              gravity: 0.26 + Math.random() * 0.08,
+              alpha: 1
+            });
+          }
+          if (!this.animId) {
+            this.loop();
+          }
+        }
+
+        loop() {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          this.ctx.clearRect(0, 0, w, h);
+
+          this.particles = this.particles.filter((p) => p.y < h + 30 && p.alpha > 0.02);
+
+          for (const p of this.particles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += p.gravity;
+            p.vx *= 0.99;
+            p.rotation += p.vRot;
+            if (p.y > h * 0.75) {
+              p.alpha -= 0.03;
+            }
+
+            this.ctx.save();
+            this.ctx.globalAlpha = Math.max(0, p.alpha);
+            this.ctx.translate(p.x, p.y);
+            this.ctx.rotate(p.rotation);
+            this.ctx.fillStyle = p.color;
+            this.ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.65);
+            this.ctx.restore();
+          }
+
+          if (this.particles.length > 0) {
+            this.animId = requestAnimationFrame(() => this.loop());
+          } else {
+            this.ctx.clearRect(0, 0, w, h);
+            this.animId = null;
+          }
+        }
+      }
+
+      /* ---------------------------------------------------------------------
+         3. カテゴリー定義＆問題自動生成エンジン
+         --------------------------------------------------------------------- */
+      const CATEGORIES = {
+        length: {
+          id: 'length',
+          label: '長さ',
+          mission: 'どうろの<ruby>長<rt>なが</rt></ruby>さレスキュー！',
+          activeClasses: 'bg-sky-500 text-white border-sky-600 shadow-[0_4px_0_#0369a1]',
+          idleClasses: 'bg-white text-sky-900 border-sky-200 hover:bg-sky-50 shadow-[0_4px_0_#bae6fd]'
+        },
+        volume: {
+          id: 'volume',
+          label: 'かさ',
+          mission: 'ドリンクタンクレスキュー！',
+          activeClasses: 'bg-cyan-500 text-white border-cyan-600 shadow-[0_4px_0_#0e7490]',
+          idleClasses: 'bg-white text-cyan-950 border-cyan-200 hover:bg-cyan-50 shadow-[0_4px_0_#a5f3fc]'
+        },
+        weight: {
+          id: 'weight',
+          label: '重さ',
+          mission: 'にもつの<ruby>重<rt>おも</rt></ruby>さレスキュー！',
+          activeClasses: 'bg-amber-500 text-white border-amber-600 shadow-[0_4px_0_#b45309]',
+          idleClasses: 'bg-white text-amber-950 border-amber-200 hover:bg-amber-50 shadow-[0_4px_0_#fde68a]'
+        },
+        time: {
+          id: 'time',
+          label: '時間',
+          mission: 'タイムリミットレスキュー！',
+          activeClasses: 'bg-purple-500 text-white border-purple-600 shadow-[0_4px_0_#6d28d9]',
+          idleClasses: 'bg-white text-purple-950 border-purple-200 hover:bg-purple-50 shadow-[0_4px_0_#ddd6fe]'
+        }
+      };
+
+      // バッジ定義（せいかい数に応じて獲得）
+      const BADGES = [
+        { threshold: 1, icon: '🥉', name: 'ルーキー隊員' },
+        { threshold: 5, icon: '🥈', name: 'レスキュー隊員' },
+        { threshold: 10, icon: '🥇', name: 'たんいマスター' },
+        { threshold: 20, icon: '👑', name: '伝説の博士' }
+      ];
+
+      const STORAGE_KEY = 'unit_rescue_records_v1';
+
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      // 浮動小数点誤差を丸めてきれいな数値を返す
+      function cleanNumber(num) {
+        const rounded = Math.round(num * 100000) / 100000;
+        return Number(rounded.toString());
+      }
+
+      /**
+       * ローカルストレージから学習記録を読み込む
+       */
+      function loadSavedRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return { correctCount: 0, unlockedBadges: [] };
+          const parsed = JSON.parse(raw);
+          return {
+            correctCount: Number.isFinite(parsed.correctCount) ? parsed.correctCount : 0,
+            unlockedBadges: Array.isArray(parsed.unlockedBadges) ? parsed.unlockedBadges : []
+          };
+        } catch (_err) {
+          return { correctCount: 0, unlockedBadges: [] };
+        }
+      }
+
+      /**
+       * ローカルストレージへ学習記録を保存する
+       */
+      function saveRecords(correctCount, unlockedBadgesSet) {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              correctCount,
+              unlockedBadges: Array.from(unlockedBadgesSet)
+            })
+          );
+        } catch (_err) {
+          // プライベートモード等で保存できない場合もアプリ動作を継続
+        }
+      }
+
+      /**
+       * 「小数なしモード（1m20cmなど）」の問題を生成する
+       * 戻り値:
+       * {
+       *   leftParts: [{ value: number, unit: string }, ...],
+       *   slots: [{ key: 'main' | 'sub', unit: string, answer: number, placeholder: string }, ...],
+       *   hintText: string,
+       *   formulaText: string
+       * }
+       */
+      function generateNoDecimalProblem(category) {
+        if (category === 'length') {
+          const patterns = [
+            // 1m 20cm -> [] cm（複名数 -> 単一単位）
+            () => {
+              const major = pickRandom([1, 2, 3, 4]);
+              const minor = pickRandom([10, 20, 30, 40, 50, 75, 8, 15]);
+              const ans = major * 100 + minor;
+              return {
+                leftParts: [
+                  { value: major, unit: 'm' },
+                  { value: minor, unit: 'cm' }
+                ],
+                slots: [{ key: 'main', unit: 'cm', answer: ans, placeholder: '？' }],
+                hintText: '1 m ＝ 100 cm だよ！<br>' + major + ' m は ' + (major * 100) + ' cm だから、' + minor + ' cm とあわせよう。',
+                formulaText: '1 m ＝ 100 cm だから、' + major + '×100＋' + minor + ' ＝ <strong>' + ans + '</strong> cm だよ！'
+              };
+            },
+            // 120cm -> [] m [] cm（単一単位 -> 複名数 2枠）
+            () => {
+              const major = pickRandom([1, 2, 3]);
+              const minor = pickRandom([10, 20, 35, 45, 60, 80, 5]);
+              const totalCm = major * 100 + minor;
+              return {
+                leftParts: [{ value: totalCm, unit: 'cm' }],
+                slots: [
+                  { key: 'main', unit: 'm', answer: major, placeholder: 'm' },
+                  { key: 'sub', unit: 'cm', answer: minor, placeholder: 'cm' }
+                ],
+                hintText: '100 cm まとまると 1 m になるよ！<br>100 のくらいが m、のこりが cm になるね。',
+                formulaText: totalCm + ' cm ＝ ' + (major * 100) + ' cm ＋ ' + minor + ' cm だから、<strong>' + major + '</strong> m <strong>' + minor + '</strong> cm だよ！'
+              };
+            },
+            // 3m -> [] cm（整数換算）
+            () => {
+              const v = pickRandom([1, 2, 3, 4, 5, 6]);
+              const ans = v * 100;
+              return {
+                leftParts: [{ value: v, unit: 'm' }],
+                slots: [{ key: 'main', unit: 'cm', answer: ans, placeholder: '？' }],
+                hintText: '1 m は 100 cm だよ！<br>m から cm にするときは <strong>× 100</strong> しよう。',
+                formulaText: '1 m ＝ 100 cm だから、' + v + ' × 100 ＝ <strong>' + ans + '</strong> cm だよ！'
+              };
+            },
+            // 2km 300m -> [] m
+            () => {
+              const major = pickRandom([1, 2, 3, 4]);
+              const minor = pickRandom([200, 300, 400, 500, 750, 50]);
+              const ans = major * 1000 + minor;
+              return {
+                leftParts: [
+                  { value: major, unit: 'km' },
+                  { value: minor, unit: 'm' }
+                ],
+                slots: [{ key: 'main', unit: 'm', answer: ans, placeholder: '？' }],
+                hintText: '1 km ＝ 1000 m だよ！<br>' + major + ' km は ' + (major * 1000) + ' m だから、' + minor + ' m とたしてみよう。',
+                formulaText: '1 km ＝ 1000 m だから、' + major + '×1000＋' + minor + ' ＝ <strong>' + ans + '</strong> m だよ！'
+              };
+            },
+            // 4cm 5mm -> [] mm
+            () => {
+              const major = pickRandom([1, 2, 3, 4, 6]);
+              const minor = pickRandom([2, 4, 5, 7, 8]);
+              const ans = major * 10 + minor;
+              return {
+                leftParts: [
+                  { value: major, unit: 'cm' },
+                  { value: minor, unit: 'mm' }
+                ],
+                slots: [{ key: 'main', unit: 'mm', answer: ans, placeholder: '？' }],
+                hintText: '1 cm ＝ 10 mm だよ！<br>' + major + ' cm は ' + (major * 10) + ' mm だから、' + minor + ' mm とあわせよう。',
+                formulaText: '1 cm ＝ 10 mm だから、' + major + '×10＋' + minor + ' ＝ <strong>' + ans + '</strong> mm だよ！'
+              };
+            }
+          ];
+          return pickRandom(patterns)();
+        }
+
+        if (category === 'volume') {
+          const patterns = [
+            // 2L 500mL -> [] mL
+            () => {
+              const major = pickRandom([1, 2, 3, 4]);
+              const minor = pickRandom([200, 300, 400, 500, 600, 750, 50]);
+              const ans = major * 1000 + minor;
+              return {
+                leftParts: [
+                  { value: major, unit: 'L' },
+                  { value: minor, unit: 'mL' }
+                ],
+                slots: [{ key: 'main', unit: 'mL', answer: ans, placeholder: '？' }],
+                hintText: '1 L ＝ 1000 mL だよ！<br>' + major + ' L は ' + (major * 1000) + ' mL だから、' + minor + ' mL とあわせよう。',
+                formulaText: '1 L ＝ 1000 mL だから、' + major + '×1000＋' + minor + ' ＝ <strong>' + ans + '</strong> mL だよ！'
+              };
+            },
+            // 1500mL -> [] L [] mL（2枠）
+            () => {
+              const major = pickRandom([1, 2, 3]);
+              const minor = pickRandom([200, 350, 500, 600, 800, 50]);
+              const totalMl = major * 1000 + minor;
+              return {
+                leftParts: [{ value: totalMl, unit: 'mL' }],
+                slots: [
+                  { key: 'main', unit: 'L', answer: major, placeholder: 'L' },
+                  { key: 'sub', unit: 'mL', answer: minor, placeholder: 'mL' }
+                ],
+                hintText: '1000 mL まとまると 1 L になるよ！<br>1000 のくらいが L、のこりが mL だね。',
+                formulaText: totalMl + ' mL ＝ ' + (major * 1000) + ' mL ＋ ' + minor + ' mL だから、<strong>' + major + '</strong> L <strong>' + minor + '</strong> mL だよ！'
+              };
+            },
+            // 2L -> [] mL
+            () => {
+              const v = pickRandom([1, 2, 3, 4, 5]);
+              const ans = v * 1000;
+              return {
+                leftParts: [{ value: v, unit: 'L' }],
+                slots: [{ key: 'main', unit: 'mL', answer: ans, placeholder: '？' }],
+                hintText: '1 L は 1000 mL だよ！<br>L から mL にするときは <strong>× 1000</strong> しよう。',
+                formulaText: '1 L ＝ 1000 mL だから、' + v + ' × 1000 ＝ <strong>' + ans + '</strong> mL だよ！'
+              };
+            },
+            // 1L 3dL -> [] dL
+            () => {
+              const major = pickRandom([1, 2, 3, 4]);
+              const minor = pickRandom([2, 3, 4, 5, 6, 8]);
+              const ans = major * 10 + minor;
+              return {
+                leftParts: [
+                  { value: major, unit: 'L' },
+                  { value: minor, unit: 'dL' }
+                ],
+                slots: [{ key: 'main', unit: 'dL', answer: ans, placeholder: '？' }],
+                hintText: '1 L ＝ 10 dL だよ！<br>' + major + ' L は ' + (major * 10) + ' dL だから、' + minor + ' dL とたしてみよう。',
+                formulaText: '1 L ＝ 10 dL だから、' + major + '×10＋' + minor + ' ＝ <strong>' + ans + '</strong> dL だよ！'
+              };
+            }
+          ];
+          return pickRandom(patterns)();
+        }
+
+        if (category === 'weight') {
+          const patterns = [
+            // 1kg 300g -> [] g
+            () => {
+              const major = pickRandom([1, 2, 3, 4]);
+              const minor = pickRandom([200, 300, 400, 500, 650, 800, 50]);
+              const ans = major * 1000 + minor;
+              return {
+                leftParts: [
+                  { value: major, unit: 'kg' },
+                  { value: minor, unit: 'g' }
+                ],
+                slots: [{ key: 'main', unit: 'g', answer: ans, placeholder: '？' }],
+                hintText: '1 kg ＝ 1000 g だよ！<br>' + major + ' kg は ' + (major * 1000) + ' g だから、' + minor + ' g とあわせよう。',
+                formulaText: '1 kg ＝ 1000 g だから、' + major + '×1000＋' + minor + ' ＝ <strong>' + ans + '</strong> g だよ！'
+              };
+            },
+            // 2300g -> [] kg [] g（2枠）
+            () => {
+              const major = pickRandom([1, 2, 3]);
+              const minor = pickRandom([200, 300, 450, 500, 700, 80]);
+              const totalG = major * 1000 + minor;
+              return {
+                leftParts: [{ value: totalG, unit: 'g' }],
+                slots: [
+                  { key: 'main', unit: 'kg', answer: major, placeholder: 'kg' },
+                  { key: 'sub', unit: 'g', answer: minor, placeholder: 'g' }
+                ],
+                hintText: '1000 g まとまると 1 kg になるよ！<br>1000 のくらいが kg、のこりが g だね。',
+                formulaText: totalG + ' g ＝ ' + (major * 1000) + ' g ＋ ' + minor + ' g だから、<strong>' + major + '</strong> kg <strong>' + minor + '</strong> g だよ！'
+              };
+            },
+            // 4kg -> [] g
+            () => {
+              const v = pickRandom([1, 2, 3, 4, 5, 6]);
+              const ans = v * 1000;
+              return {
+                leftParts: [{ value: v, unit: 'kg' }],
+                slots: [{ key: 'main', unit: 'g', answer: ans, placeholder: '？' }],
+                hintText: '1 kg は 1000 g だよ！<br>kg から g にするときは <strong>× 1000</strong> しよう。',
+                formulaText: '1 kg ＝ 1000 g だから、' + v + ' × 1000 ＝ <strong>' + ans + '</strong> g だよ！'
+              };
+            },
+            // 2t 500kg -> [] kg
+            () => {
+              const major = pickRandom([1, 2, 3]);
+              const minor = pickRandom([200, 400, 500, 600, 750]);
+              const ans = major * 1000 + minor;
+              return {
+                leftParts: [
+                  { value: major, unit: 't' },
+                  { value: minor, unit: 'kg' }
+                ],
+                slots: [{ key: 'main', unit: 'kg', answer: ans, placeholder: '？' }],
+                hintText: '1 t ＝ 1000 kg だよ！<br>' + major + ' t は ' + (major * 1000) + ' kg だから、' + minor + ' kg とあわせよう。',
+                formulaText: '1 t ＝ 1000 kg だから、' + major + '×1000＋' + minor + ' ＝ <strong>' + ans + '</strong> kg だよ！'
+              };
+            }
+          ];
+          return pickRandom(patterns)();
+        }
+
+        // time（小数なし：1分20秒 -> 80秒、80秒 -> 1分20秒、2分 -> 120秒など）
+        const timePatterns = [
+          // 1分 20秒 -> [] 秒
+          () => {
+            const major = pickRandom([1, 2, 3]);
+            const minor = pickRandom([10, 15, 20, 30, 40, 45, 5]);
+            const ans = major * 60 + minor;
+            return {
+              leftParts: [
+                { value: major, unit: '<ruby>分<rt>ふん</rt></ruby>' },
+                { value: minor, unit: '<ruby>秒<rt>びょう</rt></ruby>' }
+              ],
+              slots: [{ key: 'main', unit: '<ruby>秒<rt>びょう</rt></ruby>', answer: ans, placeholder: '？' }],
+              hintText: '1分 ＝ 60秒 だよ！<br>' + major + '分 は ' + (major * 60) + '秒 だから、' + minor + '秒 とたしてみよう。',
+              formulaText: '1分 ＝ 60秒 だから、' + major + '×60＋' + minor + ' ＝ <strong>' + ans + '</strong> 秒 だよ！'
+            };
+          },
+          // 80秒 -> [] 分 [] 秒（2枠）
+          () => {
+            const major = pickRandom([1, 2, 3]);
+            const minor = pickRandom([10, 15, 20, 25, 35, 45]);
+            const totalSec = major * 60 + minor;
+            return {
+              leftParts: [{ value: totalSec, unit: '<ruby>秒<rt>びょう</rt></ruby>' }],
+              slots: [
+                { key: 'main', unit: '<ruby>分<rt>ふん</rt></ruby>', answer: major, placeholder: '分' },
+                { key: 'sub', unit: '<ruby>秒<rt>びょう</rt></ruby>', answer: minor, placeholder: '秒' }
+              ],
+              hintText: '60秒 まとまると 1分 になるよ！<br>' + totalSec + '秒 の中に 60秒 がいくつ入っているか考えてみよう。',
+              formulaText: totalSec + '秒 ＝ ' + (major * 60) + '秒 ＋ ' + minor + '秒 だから、<strong>' + major + '</strong>分 <strong>' + minor + '</strong>秒 だよ！'
+            };
+          },
+          // 2分 -> [] 秒
+          () => {
+            const v = pickRandom([1, 2, 3, 4, 5]);
+            const ans = v * 60;
+            return {
+              leftParts: [{ value: v, unit: '<ruby>分<rt>ふん</rt></ruby>' }],
+              slots: [{ key: 'main', unit: '<ruby>秒<rt>びょう</rt></ruby>', answer: ans, placeholder: '？' }],
+              hintText: '1分 は 60秒 だよ！<br>分 から 秒 にするときは <strong>× 60</strong> しよう。',
+              formulaText: '1分 ＝ 60秒 だから、' + v + ' × 60 ＝ <strong>' + ans + '</strong> 秒 だよ！'
+            };
+          },
+          // 1時間 20分 -> [] 分
+          () => {
+            const major = pickRandom([1, 2, 3]);
+            const minor = pickRandom([10, 15, 20, 30, 45]);
+            const ans = major * 60 + minor;
+            return {
+              leftParts: [
+                { value: major, unit: '<ruby>時間<rt>じかん</rt></ruby>' },
+                { value: minor, unit: '<ruby>分<rt>ふん</rt></ruby>' }
+              ],
+              slots: [{ key: 'main', unit: '<ruby>分<rt>ふん</rt></ruby>', answer: ans, placeholder: '？' }],
+              hintText: '1時間 ＝ 60分 だよ！<br>' + major + '時間 は ' + (major * 60) + '分 だから、' + minor + '分 とあわせよう。',
+              formulaText: '1時間 ＝ 60分 だから、' + major + '×60＋' + minor + ' ＝ <strong>' + ans + '</strong> 分 だよ！'
+            };
+          }
+        ];
+        return pickRandom(timePatterns)();
+      }
+
+      /**
+       * 「小数ありモード（1.2mなど）」の問題を生成する
+       */
+      function generateDecimalProblem(category) {
+        if (category === 'length') {
+          const patterns = [
+            // 1.2m -> [] cm（×100）
+            () => {
+              const v = pickRandom([1.2, 1.5, 2.3, 2.5, 3.4, 0.8, 1.05]);
+              const ans = cleanNumber(v * 100);
+              return {
+                leftParts: [{ value: v, unit: 'm' }],
+                slots: [{ key: 'main', unit: 'cm', answer: ans, placeholder: '？' }],
+                hintText: '1 m は 100 cm だよ！<br>m から cm にするときは <strong>× 100</strong>（小数点を右に2つうつす）しよう。',
+                formulaText: '1 m ＝ 100 cm だから、' + v + ' × 100 ＝ <strong>' + ans + '</strong> cm だよ！'
+              };
+            },
+            // 120cm -> [] m（÷100）
+            () => {
+              const ans = pickRandom([1.2, 1.5, 2.4, 2.5, 0.7, 3.2]);
+              const v = cleanNumber(ans * 100);
+              return {
+                leftParts: [{ value: v, unit: 'cm' }],
+                slots: [{ key: 'main', unit: 'm', answer: ans, placeholder: '？' }],
+                hintText: '100 cm で 1 m だよ！<br>cm から m にするときは <strong>÷ 100</strong> しよう。',
+                formulaText: '100 cm ＝ 1 m だから、' + v + ' ÷ 100 ＝ <strong>' + ans + '</strong> m だよ！'
+              };
+            },
+            // 1.5km -> [] m（×1000）
+            () => {
+              const v = pickRandom([1.2, 1.5, 2.5, 3.4, 0.8, 2.75]);
+              const ans = cleanNumber(v * 1000);
+              return {
+                leftParts: [{ value: v, unit: 'km' }],
+                slots: [{ key: 'main', unit: 'm', answer: ans, placeholder: '？' }],
+                hintText: '1 km は 1000 m だよ！<br>km から m にするときは <strong>× 1000</strong> しよう。',
+                formulaText: '1 km ＝ 1000 m だから、' + v + ' × 1000 ＝ <strong>' + ans + '</strong> m だよ！'
+              };
+            },
+            // 1500m -> [] km（÷1000）
+            () => {
+              const ans = pickRandom([1.2, 1.5, 2.5, 0.6, 3.4, 1.25]);
+              const v = cleanNumber(ans * 1000);
+              return {
+                leftParts: [{ value: v, unit: 'm' }],
+                slots: [{ key: 'main', unit: 'km', answer: ans, placeholder: '？' }],
+                hintText: '1000 m で 1 km だよ！<br>m から km にするときは <strong>÷ 1000</strong> しよう。',
+                formulaText: '1000 m ＝ 1 km だから、' + v + ' ÷ 1000 ＝ <strong>' + ans + '</strong> km だよ！'
+              };
+            },
+            // 2.4cm -> [] mm（×10）
+            () => {
+              const v = pickRandom([1.5, 2.4, 3.8, 0.6, 4.2]);
+              const ans = cleanNumber(v * 10);
+              return {
+                leftParts: [{ value: v, unit: 'cm' }],
+                slots: [{ key: 'main', unit: 'mm', answer: ans, placeholder: '？' }],
+                hintText: '1 cm は 10 mm だよ！<br>cm から mm にするときは <strong>× 10</strong> しよう。',
+                formulaText: '1 cm ＝ 10 mm だから、' + v + ' × 10 ＝ <strong>' + ans + '</strong> mm だよ！'
+              };
+            }
+          ];
+          return pickRandom(patterns)();
+        }
+
+        if (category === 'volume') {
+          const patterns = [
+            // 1.5L -> [] mL（×1000）
+            () => {
+              const v = pickRandom([1.2, 1.5, 2.5, 0.7, 3.2, 1.25]);
+              const ans = cleanNumber(v * 1000);
+              return {
+                leftParts: [{ value: v, unit: 'L' }],
+                slots: [{ key: 'main', unit: 'mL', answer: ans, placeholder: '？' }],
+                hintText: '1 L は 1000 mL だよ！<br>L から mL にするときは <strong>× 1000</strong> しよう。',
+                formulaText: '1 L ＝ 1000 mL だから、' + v + ' × 1000 ＝ <strong>' + ans + '</strong> mL だよ！'
+              };
+            },
+            // 1500mL -> [] L（÷1000）
+            () => {
+              const ans = pickRandom([1.2, 1.5, 2.5, 0.5, 2.8, 0.75]);
+              const v = cleanNumber(ans * 1000);
+              return {
+                leftParts: [{ value: v, unit: 'mL' }],
+                slots: [{ key: 'main', unit: 'L', answer: ans, placeholder: '？' }],
+                hintText: '1000 mL で 1 L だよ！<br>mL から L にするときは <strong>÷ 1000</strong> しよう。',
+                formulaText: '1000 mL ＝ 1 L だから、' + v + ' ÷ 1000 ＝ <strong>' + ans + '</strong> L だよ！'
+              };
+            },
+            // 1.4L -> [] dL（×10）
+            () => {
+              const v = pickRandom([1.2, 1.4, 2.5, 0.8, 3.6]);
+              const ans = cleanNumber(v * 10);
+              return {
+                leftParts: [{ value: v, unit: 'L' }],
+                slots: [{ key: 'main', unit: 'dL', answer: ans, placeholder: '？' }],
+                hintText: '1 L は 10 dL だよ！<br>L から dL にするときは <strong>× 10</strong> しよう。',
+                formulaText: '1 L ＝ 10 dL だから、' + v + ' × 10 ＝ <strong>' + ans + '</strong> dL だよ！'
+              };
+            }
+          ];
+          return pickRandom(patterns)();
+        }
+
+        if (category === 'weight') {
+          const patterns = [
+            // 2.5kg -> [] g（×1000）
+            () => {
+              const v = pickRandom([1.2, 1.5, 2.5, 0.6, 3.4, 1.75]);
+              const ans = cleanNumber(v * 1000);
+              return {
+                leftParts: [{ value: v, unit: 'kg' }],
+                slots: [{ key: 'main', unit: 'g', answer: ans, placeholder: '？' }],
+                hintText: '1 kg は 1000 g だよ！<br>kg から g にするときは <strong>× 1000</strong> しよう。',
+                formulaText: '1 kg ＝ 1000 g だから、' + v + ' × 1000 ＝ <strong>' + ans + '</strong> g だよ！'
+              };
+            },
+            // 2500g -> [] kg（÷1000）
+            () => {
+              const ans = pickRandom([1.2, 1.5, 2.5, 0.8, 3.6, 0.25]);
+              const v = cleanNumber(ans * 1000);
+              return {
+                leftParts: [{ value: v, unit: 'g' }],
+                slots: [{ key: 'main', unit: 'kg', answer: ans, placeholder: '？' }],
+                hintText: '1000 g で 1 kg だよ！<br>g から kg にするときは <strong>÷ 1000</strong> しよう。',
+                formulaText: '1000 g ＝ 1 kg だから、' + v + ' ÷ 1000 ＝ <strong>' + ans + '</strong> kg だよ！'
+              };
+            },
+            // 1.5t -> [] kg（×1000）
+            () => {
+              const v = pickRandom([1.2, 1.5, 2.5, 0.5, 3.2]);
+              const ans = cleanNumber(v * 1000);
+              return {
+                leftParts: [{ value: v, unit: 't' }],
+                slots: [{ key: 'main', unit: 'kg', answer: ans, placeholder: '？' }],
+                hintText: '1 t は 1000 kg だよ！<br>t から kg にするときは <strong>× 1000</strong> しよう。',
+                formulaText: '1 t ＝ 1000 kg だから、' + v + ' × 1000 ＝ <strong>' + ans + '</strong> kg だよ！'
+              };
+            }
+          ];
+          return pickRandom(patterns)();
+        }
+
+        // time（小数あり：1.5分 -> 90秒、2.5分 -> 150秒、1.5時間 -> 90分など）
+        const timePatterns = [
+          // 1.5分 -> [] 秒（×60）
+          () => {
+            const v = pickRandom([1.5, 2.5, 0.5, 3.5]);
+            const ans = cleanNumber(v * 60);
+            return {
+              leftParts: [{ value: v, unit: '<ruby>分<rt>ふん</rt></ruby>' }],
+              slots: [{ key: 'main', unit: '<ruby>秒<rt>びょう</rt></ruby>', answer: ans, placeholder: '？' }],
+              hintText: '1分 ＝ 60秒 だよ！<br>' + v + ' × 60 を計算してみよう（0.5分 は 30秒 だよ）。',
+              formulaText: '1分 ＝ 60秒 だから、' + v + ' × 60 ＝ <strong>' + ans + '</strong> 秒 だよ！'
+            };
+          },
+          // 90秒 -> [] 分（÷60）
+          () => {
+            const ans = pickRandom([1.5, 2.5, 0.5, 3.5]);
+            const v = cleanNumber(ans * 60);
+            return {
+              leftParts: [{ value: v, unit: '<ruby>秒<rt>びょう</rt></ruby>' }],
+              slots: [{ key: 'main', unit: '<ruby>分<rt>ふん</rt></ruby>', answer: ans, placeholder: '？' }],
+              hintText: '60秒 で 1分 だよ！<br>' + v + ' ÷ 60 を計算してみよう。',
+              formulaText: '60秒 ＝ 1分 だから、' + v + ' ÷ 60 ＝ <strong>' + ans + '</strong> 分 だよ！'
+            };
+          },
+          // 1.5時間 -> [] 分（×60）
+          () => {
+            const v = pickRandom([1.5, 2.5, 0.5, 3.5]);
+            const ans = cleanNumber(v * 60);
+            return {
+              leftParts: [{ value: v, unit: '<ruby>時間<rt>じかん</rt></ruby>' }],
+              slots: [{ key: 'main', unit: '<ruby>分<rt>ふん</rt></ruby>', answer: ans, placeholder: '？' }],
+              hintText: '1時間 ＝ 60分 だよ！<br>' + v + ' × 60 を計算してみよう。',
+              formulaText: '1時間 ＝ 60分 だから、' + v + ' × 60 ＝ <strong>' + ans + '</strong> 分 だよ！'
+            };
+          },
+          // 90分 -> [] 時間（÷60）
+          () => {
+            const ans = pickRandom([1.5, 2.5, 0.5, 3.5]);
+            const v = cleanNumber(ans * 60);
+            return {
+              leftParts: [{ value: v, unit: '<ruby>分<rt>ふん</rt></ruby>' }],
+              slots: [{ key: 'main', unit: '<ruby>時間<rt>じかん</rt></ruby>', answer: ans, placeholder: '？' }],
+              hintText: '60分 で 1時間 だよ！<br>' + v + ' ÷ 60 を計算してみよう。',
+              formulaText: '60分 ＝ 1時間 だから、' + v + ' ÷ 60 ＝ <strong>' + ans + '</strong> 時間 だよ！'
+            };
+          }
+        ];
+        return pickRandom(timePatterns)();
+      }
+
+      function generateProblem(category, mode) {
+        if (mode === 'decimal') {
+          return generateDecimalProblem(category);
+        }
+        return generateNoDecimalProblem(category);
+      }
+
+      /* ---------------------------------------------------------------------
+         4. アプリ状態管理とUI制御
+         --------------------------------------------------------------------- */
+      const sound = new SoundEffects();
+      const confetti = new ConfettiManager(document.getElementById('confetti-canvas'));
+      const saved = loadSavedRecords();
+
+      const state = {
+        category: 'length',
+        mode: 'noDecimal', // 'noDecimal'（1m20cmなど） | 'decimal'（1.2mなど）
+        problem: null,
+        slotInputs: { main: '', sub: '' },
+        activeSlot: 'main', // 'main' | 'sub'
+        combo: 0,
+        correctCount: saved.correctCount,
+        unlockedBadges: new Set(saved.unlockedBadges),
+        solvedCurrent: false
+      };
+
+      // DOM要素の取得
+      const dom = {
+        catBtns: document.querySelectorAll('.cat-btn'),
+        modeBtns: document.querySelectorAll('.mode-btn'),
+        missionText: document.getElementById('mission-text'),
+        problemExpression: document.getElementById('problem-expression'),
+        inputGuideNote: document.getElementById('input-guide-note'),
+        hintBtn: document.getElementById('hint-btn'),
+        hintPanel: document.getElementById('hint-panel'),
+        hintContent: document.getElementById('hint-content'),
+        feedbackArea: document.getElementById('feedback-area'),
+        feedbackMessage: document.getElementById('feedback-message'),
+        nextBtn: document.getElementById('next-btn'),
+        comboCount: document.getElementById('combo-count'),
+        comboBadge: document.getElementById('combo-badge'),
+        correctCount: document.getElementById('correct-count'),
+        badgeRack: document.getElementById('badge-rack'),
+        numKeys: document.querySelectorAll('.num-key'),
+        dotKey: document.getElementById('dot-key'),
+        backspaceBtn: document.getElementById('backspace-btn'),
+        clearBtn: document.getElementById('clear-btn'),
+        submitBtn: document.getElementById('submit-btn'),
+        guideModal: document.getElementById('guide-modal'),
+        guideRecordBadge: document.getElementById('guide-record-badge'),
+        openGuideBtn: document.getElementById('open-guide-btn'),
+        closeGuideBtn: document.getElementById('close-guide-btn'),
+        soundToggleBtn: document.getElementById('sound-toggle-btn'),
+        soundIcon: document.getElementById('sound-icon')
+      };
+
+      // カテゴリータブの見た目を更新
+      function renderCategoryTabs() {
+        dom.catBtns.forEach((btn) => {
+          const catId = btn.dataset.category;
+          const catMeta = CATEGORIES[catId];
+          const isActive = catId === state.category;
+
+          btn.className = 'cat-btn btn-3d min-h-[46px] lg:min-h-[48px] px-3 rounded-2xl font-extrabold text-xs sm:text-sm flex items-center gap-1.5 border-2 whitespace-nowrap cursor-pointer ';
+          btn.className += isActive ? catMeta.activeClasses : catMeta.idleClasses;
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+      }
+
+      // モード切替ボタン（「小数なし」「小数あり」）の見た目を更新
+      function renderModeButtons() {
+        dom.modeBtns.forEach((btn) => {
+          const m = btn.dataset.mode;
+          const isActive = m === state.mode;
+          btn.className = 'mode-btn btn-3d min-h-[40px] lg:min-h-[42px] px-2.5 rounded-xl font-black text-xs flex flex-col items-center justify-center leading-tight whitespace-nowrap cursor-pointer ';
+          if (isActive) {
+            btn.className += 'bg-amber-400 text-amber-950 shadow-[0_3px_0_#b45309]';
+          } else {
+            btn.className += 'bg-amber-50/70 text-slate-600 hover:bg-amber-100/80';
+          }
+          btn.setAttribute('aria-pressed', String(isActive));
+        });
+
+        // 小数ありモードのときだけ「.」キーを有効・強調し、小数なしモードでは無効化
+        const isDecimal = state.mode === 'decimal';
+        dom.dotKey.disabled = !isDecimal;
+        if (isDecimal) {
+          dom.dotKey.classList.remove('opacity-35', 'pointer-events-none');
+        } else {
+          dom.dotKey.classList.add('opacity-35', 'pointer-events-none');
+        }
+      }
+
+      // バッジラックの描画＆新規バッジ獲得チェック
+      function renderBadges() {
+        let newlyUnlocked = null;
+        BADGES.forEach((b) => {
+          if (state.correctCount >= b.threshold && !state.unlockedBadges.has(b.name)) {
+            state.unlockedBadges.add(b.name);
+            newlyUnlocked = b;
+          }
+        });
+
+        dom.badgeRack.innerHTML = BADGES.map((b) => {
+          const earned = state.unlockedBadges.has(b.name);
+          return `
+            <span
+              title="${b.name}（せいかい${b.threshold}回）"
+              class="inline-flex items-center justify-center w-7 h-7 rounded-full text-sm border ${
+                earned
+                  ? 'bg-amber-100 border-amber-400 shadow-2xs scale-100'
+                  : 'bg-slate-100 border-slate-200 opacity-35 grayscale'
+              } transition-all"
+            >${b.icon}</span>
+          `;
+        }).join('');
+
+        saveRecords(state.correctCount, state.unlockedBadges);
+        return newlyUnlocked;
+      }
+
+      // ステータス表示更新
+      function renderStats() {
+        dom.comboCount.textContent = String(state.combo);
+        dom.correctCount.textContent = String(state.correctCount);
+      }
+
+      // 数式エリア（左辺・＝・解答枠・右辺単位）を描画
+      function renderProblemExpression() {
+        const prob = state.problem;
+        if (!prob) return;
+
+        const leftHtml = prob.leftParts
+          .map(
+            (part) => `
+              <span class="inline-flex items-center gap-1.5">
+                <span class="text-sky-700 text-3xl sm:text-4xl lg:text-[2.5rem] font-black">${part.value}</span>
+                <span class="text-lg sm:text-2xl bg-sky-50 border-2 border-sky-200 px-2.5 py-0.5 rounded-2xl text-sky-900 font-extrabold">${part.unit}</span>
+              </span>
+            `
+          )
+          .join('');
+
+        const hasTwoSlots = prob.slots.length > 1;
+        const slotsHtml = prob.slots
+          .map((slot) => {
+            const val = state.slotInputs[slot.key] || '';
+            const isSelected = !state.solvedCurrent && (hasTwoSlots ? state.activeSlot === slot.key : true);
+            const widthClass = hasTwoSlots
+              ? 'min-w-[94px] sm:min-w-[114px] h-14 sm:h-16 px-3 text-2xl sm:text-3xl'
+              : 'min-w-[136px] sm:min-w-[172px] h-14 sm:h-16 px-4 text-2xl sm:text-4xl';
+
+            let borderStyle = 'border-[3px] border-dashed border-amber-400 bg-amber-50/80 text-amber-800';
+            if (state.solvedCurrent) {
+              borderStyle = 'border-[3px] border-solid border-emerald-500 bg-emerald-100 text-emerald-950';
+            } else if (isSelected) {
+              borderStyle = 'border-[3px] border-solid border-sky-600 bg-sky-50 text-sky-950 slot-active';
+            }
+
+            const displayText = val === '' ? slot.placeholder : val;
+            const textOpacity = val === '' ? 'opacity-65 text-lg sm:text-2xl font-extrabold' : 'opacity-100 font-black';
+
+            return `
+              <span class="inline-flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-slot="${slot.key}"
+                  aria-label="${slot.placeholder}の入力わく"
+                  class="answer-slot ${widthClass} rounded-2xl ${borderStyle} flex items-center justify-center transition-all cursor-pointer"
+                >
+                  <span class="${textOpacity}">${displayText}</span>
+                </button>
+                <span class="text-lg sm:text-2xl bg-indigo-50 border-2 border-indigo-200 px-2.5 py-0.5 rounded-2xl text-indigo-950 font-extrabold">${slot.unit}</span>
+              </span>
+            `;
+          })
+          .join('');
+
+        dom.problemExpression.innerHTML = `
+          ${leftHtml}
+          <span class="text-slate-400 font-black mx-0.5">＝</span>
+          ${slotsHtml}
+        `;
+
+        // 複数枠のときは枠をタップして入力先を切り替えられるようにする
+        dom.problemExpression.querySelectorAll('.answer-slot').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            if (state.solvedCurrent) return;
+            const slotKey = btn.dataset.slot;
+            if (slotKey && state.activeSlot !== slotKey) {
+              state.activeSlot = slotKey;
+              sound.playTap();
+              renderProblemExpression();
+            }
+          });
+        });
+
+        // モード・枠数に応じたやさしい案内文
+        if (state.mode === 'decimal') {
+          dom.inputGuideNote.innerHTML = '<ruby>小数<rt>しょうすう</rt></ruby>の<ruby>数字<rt>すうじ</rt></ruby>は「<span class="text-slate-900 font-black">.</span>」ボタンもつかえるよ！';
+        } else if (hasTwoSlots) {
+          dom.inputGuideNote.innerHTML = '2つのわくに<ruby>数字<rt>すうじ</rt></ruby>を<ruby>入<rt>い</rt></ruby>れよう！わくをタップすると<ruby>入<rt>い</rt></ruby>れる<ruby>場所<rt>ばしょ</rt></ruby>を<ruby>切<rt>き</rt></ruby>りかえられるよ。';
+        } else {
+          dom.inputGuideNote.innerHTML = '<ruby>小数<rt>しょうすう</rt></ruby>をつかわない<ruby>整数<rt>せいすう</rt></ruby>の<ruby>問題<rt>もんだい</rt></ruby>だよ！';
+        }
+      }
+
+      // フィードバック欄のメッセージを設定
+      function setFeedback(html, tone = 'neutral', showNext = false) {
+        dom.feedbackMessage.innerHTML = html;
+        dom.feedbackArea.className = 'min-h-[74px] lg:min-h-[78px] rounded-2xl border-2 shadow-xs px-3.5 py-2 flex items-center justify-between gap-3 shrink-0 transition-colors ';
+
+        if (tone === 'success') {
+          dom.feedbackArea.className += 'bg-emerald-50 border-emerald-300 text-emerald-950';
+        } else if (tone === 'retry') {
+          dom.feedbackArea.className += 'bg-amber-50 border-amber-300 text-amber-950';
+        } else {
+          dom.feedbackArea.className += 'bg-white/95 border-slate-200 text-slate-700';
+        }
+
+        if (showNext) {
+          dom.nextBtn.classList.remove('hidden');
+          dom.nextBtn.classList.add('flex');
+        } else {
+          dom.nextBtn.classList.add('hidden');
+          dom.nextBtn.classList.remove('flex');
+        }
+      }
+
+      // 新しい問題を生成して画面にセット
+      function loadNextProblem() {
+        let nextProb = generateProblem(state.category, state.mode);
+        const prevKey = state.problem ? JSON.stringify(state.problem.leftParts) + JSON.stringify(state.problem.slots.map((s) => s.unit)) : '';
+        const nextKey = JSON.stringify(nextProb.leftParts) + JSON.stringify(nextProb.slots.map((s) => s.unit));
+        if (prevKey === nextKey) {
+          nextProb = generateProblem(state.category, state.mode);
+        }
+
+        state.problem = nextProb;
+        state.slotInputs = { main: '', sub: '' };
+        state.activeSlot = 'main';
+        state.solvedCurrent = false;
+
+        const meta = CATEGORIES[state.category];
+        const modeLabel = state.mode === 'decimal' ? '小数あり' : '小数なし';
+        dom.missionText.innerHTML = `${meta.mission} <span class="text-xs opacity-85">（${modeLabel}）</span>`;
+        dom.hintPanel.classList.add('hidden');
+        dom.hintContent.innerHTML = nextProb.hintText;
+
+        renderProblemExpression();
+
+        setFeedback(
+          '<span class="text-xl sm:text-2xl shrink-0" aria-hidden="true">🐾</span><span><ruby>数字<rt>すうじ</rt></ruby>を<ruby>入力<rt>にゅうりょく</rt></ruby>して「こたえる！」を<ruby>押<rt>お</rt></ruby>してみよう！</span>',
+          'neutral',
+          false
+        );
+
+        dom.submitBtn.disabled = false;
+        dom.submitBtn.classList.remove('opacity-60');
+      }
+
+      // テンキー入力処理（アクティブな解答枠に入力）
+      function appendKey(key) {
+        if (state.solvedCurrent || !state.problem) return;
+        if (key === '.' && state.mode !== 'decimal') return;
+
+        const slotKey = state.activeSlot;
+        let current = state.slotInputs[slotKey] || '';
+
+        if (key === '.') {
+          if (current.includes('.')) return;
+          current = current === '' ? '0.' : current + '.';
+          state.slotInputs[slotKey] = current;
+          sound.playTap();
+          renderProblemExpression();
+          return;
+        }
+
+        if (current === '0') {
+          state.slotInputs[slotKey] = key;
+          sound.playTap();
+          renderProblemExpression();
+          return;
+        }
+
+        if (current.length >= 7) return;
+
+        state.slotInputs[slotKey] = current + key;
+        sound.playTap();
+        renderProblemExpression();
+      }
+
+      // 1文字消す処理（「←」ボタン・Backspaceキー）
+      function backspaceInput() {
+        if (state.solvedCurrent || !state.problem) return;
+
+        let targetSlot = state.activeSlot;
+        if (!state.slotInputs[targetSlot] && state.problem.slots.length > 1) {
+          const other = targetSlot === 'main' ? 'sub' : 'main';
+          if (state.slotInputs[other]) {
+            targetSlot = other;
+            state.activeSlot = other;
+          }
+        }
+
+        const current = state.slotInputs[targetSlot] || '';
+        if (!current) return;
+
+        state.slotInputs[targetSlot] = current.slice(0, -1);
+        sound.playClear();
+        renderProblemExpression();
+      }
+
+      // ぜんぶけす処理（「C」ボタン）
+      function clearInput() {
+        if (state.solvedCurrent || !state.problem) return;
+
+        if (state.slotInputs[state.activeSlot]) {
+          state.slotInputs[state.activeSlot] = '';
+        } else if (state.problem.slots.length > 1) {
+          const other = state.activeSlot === 'main' ? 'sub' : 'main';
+          state.slotInputs[other] = '';
+          state.activeSlot = other;
+        }
+
+        sound.playClear();
+        renderProblemExpression();
+      }
+
+      // 答え合わせ処理（単一枠・2枠複名数の両方に対応）
+      function checkAnswer() {
+        if (state.solvedCurrent || !state.problem) {
+          if (state.solvedCurrent) loadNextProblem();
+          return;
+        }
+
+        const slots = state.problem.slots;
+
+        // 未入力チェック
+        for (const slot of slots) {
+          const raw = state.slotInputs[slot.key] || '';
+          if (raw === '' || raw === '.') {
+            state.activeSlot = slot.key;
+            renderProblemExpression();
+            sound.playTryAgain();
+            setFeedback(
+              `<span class="text-xl sm:text-2xl shrink-0" aria-hidden="true">☝️</span><span>「${slot.placeholder}」のわくに<ruby>数字<rt>すうじ</rt></ruby>を<ruby>入<rt>い</rt></ruby>れてみてね！</span>`,
+              'retry',
+              false
+            );
+            return;
+          }
+        }
+
+        // 各枠の正誤判定
+        const allCorrect = slots.every((slot) => {
+          const userVal = Number(state.slotInputs[slot.key]);
+          return !Number.isNaN(userVal) && Math.abs(userVal - slot.answer) < 1e-6;
+        });
+
+        if (allCorrect) {
+          state.solvedCurrent = true;
+          state.combo += 1;
+          state.correctCount += 1;
+          renderStats();
+          renderProblemExpression();
+
+          const newBadge = renderBadges();
+          sound.playCorrect(state.combo);
+          confetti.launch(state.combo >= 3 ? 85 : 50);
+
+          dom.comboBadge.classList.add('animate-wiggle');
+          setTimeout(() => dom.comboBadge.classList.remove('animate-wiggle'), 450);
+
+          const badgeNotice = newBadge
+            ? ` <span class="inline-block bg-amber-300 text-amber-950 px-2 py-0.5 rounded-lg text-xs font-black ml-1">🎉 バッジ「${newBadge.icon}${newBadge.name}」ゲット！</span>`
+            : '';
+
+          setFeedback(
+            `<span class="text-2xl shrink-0" aria-hidden="true">🎉</span>
+             <div class="leading-snug">
+               <div class="font-black text-emerald-800 text-sm sm:text-base">大せいかい！レスキューせいこう！${badgeNotice}</div>
+               <div class="text-xs sm:text-sm text-emerald-950">${state.problem.formulaText}</div>
+             </div>`,
+            'success',
+            true
+          );
+
+          dom.submitBtn.disabled = true;
+          dom.submitBtn.classList.add('opacity-60');
+        } else {
+          state.combo = 0;
+          renderStats();
+          sound.playTryAgain();
+
+          setFeedback(
+            `<span class="text-2xl shrink-0" aria-hidden="true">🌱</span>
+             <div class="leading-snug">
+               <div class="font-black text-amber-950 text-xs sm:text-sm">おしい！もういちどチャレンジしてみよう！</div>
+               <div class="text-xs sm:text-sm text-slate-800">${state.problem.formulaText}</div>
+             </div>`,
+            'retry',
+            false
+          );
+        }
+      }
+
+      /* ---------------------------------------------------------------------
+         5. イベントリスナー登録
+         --------------------------------------------------------------------- */
+      // カテゴリー選択
+      dom.catBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextCat = btn.dataset.category;
+          if (!CATEGORIES[nextCat]) return;
+          state.category = nextCat;
+          sound.playTap();
+          renderCategoryTabs();
+          loadNextProblem();
+        });
+      });
+
+      // モード選択（「小数なし」「小数あり」）
+      dom.modeBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextMode = btn.dataset.mode;
+          if (nextMode !== 'noDecimal' && nextMode !== 'decimal') return;
+          state.mode = nextMode;
+          sound.playTap();
+          renderModeButtons();
+          loadNextProblem();
+        });
+      });
+
+      // テンキーボタン
+      dom.numKeys.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appendKey(btn.dataset.key);
+        });
+      });
+
+      // 1文字消す・ぜんぶけす・決定・次へ・ヒント
+      dom.backspaceBtn.addEventListener('click', backspaceInput);
+      dom.clearBtn.addEventListener('click', clearInput);
+      dom.submitBtn.addEventListener('click', checkAnswer);
+      dom.nextBtn.addEventListener('click', () => {
+        sound.playTap();
+        loadNextProblem();
+      });
+
+      dom.hintBtn.addEventListener('click', () => {
+        sound.playTap();
+        dom.hintPanel.classList.toggle('hidden');
+      });
+
+      // ふりかえりモーダル開閉（ローカル保存された累計記録も表示）
+      dom.openGuideBtn.addEventListener('click', () => {
+        sound.playTap();
+        dom.guideRecordBadge.textContent = `🏆 せいかい ${state.correctCount}回 ／ バッジ ${state.unlockedBadges.size}/${BADGES.length}こ`;
+        dom.guideRecordBadge.classList.remove('hidden');
+        dom.guideModal.classList.remove('hidden');
+      });
+
+      dom.closeGuideBtn.addEventListener('click', () => {
+        sound.playTap();
+        dom.guideModal.classList.add('hidden');
+      });
+
+      dom.guideModal.addEventListener('click', (e) => {
+        if (e.target === dom.guideModal) {
+          dom.guideModal.classList.add('hidden');
+        }
+      });
+
+      // 効果音オン／オフ切替
+      dom.soundToggleBtn.addEventListener('click', () => {
+        sound.muted = !sound.muted;
+        const isMuted = sound.muted;
+        dom.soundToggleBtn.setAttribute('aria-pressed', String(isMuted));
+        dom.soundIcon.textContent = isMuted ? '🔇' : '🔊';
+        if (!isMuted) {
+          sound.playTap();
+        }
+      });
+
+      // パソコン等でキーボード入力された場合にも対応（Tabで2枠切替も可能）
+      window.addEventListener('keydown', (e) => {
+        if (!dom.guideModal.classList.contains('hidden')) {
+          if (e.key === 'Escape') {
+            dom.guideModal.classList.add('hidden');
+          }
+          return;
+        }
+
+        if (e.key === 'Tab' && state.problem && state.problem.slots.length > 1) {
+          e.preventDefault();
+          state.activeSlot = state.activeSlot === 'main' ? 'sub' : 'main';
+          sound.playTap();
+          renderProblemExpression();
+          return;
+        }
+
+        if (/^[0-9]$/.test(e.key)) {
+          e.preventDefault();
+          appendKey(e.key);
+        } else if (e.key === '.' || e.key === ',') {
+          e.preventDefault();
+          appendKey('.');
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          backspaceInput();
+        } else if (e.key === 'Delete' || e.key.toLowerCase() === 'c') {
+          e.preventDefault();
+          clearInput();
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (state.solvedCurrent) {
+            loadNextProblem();
+          } else {
+            checkAnswer();
+          }
+        }
+      });
+
+      // 初期描画
+      renderCategoryTabs();
+      renderModeButtons();
+      renderStats();
+      renderBadges();
+      loadNextProblem();
+    })();
+  </script>
+</body>
+</html>
