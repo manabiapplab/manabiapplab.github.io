@@ -1,0 +1,1489 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>九九れんしゅうプリントメーカー</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --sheet-bg: #ffffff;
+      --ink-main: #111827;
+      --ink-sub: #374151;
+      --line-color: #1f2937;
+    }
+
+    body {
+      font-family: "BIZ UDPGothic", "Inter", "Hiragino Maru Gothic ProN", sans-serif;
+    }
+
+    /* プレビュー表示領域 */
+    #preview-stage {
+      width: 100%;
+      min-height: 440px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 8px 4px 16px 4px;
+    }
+
+    /* A4横向き（297mm × 210mm）2面構成プリント用紙 */
+    .worksheet-sheet {
+      width: 100%;
+      max-width: 1140px;
+      aspect-ratio: 297 / 210;
+      min-height: 540px;
+      background: var(--sheet-bg);
+      color: var(--ink-main);
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      display: grid;
+      grid-template-columns: 1fr 14px 1fr;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* 中央のキリトリ線（2面分割） */
+    .worksheet-divider {
+      background: repeating-linear-gradient(
+        to bottom,
+        #94a3b8 0px,
+        #94a3b8 5px,
+        transparent 5px,
+        transparent 10px
+      );
+      position: relative;
+    }
+
+    .worksheet-divider::after {
+      content: "✂";
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: #64748b;
+      background: #ffffff;
+      padding: 2px 0;
+      line-height: 1;
+    }
+
+    /* 左右それぞれの半面 */
+    .worksheet-half {
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    /* 上部ヘッダー：左に「〇のだん れんしゅうプリント」、右になまえ欄 */
+    .sheet-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 7px;
+      margin-bottom: 8px;
+      border-bottom: 2px solid var(--line-color);
+      flex-shrink: 0;
+    }
+
+    .sheet-title-main {
+      font-size: clamp(13px, 1.45vw, 18px);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--ink-main);
+      line-height: 1.25;
+    }
+
+    .sheet-name-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      min-width: 145px;
+      max-width: 220px;
+      flex: 0 1 38%;
+    }
+
+    .sheet-name-label {
+      font-size: clamp(11px, 1.05vw, 13px);
+      font-weight: 700;
+      color: var(--ink-main);
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .sheet-name-line {
+      flex: 1;
+      border-bottom: 1.5px solid var(--line-color);
+      height: 18px;
+    }
+
+    /* 左半分：計算リード＆3列×9行＝27問グリッド */
+    .calc-lead {
+      font-size: clamp(11px, 1.1vw, 13.5px);
+      font-weight: 700;
+      color: var(--ink-sub);
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .calc-grid-3col {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(9, 1fr);
+      column-gap: 12px;
+      row-gap: 2px;
+      align-items: center;
+      min-height: 0;
+    }
+
+    .calc-item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: clamp(11.5px, 1.18vw, 14.5px);
+      font-weight: 700;
+      color: var(--ink-main);
+      line-height: 1.15;
+      white-space: nowrap;
+      padding: 1px 2px;
+    }
+
+    .calc-num {
+      color: #334155;
+      font-size: 0.9em;
+      min-width: 1.35em;
+    }
+
+    .calc-expr {
+      letter-spacing: 0.01em;
+    }
+
+    .calc-blank {
+      display: inline-block;
+      flex: 1;
+      min-width: 18px;
+      height: 1.05em;
+      border-bottom: 1px dotted #94a3b8;
+      margin-left: 2px;
+    }
+
+    /* 右半分：文章題5問リスト */
+    .word-list {
+      flex: 1;
+      display: grid;
+      grid-template-rows: repeat(5, 1fr);
+      gap: 4px;
+      min-height: 0;
+    }
+
+    .word-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-bottom: 1px dashed #cbd5e1;
+      padding: 3px 0 4px 0;
+      min-height: 0;
+    }
+
+    .word-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .word-question-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: clamp(11px, 1.05vw, 13px);
+      line-height: 1.35;
+      color: var(--ink-main);
+    }
+
+    .word-num {
+      font-weight: 700;
+      min-width: 1.2em;
+      color: var(--ink-main);
+    }
+
+    .word-answer-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      padding-left: 18px;
+      margin-top: 2px;
+      font-size: clamp(10.5px, 1vw, 12px);
+      color: var(--ink-sub);
+    }
+
+    .word-shiki-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      flex: 1.15;
+    }
+
+    .word-shiki-line {
+      flex: 1;
+      border-bottom: 1.2px solid #334155;
+      height: 14px;
+    }
+
+    .word-kotae-box {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      flex: 0.85;
+    }
+
+    .word-kotae-line {
+      flex: 1;
+      min-width: 36px;
+      border-bottom: 1.2px solid #334155;
+      height: 14px;
+    }
+
+    .word-unit {
+      font-weight: 700;
+      color: var(--ink-main);
+      white-space: nowrap;
+    }
+
+    /* スマホ・縦画面レスポンシブ調整 */
+    @media (max-width: 767px) {
+      #preview-stage {
+        min-height: 320px;
+        padding: 4px 0 12px 0;
+      }
+
+      .worksheet-sheet {
+        aspect-ratio: auto;
+        min-height: 480px;
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 20px auto;
+      }
+
+      .worksheet-divider {
+        background: repeating-linear-gradient(
+          to right,
+          #94a3b8 0px,
+          #94a3b8 5px,
+          transparent 5px,
+          transparent 10px
+        );
+        height: 20px;
+      }
+
+      .worksheet-divider::after {
+        top: 50%;
+        left: 10px;
+        transform: translateY(-50%);
+        padding: 0 4px;
+      }
+
+      .worksheet-half {
+        height: auto;
+        padding: 12px;
+      }
+
+      .calc-grid-3col {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(27, 28px);
+      }
+
+      .word-list {
+        grid-template-rows: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .word-item {
+        padding: 6px 0;
+      }
+    }
+
+    /* A4横向き印刷設定 */
+    @page {
+      size: A4 landscape;
+      margin: 5mm;
+    }
+
+    @media print {
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      #main-app-header,
+      #main-controls-panel,
+      #main-preview-header,
+      #main-toast-area,
+      #fallback-print-modal {
+        display: none !important;
+      }
+
+      #main-app-container,
+      main,
+      #main-preview-section,
+      #preview-stage,
+      #preview-sheet-container {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        overflow: visible !important;
+      }
+
+      .worksheet-sheet {
+        width: 287mm !important;
+        height: 200mm !important;
+        min-height: 0 !important;
+        max-width: none !important;
+        aspect-ratio: auto !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        margin: 0 auto !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased selection:bg-amber-200">
+  <!-- トースト通知エリア -->
+  <div id="main-toast-area" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ポップアップブロック時の画面内印刷フォールバックモーダル -->
+  <div id="fallback-print-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/70 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 flex flex-col gap-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">
+          別タブの自動表示がブロックされました
+        </h3>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
+          ブラウザの設定で新しいタブが制限されています。「このまま印刷・PDF保存する」を押すと印刷画面が開きます。
+        </p>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-2.5 justify-end">
+        <button
+          type="button"
+          id="fallback-btn-close"
+          class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm cursor-pointer"
+        >
+          とじる
+        </button>
+        <button
+          type="button"
+          id="fallback-btn-direct-print"
+          class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow cursor-pointer"
+        >
+          このまま印刷・PDF保存する
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- メインアプリケーション画面 -->
+  <div id="main-app-container" class="min-h-screen flex flex-col">
+    <!-- ヘッダー＆Gemini APIキー入力欄 -->
+    <header id="main-app-header" class="bg-white border-b border-slate-200 shadow-sm">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold text-xl shadow-inner select-none">
+              ×
+            </div>
+            <div>
+              <h1 class="text-base sm:text-xl font-bold text-slate-900 leading-tight">
+                九九れんしゅうプリントメーカー
+              </h1>
+              <p class="text-xs text-slate-500">
+                段を複数えらんで、左にランダム計算27問・右に毎回変わる文章題5問のA4よこ向きプリントを作成
+              </p>
+            </div>
+          </div>
+
+          <div id="ai-status-pill" class="flex items-center gap-2 text-xs font-medium text-slate-700 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">
+            <span id="ai-status-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span id="ai-status-text">文章題：毎回ランダム生成（ローカル即応モード）</span>
+          </div>
+        </div>
+
+        <!-- Gemini APIキー設定バー（任意・localStorage保存・表示切替・クリア） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+          <div class="flex items-center gap-2 flex-wrap flex-1 min-w-[240px]">
+            <label for="gemini-api-key-input" class="text-xs font-bold text-slate-700 whitespace-nowrap">
+              Gemini APIキー（任意）:
+            </label>
+            <input
+              type="password"
+              id="gemini-api-key-input"
+              placeholder="未入力でも毎回ちがう文章題が自動作成されます（AIz...）"
+              autocomplete="off"
+              class="flex-1 min-w-[180px] max-w-md px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
+            <button
+              type="button"
+              id="btn-toggle-api-key"
+              class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold cursor-pointer"
+            >
+              表示
+            </button>
+            <button
+              type="button"
+              id="btn-clear-api-key"
+              class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold cursor-pointer"
+            >
+              クリア
+            </button>
+          </div>
+          <span class="text-[11px] text-slate-500">
+            ※ ブラウザ（localStorage）に保存されます。通信エラーや未入力時は自動でローカル生成に切り替わります。
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex flex-col gap-4">
+      <!-- 操作パネル -->
+      <section id="main-controls-panel" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <!-- 左側：1〜9のだん複数選択 -->
+          <div class="flex-1">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-sm font-bold text-slate-800">① 段をえらぶ（複数えらべます）</span>
+                <span id="selected-dans-summary" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300">
+                  6のだん
+                </span>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  id="btn-select-all"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-300 transition cursor-pointer"
+                >
+                  ぜんぶえらぶ
+                </button>
+                <button
+                  type="button"
+                  id="btn-clear-dans"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-300 transition cursor-pointer"
+                >
+                  クリア（1のだん）
+                </button>
+              </div>
+            </div>
+
+            <div id="dan-buttons-grid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-9 gap-2" role="group" aria-label="かけ算九九の段の複数選択">
+              <!-- JSで1〜9のだんボタンを生成 -->
+            </div>
+          </div>
+
+          <!-- 右側：問題作成＆別タブ印刷・PDFボタン -->
+          <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center gap-2.5 lg:min-w-[360px] justify-end pt-2 lg:pt-6 border-t lg:border-t-0 border-slate-100">
+            <button
+              type="button"
+              id="btn-generate-problems"
+              class="flex-1 px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-500 active:scale-[0.99] text-slate-950 font-bold text-sm border border-amber-500 shadow-sm transition flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
+            >
+              <span>✨</span>
+              <span id="btn-generate-label">あたらしい プリントをつくる</span>
+            </button>
+
+            <button
+              type="button"
+              id="btn-open-print-tab"
+              class="flex-[1.35] px-4 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold text-sm shadow-md hover:shadow-lg transition flex items-center justify-center gap-2 cursor-pointer min-h-[46px]"
+            >
+              <span>🖨️</span>
+              <span>別タブでPDF・印刷</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- プリントプレビューエリア -->
+      <section id="main-preview-section" class="flex-1 flex flex-col gap-2 bg-white/70 rounded-2xl border border-slate-200 p-3 sm:p-4">
+        <div id="main-preview-header" class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-sm sm:text-base font-bold text-slate-800">
+              ② プリント プレビュー（A4よこ向き・2面構成）
+            </h2>
+            <span class="text-xs text-slate-600 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
+              ひだり：3列×9行＝27問 ／ みぎ：文章題 5問
+            </span>
+          </div>
+          <div class="text-xs text-slate-500">
+            ※ 「別タブでPDF・印刷」を押すと新しいタブでA4よこ向き印刷が開きます
+          </div>
+        </div>
+
+        <div id="preview-stage">
+          <div id="preview-sheet-container" class="w-full flex justify-center"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY_API = "kuku_print_gemini_api_key_v2";
+      const GEMINI_MODEL = "gemini-3.5-flash-lite";
+
+      const CIRCLED_27 = [
+        "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨",
+        "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯", "⑰", "⑱",
+        "⑲", "⑳", "㉑", "㉒", "㉓", "㉔", "㉕", "㉖", "㉗"
+      ];
+
+      // 小学2年生向けの多様な文章題テンプレート（毎回異なる場面・表現を生成）
+      // multiplicand（かけられる数＝1つ分の数）と multiplier（かける数＝いくつ分）の語順を制御できる
+      const WORD_TEMPLATES = [
+        {
+          unit: "こ",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `${multiplier}はこ あります。1つの はこに ${multiplicand}こずつ みかんを 入れると、ぜんぶで 何こ になりますか。`
+            : `${multiplicand}こずつ 入った みかんの はこが ${multiplier}はこ あります。ぜんぶで 何こ ありますか。`
+        },
+        {
+          unit: "本",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `${multiplier}人に えんぴつを くばります。1人に ${multiplicand}本ずつ くばると、ぜんぶで 何本 ひつようですか。`
+            : `えんぴつを 1人に ${multiplicand}本ずつ くばります。${multiplier}人では ぜんぶで 何本 ひつようですか。`
+        },
+        {
+          unit: "まい",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `${multiplier}人分に おりがみを わたします。1人に ${multiplicand}まいずつ わたすと、ぜんぶで 何まい になりますか。`
+            : `おりがみを 1人に ${multiplicand}まいずつ わたします。${multiplier}人分では ぜんぶで 何まい になりますか。`
+        },
+        {
+          unit: "cm",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `テープを 1れつに ${multiplier}本 ならべます。1本が ${multiplicand}cmの テープだと、ぜんぶの 長さは 何cmに なりますか。`
+            : `${multiplicand}cmの テープを 1れつに ${multiplier}本 ならべます。ぜんぶの 長さは 何cmに なりますか。`
+        },
+        {
+          unit: "円",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `けしゴムを ${multiplier}こ 買います。1こ ${multiplicand}円 だと、だいきんは ぜんぶで 何円 ですか。`
+            : `1こ ${multiplicand}円の けしゴムを ${multiplier}こ 買います。だいきんは ぜんぶで 何円 ですか。`
+        },
+        {
+          unit: "人",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `${multiplier}グループ あります。1つの グループに ${multiplicand}人ずつ 入ると、ぜんぶで 何人に なりますか。`
+            : `1つの グループに ${multiplicand}人ずつ 入ります。${multiplier}グループでは ぜんぶで 何人に なりますか。`
+        },
+        {
+          unit: "こ",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `おさらが ${multiplier}まい あります。1さらに ドーナツを ${multiplicand}こずつ のせると、ぜんぶで 何こ ありますか。`
+            : `ドーナツが 1さら に ${multiplicand}こずつ のっています。${multiplier}さらでは ぜんぶで 何こ ありますか。`
+        },
+        {
+          unit: "本",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `花だんが ${multiplier}つ あります。1つの 花だんに チューリップが ${multiplicand}本ずつ さくと、ぜんぶで 何本 ありますか。`
+            : `花だんに チューリップが ${multiplicand}本ずつ さいた かだんが ${multiplier}つ あります。ぜんぶで 何本 ありますか。`
+        },
+        {
+          unit: "まい",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `${multiplier}日間 シールを あつめます。1日に ${multiplicand}まいずつ あつめると、ぜんぶで 何まい たまりますか。`
+            : `1日に シールを ${multiplicand}まいずつ あつめます。${multiplier}日間では ぜんぶで 何まい たまりますか。`
+        },
+        {
+          unit: "こ",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `かごが ${multiplier}つ あります。1つの かごに りんごを ${multiplicand}こずつ 入れると、ぜんぶで 何こ ありますか。`
+            : `かごの中に りんごが ${multiplicand}こずつ 入っています。${multiplier}かごでは ぜんぶで 何こ ありますか。`
+        },
+        {
+          unit: "本",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `ジュースの パックが ${multiplier}パック あります。1パックに ${multiplicand}本ずつ 入っていると、ぜんぶで 何本 ありますか。`
+            : `ジュースの かんが ${multiplicand}本ずつ 入った パックが ${multiplier}パック あります。ぜんぶで 何本 ありますか。`
+        },
+        {
+          unit: "こ",
+          build: (multiplicand, multiplier, swapOrder = false) => swapOrder
+            ? `${multiplier}人に おはじきを くばります。1人に ${multiplicand}こずつ くばると、ぜんぶで 何こ くばりましたか。`
+            : `おはじきを ${multiplicand}こずつ 5人に くばる つもりでしたが、${multiplier}人に くばりました。ぜんぶで 何こ くばりましたか。`
+        }
+      ];
+
+      // アプリ状態
+      const appState = {
+        selectedDans: [6],
+        calculations: [],
+        wordProblems: [],
+        lastSource: "local",
+        isGenerating: false
+      };
+
+      /**
+       * HTMLエスケープ処理
+       */
+      function escapeHtml(str) {
+        return String(str ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      /**
+       * 配列をシャッフルして新しい配列を返す（Fisher-Yates）
+       */
+      function shuffleArray(arr) {
+        const copy = Array.isArray(arr) ? arr.slice() : [];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          const temp = copy[i];
+          copy[i] = copy[j];
+          copy[j] = temp;
+        }
+        return copy;
+      }
+
+      /**
+       * 画面右上にトースト通知を表示する
+       */
+      function showToast(message, type = "info") {
+        try {
+          const area = document.getElementById("main-toast-area");
+          if (!area) return;
+
+          const toast = document.createElement("div");
+          let styleCls = "bg-slate-900 text-white border-slate-700";
+          if (type === "warn") {
+            styleCls = "bg-amber-50 text-amber-950 border-amber-300";
+          } else if (type === "error") {
+            styleCls = "bg-rose-600 text-white border-rose-700";
+          }
+
+          toast.className = `px-4 py-2.5 rounded-xl border shadow-lg text-xs sm:text-sm font-bold transition-opacity duration-300 pointer-events-auto ${styleCls}`;
+          toast.textContent = String(message || "");
+          area.appendChild(toast);
+
+          setTimeout(() => {
+            toast.style.opacity = "0";
+            setTimeout(() => {
+              toast.remove();
+            }, 300);
+          }, 2600);
+        } catch (_e) {
+          // 通知処理エラーは無視
+        }
+      }
+
+      /**
+       * localStorageからGemini APIキーを取得
+       */
+      function getSavedApiKey() {
+        try {
+          return String(window.localStorage.getItem(STORAGE_KEY_API) || "").trim();
+        } catch (_e) {
+          return "";
+        }
+      }
+
+      /**
+       * localStorageへGemini APIキーを保存または削除
+       */
+      function saveApiKey(key) {
+        try {
+          const clean = String(key || "").trim();
+          if (clean) {
+            window.localStorage.setItem(STORAGE_KEY_API, clean);
+          } else {
+            window.localStorage.removeItem(STORAGE_KEY_API);
+          }
+        } catch (_e) {
+          // ストレージ制限時は無視
+        }
+      }
+
+      /**
+       * 選択中の段からヘッダー用タイトルを生成
+       */
+      function formatDansHeaderTitle(dans) {
+        const sorted = Array.from(new Set((dans || []).map(Number))).sort((a, b) => a - b);
+        if (sorted.length === 0) return "1のだん れんしゅうプリント";
+        if (sorted.length === 1) return `${sorted[0]}のだん れんしゅうプリント`;
+        if (sorted.length <= 3) return `${sorted.join("・")}のだん れんしゅうプリント`;
+        return "いろいろのだん れんしゅうプリント";
+      }
+
+      /**
+       * 選択中の段からバッジラベルを生成
+       */
+      function formatDansBadgeLabel(dans) {
+        const sorted = Array.from(new Set((dans || []).map(Number))).sort((a, b) => a - b);
+        if (sorted.length === 0) return "1のだん";
+        if (sorted.length === 1) return `${sorted[0]}のだん`;
+        if (sorted.length === 9) return "1〜9のだん（ぜんぶ）";
+        return `${sorted.join("・")}のだん（${sorted.length}つ）`;
+      }
+
+      /**
+       * 文章題5問向けに、選択された段が偏らないように各問の「かける数（段）」を割り振る
+       */
+      function allocateBalancedDansForFiveProblems(selectedDans) {
+        const sorted = Array.from(new Set((selectedDans || []).map(Number))).sort((a, b) => a - b);
+        const safeDans = sorted.length > 0 ? sorted : [1];
+
+        const assigned = [];
+        let pool = shuffleArray(safeDans);
+
+        for (let i = 0; i < 5; i++) {
+          if (pool.length === 0) {
+            pool = shuffleArray(safeDans);
+          }
+          assigned.push(pool.pop());
+        }
+
+        return shuffleArray(assigned);
+      }
+
+      /**
+       * 左半分：3列×9行＝全27問のランダム九九を生成（複数段選択時は均等配分）
+       */
+      function generateCalculations27(selectedDans) {
+        const sorted = Array.from(new Set((selectedDans || []).map(Number))).sort((a, b) => a - b);
+        const safeDans = sorted.length > 0 ? sorted : [1];
+
+        const baseCount = Math.floor(27 / safeDans.length);
+        const remainder = 27 % safeDans.length;
+        const shuffledDansForRem = shuffleArray(safeDans);
+
+        const pairs = [];
+        for (let i = 0; i < safeDans.length; i++) {
+          const dan = safeDans[i];
+          const extra = shuffledDansForRem.indexOf(dan) < remainder ? 1 : 0;
+          const countForDan = baseCount + extra;
+
+          let multiplierPool = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+          for (let c = 0; c < countForDan; c++) {
+            if (multiplierPool.length === 0) {
+              multiplierPool = shuffleArray([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+            }
+            pairs.push({
+              left: dan,
+              right: multiplierPool.pop()
+            });
+          }
+        }
+
+        return shuffleArray(pairs)
+          .slice(0, 27)
+          .map((item, idx) => ({
+            num: CIRCLED_27[idx],
+            left: item.left,
+            right: item.right
+          }));
+      }
+
+      /**
+       * ローカルの動的テンプレートから毎回異なる文章題5問を生成
+       * assignedDans の各要素を「かけられる数（1つ分の数）」として使い、
+       * 4番・5番（index 3, 4）は「かける数（いくつ分）」の数字が先に、
+       * 「かけられる数（1つ分の数）」の数字が後に来る問題文にする
+       */
+      function generateLocalWordProblems(assignedDans) {
+        const targets = Array.isArray(assignedDans) && assignedDans.length === 5
+          ? assignedDans
+          : [1, 1, 1, 1, 1];
+
+        let templatePool = shuffleArray(WORD_TEMPLATES);
+        const usedSignatures = new Set();
+
+        return targets.map((multiplicand, idx) => {
+          if (templatePool.length === 0) {
+            templatePool = shuffleArray(WORD_TEMPLATES);
+          }
+
+          const swapOrder = idx >= 3; // 4番目(idx=3)、5番目(idx=4)はかける数が先、かけられる数が後
+          let chosenTemplate = templatePool.pop();
+          let multiplier = Math.floor(Math.random() * 9) + 1;
+          let text = chosenTemplate.build(multiplicand, multiplier, swapOrder);
+          let guard = 0;
+
+          while (usedSignatures.has(text) && guard < 15) {
+            multiplier = ((multiplier % 9) + 1);
+            if (guard % 3 === 2) {
+              const altPool = WORD_TEMPLATES.filter((t) => t !== chosenTemplate);
+              if (altPool.length > 0) {
+                chosenTemplate = altPool[Math.floor(Math.random() * altPool.length)];
+              }
+            }
+            text = chosenTemplate.build(multiplicand, multiplier, swapOrder);
+            guard++;
+          }
+
+          usedSignatures.add(text);
+
+          return {
+            num: idx + 1,
+            dan: multiplicand,
+            text,
+            unit: chosenTemplate.unit
+          };
+        });
+      }
+
+      /**
+       * Gemini APIを使って文章題5問を生成（未入力・失敗時はローカル生成にフォールバック）
+       */
+      async function generateWordProblemsWithAI(assignedDans) {
+        const targets = Array.isArray(assignedDans) && assignedDans.length === 5
+          ? assignedDans
+          : [1, 1, 1, 1, 1];
+
+        const apiKey = getSavedApiKey();
+        if (!apiKey) {
+          return {
+            problems: generateLocalWordProblems(targets),
+            source: "local"
+          };
+        }
+
+        const systemPrompt =
+          "あなたは小学2年生の算数の先生です。指定された5つの数字をそれぞれ「かけられる数（1つ分の数）」として使った、かけ算の文章題を合計5問作成してください。" +
+          "小学2年生が読める自然な日本語にし、毎回ちがう場面・もちもの（おかし、くだもの、えんぴつ、おりがみ、テープ、どうぶつ、のりものなど）を使ってください。" +
+          "各問題では指定された数字（1〜9）を「かけられる数（1つ分の数）」にし、「かける数（いくつ分）」は1〜9から自然に設定してください（式は「かけられる数×かける数」になります）。" +
+          "特に1番〜3番は「かけられる数（1つ分の数）」の数字が文章の中で先に出てきて、そのあとに「かける数（いくつ分）」の数字が出てくるようにしてください。" +
+          "4番と5番は必ず「かける数（いくつ分）」の数字が文章の中で先に出てきて、そのあとに「かけられる数（1つ分の数）」の数字が出てくるように語順を工夫してください（例：「4人に えんぴつを くばります。1人に 6本ずつ くばると…」のように、かける数→かけられる数の順で数字を登場させてください）。" +
+          "答えの単位（こ、本、まい、cm、円、人、日 など）を unit に入れてください。";
+
+        const userPrompt =
+          `次の5つの数字を1番から5番まで順番に「かけられる数（1つ分の数）」として使って、文章題を5問作ってください: [${targets.join(", ")}]。\n` +
+          "※ 1〜3番は「かけられる数→かける数」の順、4〜5番は「かける数→かけられる数」の順で問題文に数字を登場させてください。\n" +
+          "JSON配列のみで返してください。";
+
+        const payload = {
+          contents: [{ parts: [{ text: userPrompt }] }],
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "ARRAY",
+              items: {
+                type: "OBJECT",
+                properties: {
+                  dan: { type: "INTEGER" },
+                  text: { type: "STRING" },
+                  unit: { type: "STRING" }
+                },
+                required: ["dan", "text", "unit"],
+                propertyOrdering: ["dan", "text", "unit"]
+              }
+            }
+          }
+        };
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 6500);
+
+            const response = await fetch(endpoint, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(payload),
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+
+            if (!response.ok) {
+              throw new Error(`HTTP ${response.status}`);
+            }
+
+            const result = await response.json();
+            const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!rawText) {
+              throw new Error("Empty response text");
+            }
+
+            const cleaned = String(rawText).replace(/```json|```/gi, "").trim();
+            const parsed = JSON.parse(cleaned);
+            if (!Array.isArray(parsed) || parsed.length < 5) {
+              throw new Error("Invalid problem list length");
+            }
+
+            const problems = targets.map((expectedDan, idx) => {
+              const item = parsed[idx] || {};
+              const text = String(item.text || "").trim();
+              const unit = String(item.unit || "こ").trim() || "こ";
+              if (!text) {
+                throw new Error("Missing text");
+              }
+              return {
+                num: idx + 1,
+                dan: expectedDan,
+                text,
+                unit
+              };
+            });
+
+            return {
+              problems,
+              source: "ai"
+            };
+          } catch (_err) {
+            if (attempt === 0) {
+              await new Promise((r) => setTimeout(r, 400));
+            }
+          }
+        }
+
+        return {
+          problems: generateLocalWordProblems(targets),
+          source: "local"
+        };
+      }
+
+      /**
+       * プリント半面（左・右共通ヘッダー）のHTMLを生成
+       */
+      function buildHalfHeaderHtml(titleText) {
+        return `
+          <header class="sheet-header">
+            <div class="sheet-title-box">
+              <span class="sheet-title-main">${escapeHtml(titleText)}</span>
+            </div>
+            <div class="sheet-name-box">
+              <span class="sheet-name-label">なまえ</span>
+              <span class="sheet-name-line"></span>
+            </div>
+          </header>
+        `;
+      }
+
+      /**
+       * A4横向き2面構成プリント全体のHTMLを生成
+       */
+      function buildWorksheetHtml(data) {
+        const titleText = formatDansHeaderTitle(data.selectedDans);
+        const calcList = Array.isArray(data.calculations) && data.calculations.length === 27
+          ? data.calculations
+          : generateCalculations27(data.selectedDans);
+        const wordList = Array.isArray(data.wordProblems) && data.wordProblems.length === 5
+          ? data.wordProblems
+          : generateLocalWordProblems(allocateBalancedDansForFiveProblems(data.selectedDans));
+
+        const calcItemsHtml = calcList
+          .map(
+            (item) => `
+              <div class="calc-item">
+                <span class="calc-num">${escapeHtml(item.num)}</span>
+                <span class="calc-expr">${escapeHtml(item.left)}×${escapeHtml(item.right)}＝</span>
+                <span class="calc-blank"></span>
+              </div>
+            `
+          )
+          .join("");
+
+        const wordItemsHtml = wordList
+          .map(
+            (prob) => `
+              <div class="word-item">
+                <div class="word-question-row">
+                  <span class="word-num">${escapeHtml(prob.num)}</span>
+                  <span>${escapeHtml(prob.text)}</span>
+                </div>
+                <div class="word-answer-row">
+                  <div class="word-shiki-box">
+                    <span class="font-bold whitespace-nowrap">しき</span>
+                    <span class="word-shiki-line"></span>
+                  </div>
+                  <div class="word-kotae-box">
+                    <span class="font-bold whitespace-nowrap">答え</span>
+                    <span class="word-kotae-line"></span>
+                    <span class="word-unit">${escapeHtml(prob.unit)}</span>
+                  </div>
+                </div>
+              </div>
+            `
+          )
+          .join("");
+
+        return `
+          <article class="worksheet-sheet" aria-label="${escapeHtml(titleText)}">
+            <section class="worksheet-half">
+              ${buildHalfHeaderHtml(titleText)}
+              <div class="calc-lead">
+                <span>♣ 計算を しましょう。（ぜんぶで 27もん）</span>
+              </div>
+              <div class="calc-grid-3col">
+                ${calcItemsHtml}
+              </div>
+            </section>
+
+            <div class="worksheet-divider" aria-hidden="true"></div>
+
+            <section class="worksheet-half">
+              ${buildHalfHeaderHtml(titleText)}
+              <div class="word-list">
+                ${wordItemsHtml}
+              </div>
+            </section>
+          </article>
+        `;
+      }
+
+      /**
+       * 別タブに書き込む自己完結型HTMLを生成
+       */
+      function buildStandalonePrintDocumentHtml(data) {
+        const titleText = formatDansHeaderTitle(data.selectedDans);
+        const sheetHtml = buildWorksheetHtml(data);
+        const styleTags = Array.from(document.querySelectorAll("style"))
+          .map((s) => `<style>${s.innerHTML}</style>`)
+          .join("\n");
+
+        return `<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(titleText)} - 印刷・PDF保存</title>
+  ${styleTags}
+  <style>
+    body.print-tab-body {
+      background: #e2e8f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0;
+      padding: 0;
+    }
+    .print-tab-bar {
+      width: 100%;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    }
+    .print-tab-stage {
+      width: 100%;
+      max-width: 1220px;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+    }
+    .action-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      background: #10b981;
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: #059669;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+    }
+    .btn-secondary:hover {
+      background: #475569;
+    }
+    @media print {
+      .print-tab-bar {
+        display: none !important;
+      }
+      .print-tab-stage {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: none !important;
+        display: block !important;
+      }
+      body.print-tab-body {
+        background: #ffffff !important;
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+<body class="print-tab-body">
+  <div class="print-tab-bar" role="toolbar" aria-label="印刷操作バー">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <strong style="color:#fcd34d;font-size:15px;">📄 ${escapeHtml(titleText)}</strong>
+      <span style="font-size:12px;color:#cbd5e1;">印刷ダイアログで「PDFに保存」またはプリンターを選択してください</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button type="button" id="tab-print-now" class="action-btn btn-primary">
+        <span>🖨️</span>
+        <span>PDF保存・印刷する</span>
+      </button>
+      <button type="button" id="tab-close-now" class="action-btn btn-secondary">
+        <span>✕</span>
+        <span>閉じる</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="print-tab-stage">
+    ${sheetHtml}
+  </div>
+
+  <script>
+    (function () {
+      function triggerPrint() {
+        try {
+          window.focus();
+          window.print();
+        } catch (_err) {
+          // 印刷呼び出し失敗時は無視
+        }
+      }
+
+      var printBtn = document.getElementById("tab-print-now");
+      if (printBtn) {
+        printBtn.addEventListener("click", triggerPrint);
+      }
+
+      var closeBtn = document.getElementById("tab-close-now");
+      if (closeBtn) {
+        closeBtn.addEventListener("click", function () {
+          window.close();
+        });
+      }
+
+      window.addEventListener("load", function () {
+        setTimeout(triggerPrint, 300);
+      });
+    })();
+  <\/script>
+</body>
+</html>`;
+      }
+
+      function openFallbackModal() {
+        const modal = document.getElementById("fallback-print-modal");
+        if (modal) {
+          modal.classList.remove("hidden");
+          modal.classList.add("flex");
+        }
+      }
+
+      function closeFallbackModal() {
+        const modal = document.getElementById("fallback-print-modal");
+        if (modal) {
+          modal.classList.add("hidden");
+          modal.classList.remove("flex");
+        }
+      }
+
+      /**
+       * 別タブを開いて自動印刷（PDF保存）ダイアログを起動
+       */
+      function openPrintTabAndPrint() {
+        try {
+          const printWin = window.open("", "_blank");
+          if (!printWin) {
+            openFallbackModal();
+            return;
+          }
+
+          const htmlDoc = buildStandalonePrintDocumentHtml(appState);
+          printWin.document.open();
+          printWin.document.write(htmlDoc);
+          printWin.document.close();
+          printWin.focus();
+          showToast("別タブでプリントを開きました（PDF保存・印刷ができます）。", "info");
+        } catch (_err) {
+          openFallbackModal();
+        }
+      }
+
+      /**
+       * 段選択ボタンとステータス表示を更新
+       */
+      function renderControlsAndStatus() {
+        const selectedSet = new Set(appState.selectedDans);
+        const buttons = document.querySelectorAll("[data-dan-toggle]");
+        buttons.forEach((btn) => {
+          const dan = Number(btn.getAttribute("data-dan-toggle"));
+          const active = selectedSet.has(dan);
+          btn.setAttribute("aria-pressed", active ? "true" : "false");
+
+          if (active) {
+            btn.className =
+              "px-2.5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-amber-400 text-slate-950 border-2 border-slate-900 shadow-sm transition cursor-pointer min-h-[44px] flex items-center justify-center";
+          } else {
+            btn.className =
+              "px-2.5 py-3 rounded-xl font-bold text-xs sm:text-sm bg-slate-50 hover:bg-amber-50 text-slate-700 border border-slate-300 transition cursor-pointer min-h-[44px] flex items-center justify-center";
+          }
+        });
+
+        const summaryEl = document.getElementById("selected-dans-summary");
+        if (summaryEl) {
+          summaryEl.textContent = formatDansBadgeLabel(appState.selectedDans);
+        }
+
+        const genBtn = document.getElementById("btn-generate-problems");
+        const genLabel = document.getElementById("btn-generate-label");
+        if (genBtn && genLabel) {
+          genBtn.disabled = appState.isGenerating;
+          genLabel.textContent = appState.isGenerating
+            ? "文章題を作成中..."
+            : "あたらしい プリントをつくる";
+        }
+
+        const dotEl = document.getElementById("ai-status-dot");
+        const textEl = document.getElementById("ai-status-text");
+        const hasKey = Boolean(getSavedApiKey());
+        if (dotEl && textEl) {
+          if (appState.lastSource === "ai") {
+            dotEl.className = "inline-block w-2.5 h-2.5 rounded-full bg-blue-500";
+            textEl.textContent = "文章題：Gemini 3.5 Flash-Lite生成（毎回変化・段バランス調整済）";
+          } else if (hasKey) {
+            dotEl.className = "inline-block w-2.5 h-2.5 rounded-full bg-amber-500";
+            textEl.textContent = "文章題：ローカル自動生成（APIフォールバック中・毎回変化）";
+          } else {
+            dotEl.className = "inline-block w-2.5 h-2.5 rounded-full bg-emerald-500";
+            textEl.textContent = "文章題：毎回ランダム生成（ローカル即応・段バランス調整済）";
+          }
+        }
+      }
+
+      /**
+       * プレビューと操作UIを描画
+       */
+      function renderAllUI() {
+        renderControlsAndStatus();
+        const container = document.getElementById("preview-sheet-container");
+        if (container) {
+          container.innerHTML = buildWorksheetHtml(appState);
+        }
+      }
+
+      /**
+       * 計算27問と文章題5問を新しく作成してプレビューを更新
+       */
+      async function generateFullWorksheet(options = {}) {
+        const silent = Boolean(options.silent);
+        if (appState.isGenerating) return;
+
+        appState.isGenerating = true;
+        appState.calculations = generateCalculations27(appState.selectedDans);
+        const assignedDans = allocateBalancedDansForFiveProblems(appState.selectedDans);
+        appState.wordProblems = generateLocalWordProblems(assignedDans);
+        appState.lastSource = "local";
+        renderAllUI();
+
+        try {
+          if (getSavedApiKey()) {
+            const aiResult = await generateWordProblemsWithAI(assignedDans);
+            if (aiResult && Array.isArray(aiResult.problems) && aiResult.problems.length === 5) {
+              appState.wordProblems = aiResult.problems;
+              appState.lastSource = aiResult.source;
+            }
+          }
+        } catch (_err) {
+          appState.lastSource = "local";
+        } finally {
+          appState.isGenerating = false;
+          renderAllUI();
+          if (!silent) {
+            showToast("あたらしいプリントを作成しました。", "info");
+          }
+        }
+      }
+
+      /**
+       * 段ボタンの選択切替（最低1つは維持）
+       */
+      function toggleDan(dan) {
+        const num = Number(dan);
+        if (!Number.isInteger(num) || num < 1 || num > 9) return;
+
+        const current = new Set(appState.selectedDans);
+        if (current.has(num)) {
+          if (current.size === 1) {
+            showToast("少なくとも1つの段をえらぶ必要があります。", "warn");
+            return;
+          }
+          current.delete(num);
+        } else {
+          current.add(num);
+        }
+
+        appState.selectedDans = Array.from(current).sort((a, b) => a - b);
+        generateFullWorksheet({ silent: true });
+      }
+
+      /**
+       * 1〜9のだんをすべて選択
+       */
+      function selectAllDans() {
+        appState.selectedDans = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        generateFullWorksheet({ silent: true });
+        showToast("1のだん〜9のだんをすべてえらびました。", "info");
+      }
+
+      /**
+       * 段選択をクリアして「1のだん」に戻す
+       */
+      function clearDans() {
+        appState.selectedDans = [1];
+        generateFullWorksheet({ silent: true });
+        showToast("「1のだん」に戻しました。", "info");
+      }
+
+      /**
+       * アプリ初期化
+       */
+      function initApp() {
+        try {
+          const grid = document.getElementById("dan-buttons-grid");
+          if (grid) {
+            grid.innerHTML = "";
+            for (let d = 1; d <= 9; d++) {
+              const btn = document.createElement("button");
+              btn.type = "button";
+              btn.setAttribute("data-dan-toggle", String(d));
+              btn.textContent = `${d}のだん`;
+              btn.addEventListener("click", () => toggleDan(d));
+              grid.appendChild(btn);
+            }
+          }
+
+          const apiInput = document.getElementById("gemini-api-key-input");
+          const btnToggleKey = document.getElementById("btn-toggle-api-key");
+          const btnClearKey = document.getElementById("btn-clear-api-key");
+
+          if (apiInput) {
+            apiInput.value = getSavedApiKey();
+            apiInput.addEventListener("input", () => {
+              saveApiKey(apiInput.value);
+              renderControlsAndStatus();
+            });
+          }
+
+          if (btnToggleKey && apiInput) {
+            btnToggleKey.addEventListener("click", () => {
+              const hidden = apiInput.type === "password";
+              apiInput.type = hidden ? "text" : "password";
+              btnToggleKey.textContent = hidden ? "かくす" : "表示";
+            });
+          }
+
+          if (btnClearKey && apiInput) {
+            btnClearKey.addEventListener("click", () => {
+              apiInput.value = "";
+              saveApiKey("");
+              appState.lastSource = "local";
+              renderControlsAndStatus();
+              showToast("APIキーをクリアしました。", "info");
+            });
+          }
+
+          const btnAll = document.getElementById("btn-select-all");
+          if (btnAll) btnAll.addEventListener("click", selectAllDans);
+
+          const btnClear = document.getElementById("btn-clear-dans");
+          if (btnClear) btnClear.addEventListener("click", clearDans);
+
+          const btnGen = document.getElementById("btn-generate-problems");
+          if (btnGen) {
+            btnGen.addEventListener("click", () => {
+              generateFullWorksheet({ silent: false });
+            });
+          }
+
+          const btnPrintTab = document.getElementById("btn-open-print-tab");
+          if (btnPrintTab) {
+            btnPrintTab.addEventListener("click", openPrintTabAndPrint);
+          }
+
+          const btnFallbackClose = document.getElementById("fallback-btn-close");
+          if (btnFallbackClose) {
+            btnFallbackClose.addEventListener("click", closeFallbackModal);
+          }
+
+          const btnFallbackDirect = document.getElementById("fallback-btn-direct-print");
+          if (btnFallbackDirect) {
+            btnFallbackDirect.addEventListener("click", () => {
+              closeFallbackModal();
+              setTimeout(() => window.print(), 120);
+            });
+          }
+
+          // 初期プレビューを即座に生成して描画
+          appState.calculations = generateCalculations27(appState.selectedDans);
+          const initialDans = allocateBalancedDansForFiveProblems(appState.selectedDans);
+          appState.wordProblems = generateLocalWordProblems(initialDans);
+          renderAllUI();
+
+          if (getSavedApiKey()) {
+            generateWordProblemsWithAI(initialDans)
+              .then((res) => {
+                if (res && res.source === "ai" && Array.isArray(res.problems) && res.problems.length === 5) {
+                  appState.wordProblems = res.problems;
+                  appState.lastSource = "ai";
+                  renderAllUI();
+                }
+              })
+              .catch(() => {
+                // ローカル生成済みのまま維持
+              });
+          }
+        } catch (_err) {
+          showToast("画面の初期化中にエラーが発生しました。", "error");
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initApp);
+      } else {
+        initApp();
+      }
+    })();
+  </script>
+</body>
+</html>
