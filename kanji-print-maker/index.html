@@ -2441,9 +2441,10 @@ function updateSelectionNote(entries) {
   if (!targetEntries.length) {
     messages.push("漢字を選んでください。");
   } else {
-    const perPage = fmt === "summary" ? 25 : fmt === "test" ? 7 : 4;
-    if (targetEntries.length > perPage && targetEntries.length % perPage === 1) {
-      messages.push(targetEntries.length + "問目は" + Math.ceil(targetEntries.length / perPage)
+    // 改ページと同じ字数計算で、最終ページに1問だけになるか判定する
+    const chunks = chunkEntriesForFormat(targetEntries, fmt);
+    if (chunks.length > 1 && chunks[chunks.length - 1].length === 1) {
+      messages.push(targetEntries.length + "問目は" + chunks.length
         + "ページ目に1問だけ出ます。");
     }
   }
@@ -3552,6 +3553,114 @@ function buildSummarySheet(chunk, pageIdx, totalPages, title, mode, showAns, yom
   return sheet;
 }
 
+// 練習帳の1枚あたりの字数（実用案）と改ページ判定。
+// 語なし1列／語あり2列で上限が違い、混在時は実際のカード幅の合計で判定する
+// （全カード2列前提の保守的な見積もりにはしない）。
+// 改ページ（renderPages）と「最終ページに1問だけ」の警告（updateSelectionNote）は
+// 必ず chunkEntriesForFormat を共通で使う。
+const WB_CONTENT_WIDTH_MM = 267; // A4横の内容領域（画面・印刷共通）
+const WB_BOARD_HEIGHT_MM = 172; // 内容高184 − 見出し行9 − 安全側の余り3
+const WB_BORDER_MM = 1.06; // カード枠2px×2
+const WB_GUTTER_MM = 1.4; // 2列のときの列間
+const WB_MIN_GAP_MM = 3; // カード間・両端に最低限あける間隔（マスの大きさを保つため）
+const WB_ALL_YOMI_MIN_CARD_MM = 32; // 音・訓すべての見出しが収まるカード幅の下限
+const WB_ONE_COL_CAP = { 4: 7, 6: 8, 8: 10, 10: 10 }; // 語なし1列：1枚の字数
+const WB_TWO_COL_CAP = { 4: 4, 6: 5, 8: 6, 10: 7 }; // 語あり2列：1枚の字数
+const WB_ALL_YOMI_CAP = 7; // 音・訓すべて：見出しの読みのため1枚の上限
+
+function workbookCaps(boxCount, yomiStyle) {
+  const oneCol = WB_ONE_COL_CAP[boxCount] || 8;
+  const twoCol = WB_TWO_COL_CAP[boxCount] || 5;
+  return {
+    oneCol,
+    twoCol,
+    overall: yomiStyle === "all" ? Math.min(oneCol, WB_ALL_YOMI_CAP) : oneCol
+  };
+}
+
+function workbookBaseHeadMm(boxCount) {
+  // 見出し（大きな漢字＋読み）の高さもマス数に合わせて調整する
+  return { 4: 34, 6: 29, 8: 25, 10: 22 }[boxCount]
+    || Math.max(20, 34 - (boxCount - 4) * 2);
+}
+
+// 書くマスは必ず正方形にする。A4横の内容領域からマスの一辺を逆算し、
+// マス数が多いほど小さく、少ないほど大きくする。横幅は実際の列数の合計で
+// 計算するので、語あり・語なしが混在してもマスが不必要に小さくならない。
+function workbookCellMm(colsList, boxCount) {
+  const cardCount = Math.max(1, colsList.length);
+  const totalCols = Math.max(1, colsList.reduce((sum, cols) => sum + cols, 0));
+  const twoColCount = colsList.filter(cols => cols === 2).length;
+  const cellByHeightMm = (WB_BOARD_HEIGHT_MM - workbookBaseHeadMm(boxCount) - WB_BORDER_MM) / boxCount;
+  const cellByWidthMm = (WB_CONTENT_WIDTH_MM - (cardCount + 1) * WB_MIN_GAP_MM
+    - cardCount * WB_BORDER_MM - twoColCount * WB_GUTTER_MM) / totalCols;
+  // 切り捨てて、丸めで内容領域を超えないようにする
+  return Math.floor(Math.min(cellByHeightMm, cellByWidthMm) * 10) / 10;
+}
+
+// 上限字数まで入れたときのマスの大きさ。これより小さくなる詰め方はしない
+// （4マス1列7字だけ、従来の34.2mmから約2%小さい33.6mmになる）。
+function workbookMinCellMm(boxCount) {
+  const caps = workbookCaps(boxCount, "first");
+  return Math.min(
+    workbookCellMm(Array(caps.oneCol).fill(1), boxCount),
+    workbookCellMm(Array(caps.twoCol).fill(2), boxCount));
+}
+
+// カード幅は列数に合わせてマスをぴったり包む幅にする。
+// 音・訓すべての読みを出すときだけ、見出しが収まる最低幅を保つ。
+function workbookCardWidthMm(cols, cellMm, yomiStyle) {
+  return Math.max(
+    cols * cellMm + (cols - 1) * WB_GUTTER_MM + WB_BORDER_MM,
+    yomiStyle === "all" ? WB_ALL_YOMI_MIN_CARD_MM : 0);
+}
+
+function workbookEntryCols(entry, yomiStyle) {
+  const info = getItemInfo(entry, yomiStyle);
+  const phraseChars = Array.from(info.phrase || "")
+    .filter(ch => /[\u4E00-\u9FFF]/.test(ch));
+  return phraseChars.length >= 2 ? 2 : 1;
+}
+
+function workbookPageFits(colsList, boxCount, yomiStyle) {
+  const caps = workbookCaps(boxCount, yomiStyle);
+  if (colsList.length > caps.overall) return false;
+  if (colsList.filter(cols => cols === 2).length > caps.twoCol) return false;
+  const cellMm = workbookCellMm(colsList, boxCount);
+  if (cellMm < workbookMinCellMm(boxCount) - 0.001) return false;
+  const widthMm = colsList.reduce(
+    (sum, cols) => sum + workbookCardWidthMm(cols, cellMm, yomiStyle), 0)
+    + (colsList.length + 1) * WB_MIN_GAP_MM;
+  return widthMm <= WB_CONTENT_WIDTH_MM + 0.001;
+}
+
+function chunkWorkbookEntries(entries, boxCount, yomiStyle) {
+  const chunks = [];
+  let page = [];
+  let pageCols = [];
+  entries.forEach(entry => {
+    const cols = workbookEntryCols(entry, yomiStyle);
+    if (page.length && !workbookPageFits([...pageCols, cols], boxCount, yomiStyle)) {
+      chunks.push(page);
+      page = [];
+      pageCols = [];
+    }
+    page.push(entry);
+    pageCols.push(cols);
+  });
+  if (page.length) chunks.push(page);
+  return chunks;
+}
+
+// テスト7問・まとめ25問は従来どおり。練習帳だけ実用案の字数で分ける。
+function chunkEntriesForFormat(entries, fmt, boxCount, yomiStyle) {
+  if (fmt === "summary") return chunkArray(entries, 25);
+  if (fmt === "test") return chunkArray(entries, 7);
+  const bc = boxCount || Number($("boxCountSelect").value) || 6;
+  const ys = yomiStyle || radioVal("yomiStyle") || "first";
+  return chunkWorkbookEntries(entries, bc, ys);
+}
+
 function workbookReading(entry, info, yomiStyle) {
   const ch = entry.chars[0] || entry.text;
   let rec = null;
@@ -3597,29 +3706,15 @@ function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, 
     const hasPhrase = phraseChars.length >= 2;
     return { entry, info, phraseChars, hasPhrase };
   });
-  // 書くマスは必ず正方形にする。A4横の内容領域（267×184mm、画面・印刷共通）から
-  // マスの一辺を逆算し、マス数が多いほど小さく、少ないほど大きくする。
+  // 書くマスは必ず正方形にする。マスの一辺は改ページ判定と同じ計算
+  // （workbookCellMm、実際の列数の合計）で逆算する。
   // 余った幅・高さはカード間隔と上下左右の余白へ均等に配る（.wb-board側）。
-  const contentWidthMm = 267;
-  const boardHeightMm = 172; // 内容高184 − 見出し行9 − 安全側の余り3
-  const borderMm = 1.06; // カード枠2px×2
-  const gutterMm = 1.4; // 2列のときの列間
-  const minGapMm = 4; // カード間・両端に最低限あける間隔
-  const cardCount = Math.max(1, prepared.length);
-  const maxCols = prepared.some(p => p.hasPhrase) ? 2 : 1;
-  // 見出し（大きな漢字＋読み）の高さもマス数に合わせて調整する
-  const baseHeadMm = { 4: 34, 6: 29, 8: 25, 10: 22 }[boxCount]
-    || Math.max(20, 34 - (boxCount - 4) * 2);
-  const cellByHeightMm = (boardHeightMm - baseHeadMm - borderMm) / boxCount;
-  const cellByWidthMm = (contentWidthMm - (cardCount + 1) * minGapMm
-    - cardCount * ((maxCols - 1) * gutterMm + borderMm)) / (cardCount * maxCols);
-  // 切り捨てて、丸めで内容領域を超えないようにする
-  const cellMm = Math.floor(Math.min(cellByHeightMm, cellByWidthMm) * 10) / 10;
-  // カード幅は列数に合わせてマスをぴったり包む幅にする。
-  // 音・訓すべての読みを出すときだけ、見出しが収まる最低幅を保つ
+  const colsList = prepared.map(p => p.hasPhrase ? 2 : 1);
+  const baseHeadMm = workbookBaseHeadMm(boxCount);
+  const cellMm = workbookCellMm(colsList, boxCount);
   // 高さに余りがあるとき（4マス・2列など）は見出しを少し広げ、残りは上下余白へ
   const headMm = Math.max(18, Math.min(baseHeadMm + 6,
-    Math.floor((boardHeightMm - boxCount * cellMm - borderMm) * 10) / 10));
+    Math.floor((WB_BOARD_HEIGHT_MM - boxCount * cellMm - WB_BORDER_MM) * 10) / 10));
   const cellFontPx = Math.min(76, Math.max(20, Math.round(cellMm * 3.7795 * 0.6)));
 
   prepared.forEach(({ entry, info, phraseChars, hasPhrase }) => {
@@ -3629,9 +3724,7 @@ function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, 
     card.dataset.boxCount = String(boxCount);
     card.dataset.cellMm = String(cellMm);
     const cols = hasPhrase ? 2 : 1;
-    const cardWidthMm = Math.max(
-      cols * cellMm + (cols - 1) * gutterMm + borderMm,
-      yomiStyle === "all" ? 32 : 0);
+    const cardWidthMm = workbookCardWidthMm(cols, cellMm, yomiStyle);
     card.style.width = cardWidthMm + "mm";
 
     const head = document.createElement("div");
@@ -3645,7 +3738,7 @@ function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, 
     const reading = workbookReading(entry, info, yomiStyle);
     wbYomi.textContent = reading;
     // 読みの列数を見積もり、大きな漢字と読みがカード幅に収まる文字サイズにする
-    const cardInnerMm = cardWidthMm - borderMm;
+    const cardInnerMm = cardWidthMm - WB_BORDER_MM;
     let yomiFontPx = yomiStyle === "all" ? 10 : 12;
     let bigFontPx = 24;
     for (const candPx of [yomiFontPx, 10, 9, 8.5].filter((v, i, a) => v <= yomiFontPx && a.indexOf(v) === i)) {
@@ -3668,7 +3761,7 @@ function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, 
     const gridWrap = document.createElement("div");
     gridWrap.className = "wb-grid-wrap";
     gridWrap.style.gridTemplateColumns = hasPhrase
-      ? cellMm + "mm " + gutterMm + "mm " + cellMm + "mm"
+      ? cellMm + "mm " + WB_GUTTER_MM + "mm " + cellMm + "mm"
       : cellMm + "mm";
 
     const makeCell = (text, light, answer) => {
@@ -3738,9 +3831,9 @@ function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, 
   return sheet;
 }
 
-function updateControlStates(entries) {
+function updateControlStates(entries, chunks) {
   const fmt = radioVal("format");
-  const mode = radioVal("mode");
+  const yomiStyle = radioVal("yomiStyle") || "first";
   $("wbOptions").style.display = fmt === "workbook" ? "flex" : "none";
   $("summaryOptions").style.display = fmt === "summary" ? "flex" : "none";
   $("jukugoCheck").disabled = fmt === "workbook";
@@ -3748,7 +3841,15 @@ function updateControlStates(entries) {
     el.disabled = fmt === "workbook";
   });
   const boxCount = Number($("boxCountSelect").value) || 6;
-  $("wbCountNote").textContent = "語がある漢字は2列×" + boxCount + "段、語がない漢字は1列×" + boxCount + "段です。";
+  const caps = workbookCaps(boxCount, yomiStyle);
+  let wbNote = (yomiStyle === "all" ? "音・訓すべてでは見出しの読みのため、" : "")
+    + "語がない漢字は1列×" + boxCount + "段で1枚に" + caps.overall + "字、"
+    + "語がある漢字は2列×" + boxCount + "段で1枚に" + caps.twoCol + "字までです。"
+    + "混在するときはカードの幅に合わせて1枚の字数が変わります。";
+  if (fmt === "workbook" && entries.length && chunks) {
+    wbNote += "今の選択は" + entries.length + "字で" + chunks.length + "枚です。";
+  }
+  $("wbCountNote").textContent = wbNote;
   $("printBtn").disabled = !entries.length;
   $("printBtn").textContent = entries.length ? "A4印刷" : "漢字を選んでください";
 }
@@ -3763,10 +3864,13 @@ function renderPages() {
   const printAnswer = $("printAnswerCheck").checked;
   const title = ($("titleInput").value || "かん字を書きましょう").trim();
   const entries = getTargetEntries();
-  updateControlStates(entries);
-
-  const perPage = fmt === "summary" ? 25 : fmt === "test" ? 7 : 4;
-  const chunks = chunkArray(entries, perPage);
+  const chunks = chunkEntriesForFormat(entries, fmt, boxCount, yomiStyle);
+  updateControlStates(entries, chunks);
+  const chunkOffsets = [];
+  chunks.reduce((offset, chunk) => {
+    chunkOffsets.push(offset);
+    return offset + chunk.length;
+  }, 0);
   const wrap = $("pagesWrap");
   wrap.innerHTML = "";
 
@@ -3774,7 +3878,7 @@ function renderPages() {
     const sheetTitle = answerSheet ? title + "（解答）" : title;
     const sheetShowAns = answerSheet ? true : showAns;
     const sheet = fmt === "summary"
-      ? buildSummarySheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle, i * perPage)
+      ? buildSummarySheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle, chunkOffsets[i])
       : fmt === "test"
         ? buildTestSheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle)
         : buildWorkbookSheet(chunk, i, total, sheetTitle, boxCount, trace, sheetShowAns, yomiStyle);
