@@ -1,0 +1,3954 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>漢字プリント作成ツール</title>
+<style>
+  :root {
+    --bg: #eef2f7;
+    --card: #ffffff;
+    --ink: #111827;
+    --muted: #4b5563;
+    --primary: #1d4ed8;
+    --accent: #0f766e;
+    --border: #cbd5e1;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .app {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 46px 1fr;
+    overflow: hidden;
+  }
+  header {
+    background: #1e3a8a;
+    color: #fff;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 16px;
+    letter-spacing: 0.03em;
+  }
+  header .sub {
+    font-size: 12px;
+    opacity: 0.9;
+  }
+  .workspace {
+    display: grid;
+    grid-template-columns: 368px 1fr;
+    height: calc(100vh - 46px);
+    overflow: hidden;
+  }
+  .controls {
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    padding: 10px 12px;
+    overflow-y: auto;
+    font-size: 12.5px;
+  }
+  .sec {
+    margin-bottom: 9px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .sec-title {
+    font-weight: 700;
+    font-size: 12px;
+    color: #1e3a8a;
+    margin-bottom: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  select, input[type="text"], input[type="password"], textarea {
+    width: 100%;
+    font-size: 12.5px;
+    padding: 5px 7px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    background: #fff;
+  }
+  textarea { height: 48px; resize: vertical; }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 7px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #f8fafc;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .picker {
+    display: grid;
+    grid-template-columns: repeat(9, 1fr);
+    gap: 3px;
+    max-height: 116px;
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fafafa;
+  }
+  .k-btn {
+    padding: 3px 0;
+    font-size: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    background: #fff;
+    cursor: pointer;
+  }
+  .k-btn.sel {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  button {
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button:hover { background: #f1f5f9; }
+  button.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  button.accent { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.danger { color: #b91c1c; border-color: #fca5a5; background: #fef2f2; }
+  button:disabled, select:disabled, input:disabled { opacity: 0.45; cursor: not-allowed; }
+  .chip:has(input:disabled) { opacity: 0.45; cursor: not-allowed; }
+  .k-btn.supplement { background: #fff7ed; color: #9a3412; border: 2px dashed #ea580c; font-weight: 700; }
+  .k-btn.sel.omitted { background: #dbeafe; color: #64748b; border-color: #bfdbfe; opacity: 0.55; }
+  #reshuffleSummaryBtn { margin-top: 5px; }
+  .selection-note { font-size: 11px; color: #7c2d12; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 6px; padding: 5px 7px; margin-top: 5px; line-height: 1.45; white-space: pre-line; }
+  .selection-note:empty { display: none; }
+  .empty-sheet { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #334155; text-align: center; }
+  .empty-sheet strong { font-size: 24px; }
+  .confirm-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.45); display: flex; align-items: center; justify-content: center; z-index: 50; padding: 20px; }
+  .confirm-box { background: #fff; border-radius: 10px; padding: 18px; max-width: 420px; width: 100%; box-shadow: 0 18px 50px rgba(0,0,0,0.25); }
+  .confirm-box p { margin: 0 0 14px; line-height: 1.6; font-size: 14px; white-space: pre-line; }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+  .status-note {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    line-height: 1.35;
+  }
+  .toast-msg {
+    font-size: 11.5px;
+    color: #1e3a8a;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 5px 8px;
+    margin-top: 6px;
+  }
+
+  /* 手動微調整欄 */
+  .fine-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .fine-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 7px;
+    background: #f8fafc;
+  }
+  .fine-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .fine-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .fine-card input, .fine-card select {
+    font-size: 11.5px;
+    padding: 3px 5px;
+  }
+  .fine-field { display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 700; color: #334155; min-width: 0; }
+  .fine-field input, .fine-field select { width: 100%; }
+  .mini-btn {
+    padding: 2px 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  /* 1画面プレビュー */
+  .preview-pane {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    background: #dde3ec;
+  }
+  .preview-bar {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 6px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .preview-stage {
+    flex: 1;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+  }
+  .pages-wrap {
+    transform-origin: top left;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* A4横向きシート（固定） */
+  .sheet {
+    width: 297mm;
+    min-height: 210mm;
+    background: #fff;
+    border: 1px solid #94a3b8;
+    padding: 7mm 9mm;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.12);
+    color: #111;
+    display: flex;
+    flex-direction: column;
+    page-break-after: always;
+    break-after: page;
+  }
+  .sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .sheet-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    margin-bottom: 5px;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 3px;
+    flex-shrink: 0;
+  }
+
+  /* テスト：縦書き（右→左）・枠の右横にひらがなの読みを常時表示 */
+  .sheet-title {
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+  }
+  .sheet-note {
+    font-size: 11px;
+    color: #333;
+    margin-left: 10px;
+  }
+  .sheet-top { flex-wrap: wrap; gap: 4px 12px; }
+  .test-board {
+    flex: 1;
+    min-height: 184mm;
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 5mm;
+  }
+  .test-col {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 182mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+  }
+  .test-num {
+    width: 24px;
+    height: 24px;
+    border: 1.3px solid #111;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .test-body {
+    writing-mode: horizontal-tb;
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: 0.05em;
+    flex: 1;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+  }
+  .test-text-seg {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    white-space: nowrap;
+  }
+  .test-read-inline {
+    writing-mode: vertical-rl;
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+  }
+  .test-read-kanji {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .test-read-paren {
+    font-size: 13px;
+    color: #111;
+  }
+  /* 枠＋右横の読み。読みの分だけ右へ寄せ、文と枠の中心線をそろえる */
+  .test-slot-wrap {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 3.5px;
+    margin: 2px 0 2px 21.5px;
+    flex-shrink: 0;
+  }
+  .test-box-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .test-boxes-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+  }
+  .test-slot-box {
+    width: 22mm;
+    height: 22mm;
+    border: 1.8px solid #111;
+    border-radius: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Yu Mincho", serif;
+    font-size: 22px;
+    font-weight: 700;
+    background: #fff;
+    margin-top: -1.8px;
+    flex-shrink: 0;
+  }
+  .test-slot-box:first-child {
+    margin-top: 0;
+  }
+  .test-slot-box.dashed-join {
+    border-top-style: dashed;
+  }
+  /* 熟語：外枠は1つの長方形、境目だけ点線 */
+  .test-boxes-stack.stacked {
+    border: 1.8px solid #111;
+    background: #fff;
+  }
+  .test-boxes-stack.stacked .test-slot-box {
+    border: none;
+    margin-top: 0;
+    width: calc(22mm - 3.6px);
+    height: calc(22mm - 1.8px);
+  }
+  .test-boxes-stack.stacked .test-slot-box.dashed-join {
+    border-top: 1.8px dashed #111;
+  }
+  .test-slot-box.rounded-single {
+    border-radius: 13px;
+    margin-top: 0;
+  }
+  .answer-vertical {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 0.12em;
+    line-height: 1.15;
+  }
+  /* 枠のすぐ右横：読みを枠の高さいっぱいに均等に広げる */
+  .test-side-col {
+    display: flex;
+    flex-direction: column;
+    width: 18px;
+    flex-shrink: 0;
+  }
+  .test-side-seg {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    font-size: 12.5px;
+    line-height: 1;
+    color: #111827;
+    font-weight: 600;
+  }
+  .test-side-seg span { display: block; }
+  .test-side-seg.spread { justify-content: space-around; gap: 0; }
+  .test-end-circle {
+    width: 9px;
+    height: 9px;
+    border: 1.2px solid #111;
+    border-radius: 50%;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  /* まとめ：横長の段を点線で区切り、各段は右→左 */
+  .summary-board {
+    flex: 1;
+    min-height: 182mm;
+    display: flex;
+    flex-direction: column;
+    border-top: 1.5px dotted #555;
+  }
+  .summary-board.bands-1 { --sum-box: 22mm; --sum-font: 21px; --sum-read: 12.5px; --sum-num: 24px; }
+  .summary-board.bands-2 { --sum-box: 18mm; --sum-font: 19px; --sum-read: 11.5px; --sum-num: 22px; }
+  .summary-board.bands-3 { --sum-box: 15mm; --sum-font: 16px; --sum-read: 10.5px; --sum-num: 19px; }
+  .summary-board.bands-4 { --sum-box: 12.5mm; --sum-font: 14px; --sum-read: 9.5px; --sum-num: 17px; }
+  .sum-band {
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: row-reverse;
+    border-bottom: 1.5px dotted #555;
+  }
+  .sum-q {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 2px 2px;
+    overflow: hidden;
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
+  }
+  .sum-q + .sum-q { border-right: 1px dotted #9ca3af; }
+  .sum-num {
+    width: var(--sum-num);
+    height: var(--sum-num);
+    border: 1.2px solid #111;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--sum-num) * 0.62);
+    font-weight: 700;
+    line-height: 1;
+    flex-shrink: 0;
+    margin-bottom: 3px;
+  }
+  .sum-body {
+    flex: 1;
+    width: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px;
+    font-size: var(--sum-font);
+    line-height: 1.18;
+    letter-spacing: 0.04em;
+  }
+  .sum-text {
+    flex-shrink: 0;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    white-space: nowrap;
+  }
+  .sum-target-text {
+    flex-shrink: 0;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: calc(var(--sum-font) * 1.25);
+  }
+  .sum-slot-wrap {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 2.5px;
+    margin: 1px 0 1px 15.5px;
+    flex-shrink: 0;
+  }
+  .sum-boxes {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .sum-boxes.stacked {
+    border: 1.6px solid #111;
+    background: #fff;
+  }
+  .sum-box {
+    width: var(--sum-box);
+    height: var(--sum-box);
+    border: 1.6px solid #111;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--sum-box) * 0.62);
+    font-weight: 700;
+    line-height: 1;
+    background: #fff;
+    flex-shrink: 0;
+  }
+  .sum-boxes.stacked .sum-box {
+    border: none;
+    width: calc(var(--sum-box) - 3.2px);
+    height: calc(var(--sum-box) - 1.6px);
+  }
+  .sum-boxes.stacked .sum-box.dashed-join { border-top: 1.6px dashed #111; }
+  .sum-box::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    border-top: 1px dashed #9ca3af;
+  }
+  .sum-box::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 50%;
+    border-left: 1px dashed #9ca3af;
+  }
+  .sum-box .answer-text, .sum-bracket .answer-text {
+    position: relative;
+    z-index: 1;
+  }
+  /* 送り仮名のある言葉：縦長のカギ括弧枠 */
+  .sum-bracket {
+    width: var(--sum-box);
+    border-left: 1.8px solid #111;
+    border-right: 1.8px solid #111;
+    background-color: #fff;
+    background-image:
+      linear-gradient(#111, #111), linear-gradient(#111, #111),
+      linear-gradient(#111, #111), linear-gradient(#111, #111);
+    background-size: 7px 1.8px;
+    background-position: top left, top right, bottom left, bottom right;
+    background-repeat: no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(var(--sum-box) * 0.52);
+    font-weight: 700;
+    line-height: 1.15;
+    flex-shrink: 0;
+  }
+  .sum-side-col {
+    display: flex;
+    flex-direction: column;
+    width: 13px;
+    flex-shrink: 0;
+  }
+  .summary-board .test-side-seg { font-size: var(--sum-read); }
+
+  /* 練習帳：右→左 漢字カード列 */
+  .wb-board {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 4mm;
+  }
+  .wb-card {
+    flex: 0 0 63mm;
+    width: 63mm;
+    max-width: 63mm;
+    border: 2px solid #111;
+    display: flex;
+    flex-direction: column;
+  }
+  .wb-head {
+    border-bottom: 2px solid #111;
+    height: 34mm;
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 3px;
+    flex-shrink: 0;
+  }
+  .wb-big {
+    font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
+    font-size: 64px;
+    line-height: 1;
+  }
+  .wb-yomi {
+    writing-mode: vertical-rl;
+    font-size: 12px;
+    line-height: 1.12;
+    max-height: 31mm;
+    overflow: visible;
+    min-width: 14px;
+    max-width: 96px;
+    white-space: normal;
+    word-break: break-all;
+  }
+  .wb-grid-wrap {
+    display: grid;
+    align-items: stretch;
+    justify-content: center;
+    width: 100%;
+  }
+  .wb-col {
+    display: flex;
+    flex-direction: column;
+  }
+  .wb-gutter {
+    border-left: 1px solid #111;
+    border-right: 1px solid #111;
+    background: #fafafa;
+  }
+  .wb-cell {
+    aspect-ratio: 1 / 1;
+    border-bottom: 1.5px solid #111;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: "Yu Mincho", serif;
+    font-size: 46px;
+    line-height: 1;
+  }
+  .wb-cell.compact { font-size: 36px; }
+  .wb-cell:last-child { border-bottom: none; }
+  .wb-cell::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: 50%;
+    border-top: 1px dashed #9ca3af;
+  }
+  .wb-cell::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0; left: 50%;
+    border-left: 1px dashed #9ca3af;
+  }
+  .trace-light { color: rgba(17, 24, 39, 0.28); }
+  .answer-text { color: #1d4ed8; font-weight: 700; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 900px) {
+    .app { height: auto; overflow: visible; }
+    .workspace {
+      grid-template-columns: minmax(0, 1fr);
+      height: auto;
+      overflow: visible;
+    }
+    .controls { border-right: none; border-bottom: 1px solid var(--border); overflow: visible; }
+    .preview-pane { height: auto; }
+    .preview-bar { flex-wrap: wrap; }
+    .preview-stage { align-items: flex-start; }
+    header .sub { display: none; }
+  }
+
+  @media print {
+    html, body, .app, .workspace, .preview-pane, .preview-stage, .pages-wrap {
+      height: auto; overflow: visible; background: #fff; padding: 0; margin: 0; display: block;
+    }
+    header, .controls, .preview-bar, .toast-msg { display: none !important; }
+    .pages-wrap { transform: none !important; gap: 0; width: auto !important; height: auto !important; }
+    .confirm-overlay { display: none !important; }
+    .sheet { border: none; box-shadow: none; padding: 5mm 7mm; width: 281mm; min-height: 0; height: 194mm; overflow: hidden; }
+    .test-board, .summary-board { min-height: 0; flex: 1; }
+    .test-col { height: auto; align-self: stretch; }
+    .wb-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: A4 landscape; margin: 8mm; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>漢字プリント作成ツール</h1>
+    <span class="sub">選択漢字から熟語・まとめテスト</span>
+  </header>
+
+  <div class="workspace">
+    <aside class="controls">
+      <div class="sec">
+        <div class="sec-title">学年・種類・形式</div>
+        <div class="row" style="margin-bottom:5px;">
+          <select id="gradeSelect" style="flex:1;">
+            <option value="1">1年（80字）</option>
+            <option value="2">2年（160字）</option>
+            <option value="3">3年（200字）</option>
+            <option value="4">4年（202字）</option>
+            <option value="5">5年（193字）</option>
+            <option value="6">6年（191字）</option>
+          </select>
+        </div>
+        <div class="status-note" style="margin:0 0 5px;">1〜6年（1,026字）の音読み・訓読み・例文を収録済み</div>
+        <div class="row" style="margin-bottom:5px;">
+          <label class="chip"><input type="radio" name="mode" value="write" checked> 書き</label>
+          <label class="chip"><input type="radio" name="mode" value="read"> 読み</label>
+          <label class="chip"><input type="radio" name="format" value="test" checked> テスト</label>
+          <label class="chip"><input type="radio" name="format" value="workbook"> 練習帳</label>
+          <label class="chip"><input type="radio" name="format" value="summary"> まとめ</label>
+        </div>
+        <div class="row" style="margin-bottom:5px;">
+          <label class="chip"><input type="radio" name="yomiStyle" value="first" checked> ひらがな読み（1つ）</label>
+          <label class="chip"><input type="radio" name="yomiStyle" value="all"> 音・訓すべて</label>
+          <label class="chip"><input type="checkbox" id="jukugoCheck" checked> 熟語で出題</label>
+        </div>
+        <div class="row" id="wbOptions" style="display:none;">
+          <select id="boxCountSelect" style="width:auto;">
+            <option value="4">4マス（4段）</option>
+            <option value="6" selected>6マス（6段）</option>
+            <option value="8">8マス（8段）</option>
+            <option value="10">10マス（10段）</option>
+          </select>
+          <label class="chip"><input type="radio" name="trace" value="trace" checked> うす字</label>
+          <label class="chip"><input type="radio" name="trace" value="sample"> 見本のみ</label>
+          <label class="chip"><input type="radio" name="trace" value="none"> なし</label>
+          <span class="status-note" id="wbCountNote" style="width:100%;margin:0;"></span>
+        </div>
+        <div class="row" id="summaryOptions" style="display:none;">
+          <span>問題数：</span>
+          <select id="summaryCountSelect" style="width:auto;">
+            <option value="5">5問</option>
+            <option value="10">10問</option>
+            <option value="15">15問</option>
+            <option value="20">20問</option>
+            <option value="25" selected>25問</option>
+            <option value="30">30問</option>
+            <option value="35">35問</option>
+            <option value="40">40問</option>
+            <option value="45">45問</option>
+            <option value="50">50問</option>
+          </select>
+          <span>文の長さ：</span>
+          <select id="summaryLengthSelect" style="width:auto;">
+            <option value="5">5字まで</option>
+            <option value="7" selected>7字まで</option>
+            <option value="10">10字まで</option>
+            <option value="0">制限なし</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">題名・解答表示</div>
+        <input type="text" id="titleInput" value="かん字を書きましょう" style="margin-bottom:5px;">
+        <label class="chip"><input type="checkbox" id="showAnswerCheck"> 四角の中に答えを表示</label>
+        <label class="chip"><input type="checkbox" id="printAnswerCheck"> 解答も一緒に印刷</label>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title"><span>漢字選択（<span id="selCount">0</span>字）</span></div>
+        <div class="row" style="margin-bottom:4px;">
+          <button type="button" id="first7Btn">先頭7字</button>
+          <button type="button" id="first8Btn">先頭8字</button>
+          <button type="button" id="allSelectBtn">全選択</button>
+          <button type="button" id="clearBtn">解除</button>
+        </div>
+        <div class="picker" id="picker"></div>
+        <div class="row" style="margin-top:5px;">
+          <select id="rangeSelect" style="flex:1;" aria-label="10字ずつの範囲"></select>
+          <button type="button" id="rangeSelectBtn">この10字を選ぶ</button>
+        </div>
+        <textarea id="customInput" placeholder="追加の漢字や熟語（例：送直回分 校庭）熟語は空白で区切ってください" style="margin-top:5px;"></textarea>
+        <div class="selection-note" id="selectionNote" role="status"></div>
+        <button type="button" class="mini-btn hidden" id="reshuffleSummaryBtn">ランダムに選び直す</button>
+      </div>
+
+      <div class="sec">
+        <div class="sec-title">
+          <span>手動微調整欄（熟語・送り仮名・横の読み）</span>
+          <button type="button" class="mini-btn" id="clearOverridesBtn">微調整リセット</button>
+        </div>
+        <div class="fine-list" id="fineList"></div>
+      </div>
+
+      <div class="row" style="margin-bottom:6px;">
+        <button type="button" class="accent" id="printBtn" style="flex:1;">A4印刷</button>
+      </div>
+      <div class="row">
+        <button type="button" id="exportBtn">保存</button>
+        <button type="button" id="importBtn">読込</button>
+        <input type="file" id="importFile" accept=".json" class="hidden">
+        <button type="button" class="danger" id="resetBtn">全消去</button>
+      </div>
+      <div id="toastMsg" class="toast-msg hidden"></div>
+    </aside>
+
+    <section class="preview-pane">
+      <div class="preview-bar">
+        <span id="infoText">プレビュー（A4固定）</span>
+        <div class="row">
+          <span>縮小率：</span>
+          <input type="range" id="zoomRange" min="25" max="100" value="65" style="width:110px;">
+          <span id="zoomLabel">65%</span>
+        </div>
+      </div>
+      <div class="preview-stage">
+        <div class="pages-wrap" id="pagesWrap"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="confirm-overlay hidden" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmMsg">
+  <div class="confirm-box">
+    <p id="confirmMsg"></p>
+    <div class="confirm-actions">
+      <button type="button" id="confirmCancelBtn">キャンセル</button>
+      <button type="button" class="danger" id="confirmOkBtn">実行する</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = "kanji_print_v21_local";
+
+const KANJI_YOMI_DATA = {
+  1: {
+    "一":{on:["イチ","イツ"],kun:["ひと","ひとつ"]},"右":{on:["ウ","ユウ"],kun:["みぎ"]},"雨":{on:["ウ"],kun:["あめ","あま-"]},
+    "円":{on:["エン"],kun:["まる","まるい","まど","まどか"]},"王":{on:["オウ"],kun:[]},"音":{on:["オン","イン"],kun:["おと","ね"]},
+    "下":{on:["カ","ゲ"],kun:["した","しも","もと","さげる","さがる","くだす","くだる","おろす","おりる"]},
+    "火":{on:["カ"],kun:["ひ","ほ-"]},"花":{on:["カ","ケ"],kun:["はな"]},"貝":{on:["バイ"],kun:["かい"]},
+    "学":{on:["ガク"],kun:["まなぶ"]},"気":{on:["キ","ケ"],kun:[]},"九":{on:["キュウ","ク"],kun:["ここの","ここのつ"]},
+    "休":{on:["キュウ"],kun:["やすむ","やすまる","やすめる"]},"玉":{on:["ギョク"],kun:["たま"]},
+    "金":{on:["キン","コン","ゴン"],kun:["かね","かな-"]},"空":{on:["クウ"],kun:["そら","あく","あき","から","すく","すかす","むなしい"]},
+    "月":{on:["ガツ","ゲツ"],kun:["つき"]},"犬":{on:["ケン"],kun:["いぬ"]},"見":{on:["ケン"],kun:["みる","みせる","みえる"]},
+    "五":{on:["ゴ"],kun:["いつ","いつつ"]},"口":{on:["コウ","ク"],kun:["くち"]},"校":{on:["コウ"],kun:[]},
+    "左":{on:["サ"],kun:["ひだり"]},"三":{on:["サン"],kun:["み","みっつ"]},"山":{on:["サン","セン"],kun:["やま"]},
+    "子":{on:["シ","ス"],kun:["こ","ね"]},"四":{on:["シ"],kun:["よ","よっつ","よん"]},"糸":{on:["シ"],kun:["いと"]},
+    "字":{on:["ジ"],kun:["あざ"]},"耳":{on:["ジ"],kun:["みみ"]},"七":{on:["シチ"],kun:["なな","ななつ","なの"]},
+    "車":{on:["シャ"],kun:["くるま"]},"手":{on:["シュ","ズ"],kun:["て","た-"]},"十":{on:["ジュウ","ジッ","ジュッ"],kun:["とお","そ"]},
+    "出":{on:["シュツ","スイ"],kun:["でる","だす"]},"女":{on:["ジョ","ニョ","ニョウ"],kun:["おんな","め"]},
+    "小":{on:["ショウ"],kun:["ちいさい","こ-","お-"]},"上":{on:["ジョウ","ショウ"],kun:["うえ","うわ-","かみ","あげる","あがる","のぼる"]},
+    "森":{on:["シン"],kun:["もり"]},"水":{on:["スイ"],kun:["みず","みな-"]},"正":{on:["セイ","ショウ"],kun:["ただしい","ただす","まさ"]},
+    "生":{on:["セイ","ショウ"],kun:["いきる","いかす","いける","うまれる","うむ","はえる","はやす","き","なま"]},
+    "青":{on:["セイ","ショウ"],kun:["あお","あおい"]},"夕":{on:["セキ"],kun:["ゆう"]},"石":{on:["セキ","シャク","コク"],kun:["いし"]},
+    "赤":{on:["セキ","シャク"],kun:["あか","あかい","あからむ","あからめる"]},"千":{on:["セン"],kun:["ち"]},
+    "川":{on:["セン"],kun:["かわ"]},"先":{on:["セン"],kun:["さき","まず"]},"早":{on:["ソウ","サッ"],kun:["はやい","はやまる","はやめる","さ-"]},
+    "草":{on:["ソウ"],kun:["くさ"]},"足":{on:["ソク"],kun:["あし","たる","たす","たりる"]},"村":{on:["ソン"],kun:["むら"]},
+    "大":{on:["ダイ","タイ"],kun:["おおきい","おお-"]},"男":{on:["ダン","ナン"],kun:["おとこ","お"]},"竹":{on:["チク"],kun:["たけ"]},
+    "中":{on:["チュウ"],kun:["なか","うち","あたる"]},"虫":{on:["チュウ"],kun:["むし"]},"天":{on:["テン"],kun:["あめ","あま-"]},
+    "田":{on:["デン"],kun:["た"]},"土":{on:["ド","ト"],kun:["つち"]},"二":{on:["ニ","ジ"],kun:["ふた","ふたつ"]},
+    "日":{on:["ニチ","ジツ"],kun:["ひ","-び","-か"]},"人":{on:["ジン","ニン"],kun:["ひと"]},"入":{on:["ニュウ"],kun:["はいる","いる","いれる"]},
+    "年":{on:["ネン"],kun:["とし"]},"白":{on:["ハク","ビャク"],kun:["しろ","しら-","しろい"]},"八":{on:["ハチ"],kun:["や","やっつ","よう"]},
+    "百":{on:["ヒャク"],kun:["もも"]},"文":{on:["ブン","モン"],kun:["ふみ"]},"木":{on:["モク","ボク"],kun:["き","こ-"]},
+    "本":{on:["ホン"],kun:["もと"]},"町":{on:["チョウ"],kun:["まち"]},"名":{on:["メイ","ミョウ"],kun:["な"]},
+    "目":{on:["モク","ボク"],kun:["め","ま-"]},"立":{on:["リツ","リュウ"],kun:["たつ","たてる"]},"力":{on:["リョク","リキ"],kun:["ちから"]},
+    "林":{on:["リン"],kun:["はやし"]},"六":{on:["ロク"],kun:["む","むっつ","むい"]}
+  },
+  2: {
+    "引":{on:["イン"],kun:["ひく","ひける"]},"羽":{on:["ウ"],kun:["はね","は","わ"]},
+    "雲":{on:["ウン"],kun:["くも"]},"園":{on:["エン"],kun:["その"]},"遠":{on:["エン","オン"],kun:["とおい"]},
+    "何":{on:["カ"],kun:["なに","なん"]},"科":{on:["カ"],kun:[]},"夏":{on:["カ","ゲ"],kun:["なつ"]},
+    "家":{on:["カ","ケ"],kun:["いえ","や","うち"]},"歌":{on:["カ"],kun:["うた","うたう"]},"画":{on:["ガ","カク"],kun:[]},
+    "回":{on:["カイ"],kun:["まわる","まわす"]},"会":{on:["カイ","エ"],kun:["あう"]},"海":{on:["カイ"],kun:["うみ"]},
+    "絵":{on:["カイ","エ"],kun:[]},"外":{on:["ガイ","ゲ"],kun:["そと","ほか","はずす","はずれる"]},
+    "角":{on:["カク"],kun:["かど","つの"]},"楽":{on:["ガク","ラク"],kun:["たのしい","たのしむ"]},
+    "活":{on:["カツ"],kun:[]},"間":{on:["カン","ケン"],kun:["あいだ","ま"]},
+    "丸":{on:["ガン"],kun:["まる","まるい","まるめる"]},"岩":{on:["ガン"],kun:["いわ"]},
+    "顔":{on:["ガン"],kun:["かお"]},"汽":{on:["キ"],kun:[]},"記":{on:["キ"],kun:["しるす"]},
+    "帰":{on:["キ"],kun:["かえる","かえす"]},"弓":{on:["キュウ"],kun:["ゆみ"]},"牛":{on:["ギュウ"],kun:["うし"]},
+    "魚":{on:["ギョ"],kun:["さかな","うお"]},"京":{on:["キョウ","ケイ","キン"],kun:["みやこ"]},
+    "強":{on:["キョウ","ゴウ"],kun:["つよい","しいる"]},"教":{on:["キョウ"],kun:["おしえる","おそわる"]},
+    "近":{on:["キン"],kun:["ちかい"]},"兄":{on:["ケイ","キョウ"],kun:["あに"]},"形":{on:["ケイ","ギョウ"],kun:["かた","かたち"]},
+    "計":{on:["ケイ"],kun:["はかる"]},"元":{on:["ゲン","ガン"],kun:["もと"]},"言":{on:["ゲン","ゴン"],kun:["いう","こと"]},
+    "原":{on:["ゲン"],kun:["はら"]},"戸":{on:["コ"],kun:["と"]},"古":{on:["コ"],kun:["ふるい"]},
+    "午":{on:["ゴ"],kun:[]},"後":{on:["ゴ","コウ"],kun:["のち","うしろ","あと"]},
+    "語":{on:["ゴ"],kun:["かたる","かたられる"]},"工":{on:["コウ","ク"],kun:[]},"公":{on:["コウ"],kun:["おおやけ"]},
+    "広":{on:["コウ"],kun:["ひろい","ひろめる","ひろがる"]},"交":{on:["コウ"],kun:["まじる","まざる","まぜる","かわす"]},
+    "光":{on:["コウ"],kun:["ひかり","ひかる"]},"考":{on:["コウ"],kun:["かんがえる"]},
+    "行":{on:["コウ","ギョウ","アン"],kun:["いく","ゆく","おこなう"]},
+    "高":{on:["コウ"],kun:["たかい","たかまる","たかめる"]},"黄":{on:["コウ","オウ"],kun:["き","こ-"]},
+    "合":{on:["ゴウ","ガッ","カッ"],kun:["あう","あわせる"]},"谷":{on:["コク"],kun:["たに"]},
+    "国":{on:["コク"],kun:["くに"]},"黒":{on:["コク"],kun:["くろ","くろい"]},"今":{on:["コン","キン"],kun:["いま"]},
+    "才":{on:["サイ"],kun:[]},"細":{on:["サイ"],kun:["ほそい","こまかい"]},
+    "算":{on:["サン"],kun:[]},"止":{on:["シ"],kun:["とまる","とめる"]},"市":{on:["シ"],kun:["いち"]},
+    "矢":{on:["シ"],kun:["や"]},"作":{on:["サク","サ"],kun:["つくる"]},"思":{on:["シ"],kun:["おもう"]},
+    "紙":{on:["シ"],kun:["かみ"]},"寺":{on:["ジ"],kun:["てら"]},"自":{on:["ジ","シ"],kun:["みずから"]},
+    "時":{on:["ジ"],kun:["とき"]},"室":{on:["シツ"],kun:["むろ"]},"社":{on:["シャ"],kun:["やしろ"]},
+    "姉":{on:["シ"],kun:["あね"]},"弱":{on:["ジャク"],kun:["よわい","よわる","よわめる"]},
+    "首":{on:["シュ"],kun:["くび"]},"週":{on:["シュウ"],kun:[]},"春":{on:["シュン"],kun:["はる"]},
+    "書":{on:["ショ"],kun:["かく"]},"少":{on:["ショウ"],kun:["すくない","すこし"]},
+    "秋":{on:["シュウ"],kun:["あき"]},"雪":{on:["セツ"],kun:["ゆき"]},"数":{on:["スウ","ス"],kun:["かず","かぞえる"]},
+    "西":{on:["セイ","サイ"],kun:["にし"]},"声":{on:["セイ","ショウ"],kun:["こえ"]},"星":{on:["セイ","ショウ"],kun:["ほし"]},
+    "晴":{on:["セイ"],kun:["はれる","はらす"]},"切":{on:["セツ","サイ"],kun:["きる","きれる"]},
+    "図":{on:["ズ","ト"],kun:["はかる"]},"色":{on:["ショク","シキ"],kun:["いろ"]},
+    "食":{on:["ショク","ジキ"],kun:["くう","くらう","たべる"]},
+    "心":{on:["シン"],kun:["こころ"]},"新":{on:["シン"],kun:["あたらしい","あらた","にい-"]},
+    "親":{on:["シン"],kun:["おや","したしい","したしむ"]},"場":{on:["ジョウ"],kun:["ば"]},
+    "船":{on:["セン"],kun:["ふね","ふな-"]},"前":{on:["ゼン"],kun:["まえ"]},"組":{on:["ソ"],kun:["くむ","くみ"]},
+    "走":{on:["ソウ"],kun:["はしる"]},"多":{on:["タ"],kun:["おおい"]},"線":{on:["セン"],kun:[]},
+    "太":{on:["タイ","タ"],kun:["ふとい","ふとる"]},"体":{on:["タイ","テイ"],kun:["からだ"]},
+    "台":{on:["ダイ","タイ"],kun:[]},"地":{on:["チ","ジ"],kun:[]},"池":{on:["チ"],kun:["いけ"]},
+    "知":{on:["チ"],kun:["しる"]},"茶":{on:["チャ","サ"],kun:[]},"昼":{on:["チュウ"],kun:["ひる"]},
+    "長":{on:["チョウ"],kun:["ながい"]},"鳥":{on:["チョウ"],kun:["とり"]},"朝":{on:["チョウ"],kun:["あさ"]},
+    "直":{on:["チョク","ジキ"],kun:["なおす","なおる","ただちに"]},
+    "通":{on:["ツウ","ツ"],kun:["とおる","とおす","かよう"]},
+    "弟":{on:["テイ","ダイ"],kun:["おとうと"]},"店":{on:["テン"],kun:["みせ"]},
+    "点":{on:["テン"],kun:[]},"電":{on:["デン"],kun:[]},"刀":{on:["トウ"],kun:["かたな"]},
+    "冬":{on:["トウ"],kun:["ふゆ"]},"当":{on:["トウ"],kun:["あたる","あてる"]},
+    "東":{on:["トウ"],kun:["ひがし"]},"答":{on:["トウ"],kun:["こたえる","こたえ"]},
+    "頭":{on:["トウ","ズ","ト"],kun:["あたま","かしら"]},
+    "同":{on:["ドウ"],kun:["おなじ"]},"道":{on:["ドウ"],kun:["みち"]},"内":{on:["ナイ","ダイ"],kun:["うち"]},
+    "南":{on:["ナン"],kun:["みなみ"]},"肉":{on:["ニク"],kun:[]},"馬":{on:["バ"],kun:["うま","ま-"]},
+    "売":{on:["バイ"],kun:["うる","うれる"]},"買":{on:["バイ"],kun:["かう"]},
+    "麦":{on:["バク"],kun:["むぎ"]},"半":{on:["ハン"],kun:["なかば"]},"読":{on:["ドク","トク","トウ"],kun:["よむ"]},
+    "番":{on:["バン"],kun:[]},"父":{on:["フ"],kun:["ちち"]},"風":{on:["フウ","フ"],kun:["かぜ","かざ-"]},
+    "分":{on:["ブン","フン","ブ"],kun:["わける","わかれる","わかる"]},
+    "聞":{on:["ブン","モン"],kun:["きく","きこえる"]},"米":{on:["ベイ","マイ"],kun:["こめ"]},
+    "歩":{on:["ホ","ブ","フ"],kun:["あるく","あゆむ"]},"母":{on:["ボ"],kun:["はは"]},
+    "方":{on:["ホウ"],kun:["かた","-がた"]},"北":{on:["ホク"],kun:["きた"]},
+    "毎":{on:["マイ"],kun:[]},"妹":{on:["マイ"],kun:["いもうと"]},"万":{on:["マン","バン"],kun:[]},
+    "明":{on:["メイ","ミョウ"],kun:["あかるい","あける","あく"]},
+    "鳴":{on:["メイ"],kun:["なく","なる","ならす"]},"毛":{on:["モウ"],kun:["け"]},
+    "門":{on:["モン"],kun:["かど"]},"夜":{on:["ヤ"],kun:["よる","よ"]},
+    "野":{on:["ヤ"],kun:["の"]},"友":{on:["ユウ"],kun:["とも"]},"用":{on:["ヨウ"],kun:["もちいる"]},
+    "曜":{on:["ヨウ"],kun:[]},"来":{on:["ライ"],kun:["くる","きたる"]},"里":{on:["リ"],kun:["さと"]},
+    "理":{on:["リ"],kun:[]},"話":{on:["ワ"],kun:["はなす","はなし"]}
+  },
+  3: {
+    "悪":{on:["アク", "オ"],kun:["わるい"]},"安":{on:["アン"],kun:["やすい"]},"暗":{on:["アン"],kun:["くらい"]},"医":{on:["イ"],kun:[]},
+    "委":{on:["イ"],kun:["ゆだねる"]},"意":{on:["イ"],kun:[]},"育":{on:["イク"],kun:["そだつ", "そだてる", "はぐくむ"]},"員":{on:["イン"],kun:[]},
+    "院":{on:["イン"],kun:[]},"飲":{on:["イン"],kun:["のむ"]},"運":{on:["ウン"],kun:["はこぶ"]},"泳":{on:["エイ"],kun:["およぐ"]},
+    "駅":{on:["エキ"],kun:[]},"央":{on:["オウ"],kun:[]},"横":{on:["オウ"],kun:["よこ"]},"屋":{on:["オク"],kun:["や"]},
+    "温":{on:["オン"],kun:["あたたか", "あたたかい", "あたたまる", "あたためる"]},"化":{on:["カ", "ケ"],kun:["ばける", "ばかす"]},"荷":{on:["カ"],kun:["に"]},"界":{on:["カイ"],kun:[]},
+    "開":{on:["カイ"],kun:["ひらく", "ひらける", "あく", "あける"]},"階":{on:["カイ"],kun:[]},"寒":{on:["カン"],kun:["さむい"]},"感":{on:["カン"],kun:[]},
+    "漢":{on:["カン"],kun:[]},"館":{on:["カン"],kun:["やかた"]},"岸":{on:["ガン"],kun:["きし"]},"起":{on:["キ"],kun:["おきる", "おこる", "おこす"]},
+    "期":{on:["キ", "ゴ"],kun:[]},"客":{on:["キャク", "カク"],kun:[]},"究":{on:["キュウ"],kun:["きわめる"]},"急":{on:["キュウ"],kun:["いそぐ"]},
+    "級":{on:["キュウ"],kun:[]},"宮":{on:["キュウ", "グウ", "ク"],kun:["みや"]},"球":{on:["キュウ"],kun:["たま"]},"去":{on:["キョ", "コ"],kun:["さる"]},
+    "橋":{on:["キョウ"],kun:["はし"]},"業":{on:["ギョウ", "ゴウ"],kun:["わざ"]},"曲":{on:["キョク"],kun:["まがる", "まげる"]},"局":{on:["キョク"],kun:[]},
+    "銀":{on:["ギン"],kun:[]},"区":{on:["ク"],kun:[]},"苦":{on:["ク"],kun:["くるしい", "くるしむ", "くるしめる", "にがい", "にがる"]},"具":{on:["グ"],kun:[]},
+    "君":{on:["クン"],kun:["きみ"]},"係":{on:["ケイ"],kun:["かかる", "かかり"]},"軽":{on:["ケイ"],kun:["かるい", "かろやか"]},"血":{on:["ケツ"],kun:["ち"]},
+    "決":{on:["ケツ"],kun:["きめる", "きまる"]},"研":{on:["ケン"],kun:["とぐ"]},"県":{on:["ケン"],kun:[]},"庫":{on:["コ", "ク"],kun:[]},
+    "湖":{on:["コ"],kun:["みずうみ"]},"向":{on:["コウ"],kun:["むく", "むける", "むかう", "むこう"]},"幸":{on:["コウ"],kun:["さいわい", "さち", "しあわせ"]},"港":{on:["コウ"],kun:["みなと"]},
+    "号":{on:["ゴウ"],kun:[]},"祭":{on:["サイ"],kun:["まつる", "まつり"]},"根":{on:["コン"],kun:["ね"]},"皿":{on:[],kun:["さら"]},
+    "仕":{on:["シ", "ジ"],kun:["つかえる"]},"死":{on:["シ"],kun:["しぬ"]},"使":{on:["シ"],kun:["つかう"]},"始":{on:["シ"],kun:["はじめる", "はじまる"]},
+    "指":{on:["シ"],kun:["ゆび", "さす"]},"歯":{on:["シ"],kun:["は"]},"詩":{on:["シ"],kun:[]},"次":{on:["ジ", "シ"],kun:["つぐ", "つぎ"]},
+    "事":{on:["ジ", "ズ"],kun:["こと"]},"持":{on:["ジ"],kun:["もつ"]},"式":{on:["シキ"],kun:[]},"実":{on:["ジツ"],kun:["み", "みのる"]},
+    "写":{on:["シャ"],kun:["うつす", "うつる"]},"者":{on:["シャ"],kun:["もの"]},"主":{on:["シュ", "ス"],kun:["ぬし", "おも"]},"守":{on:["シュ", "ス"],kun:["まもる", "もり"]},
+    "取":{on:["シュ"],kun:["とる"]},"受":{on:["ジュ"],kun:["うける", "うかる"]},"酒":{on:["シュ"],kun:["さけ", "さか"]},"州":{on:["シュウ"],kun:["す"]},
+    "拾":{on:["シュウ", "ジュウ"],kun:["ひろう"]},"終":{on:["シュウ"],kun:["おわる", "おえる"]},"習":{on:["シュウ"],kun:["ならう"]},"集":{on:["シュウ"],kun:["あつまる", "あつめる", "つどう"]},
+    "住":{on:["ジュウ"],kun:["すむ", "すまう"]},"重":{on:["ジュウ", "チョウ"],kun:["え", "おもい", "かさねる", "かさなる"]},"宿":{on:["シュク"],kun:["やど", "やどる", "やどす"]},"所":{on:["ショ"],kun:["ところ"]},
+    "暑":{on:["ショ"],kun:["あつい"]},"助":{on:["ジョ"],kun:["たすける", "たすかる", "すけ"]},"昭":{on:["ショウ"],kun:[]},"消":{on:["ショウ"],kun:["きえる", "けす"]},
+    "商":{on:["ショウ"],kun:["あきなう"]},"章":{on:["ショウ"],kun:[]},"勝":{on:["ショウ"],kun:["かつ", "まさる"]},"乗":{on:["ジョウ"],kun:["のる", "のせる"]},
+    "植":{on:["ショク"],kun:["うえる", "うわる"]},"申":{on:["シン"],kun:["もうす"]},"身":{on:["シン"],kun:["み"]},"神":{on:["シン", "ジン"],kun:["かみ", "かん", "こう"]},
+    "真":{on:["シン"],kun:["ま"]},"深":{on:["シン"],kun:["ふかい", "ふかまる", "ふかめる"]},"進":{on:["シン"],kun:["すすむ", "すすめる"]},"世":{on:["セイ", "セ"],kun:["よ"]},
+    "整":{on:["セイ"],kun:["ととのえる", "ととのう"]},"昔":{on:["セキ", "シャク"],kun:["むかし"]},"全":{on:["ゼン"],kun:["まったく", "すべて"]},"相":{on:["ソウ", "ショウ"],kun:["あい"]},
+    "送":{on:["ソウ"],kun:["おくる"]},"想":{on:["ソウ", "ソ"],kun:[]},"息":{on:["ソク"],kun:["いき"]},"速":{on:["ソク"],kun:["はやい", "はやめる", "はやまる", "すみやか"]},
+    "族":{on:["ゾク"],kun:[]},"他":{on:["タ"],kun:["ほか"]},"打":{on:["ダ"],kun:["うつ"]},"対":{on:["タイ", "ツイ"],kun:[]},
+    "待":{on:["タイ"],kun:["まつ"]},"代":{on:["ダイ", "タイ"],kun:["かわる", "かえる", "よ", "しろ"]},"第":{on:["ダイ"],kun:[]},"題":{on:["ダイ"],kun:[]},
+    "談":{on:["ダン"],kun:[]},"着":{on:["チャク", "ジャク"],kun:["きる", "きせる", "つく", "つける"]},"短":{on:["タン"],kun:["みじかい"]},"炭":{on:["タン"],kun:["すみ"]},
+    "注":{on:["チュウ"],kun:["そそぐ"]},"柱":{on:["チュウ"],kun:["はしら"]},"丁":{on:["チョウ", "テイ"],kun:[]},"帳":{on:["チョウ"],kun:[]},
+    "調":{on:["チョウ"],kun:["しらべる", "ととのう", "ととのえる"]},"追":{on:["ツイ"],kun:["おう"]},"定":{on:["テイ", "ジョウ"],kun:["さだめる", "さだまる", "さだか"]},"庭":{on:["テイ"],kun:["にわ"]},
+    "笛":{on:["テキ"],kun:["ふえ"]},"鉄":{on:["テツ"],kun:[]},"転":{on:["テン"],kun:["ころがる", "ころげる", "ころがす", "ころぶ"]},"都":{on:["ト", "ツ"],kun:["みやこ"]},
+    "度":{on:["ド", "ト", "タク"],kun:["たび"]},"投":{on:["トウ"],kun:["なげる"]},"豆":{on:["トウ", "ズ"],kun:["まめ"]},"島":{on:["トウ"],kun:["しま"]},
+    "登":{on:["トウ", "ト"],kun:["のぼる"]},"湯":{on:["トウ"],kun:["ゆ"]},"等":{on:["トウ"],kun:["ひとしい"]},"動":{on:["ドウ"],kun:["うごく", "うごかす"]},
+    "童":{on:["ドウ"],kun:["わらべ"]},"農":{on:["ノウ"],kun:[]},"波":{on:["ハ"],kun:["なみ"]},"配":{on:["ハイ"],kun:["くばる"]},
+    "倍":{on:["バイ"],kun:[]},"箱":{on:[],kun:["はこ"]},"畑":{on:[],kun:["はた", "はたけ"]},"発":{on:["ハツ", "ホツ"],kun:[]},
+    "反":{on:["ハン", "ホン", "タン"],kun:["そる", "そらす"]},"坂":{on:["ハン"],kun:["さか"]},"板":{on:["ハン", "バン"],kun:["いた"]},"皮":{on:["ヒ"],kun:["かわ"]},
+    "悲":{on:["ヒ"],kun:["かなしい", "かなしむ"]},"美":{on:["ビ"],kun:["うつくしい"]},"鼻":{on:["ビ"],kun:["はな"]},"筆":{on:["ヒツ"],kun:["ふで"]},
+    "品":{on:["ヒン"],kun:["しな"]},"表":{on:["ヒョウ"],kun:["おもて", "あらわす", "あらわれる"]},"秒":{on:["ビョウ"],kun:[]},"病":{on:["ビョウ", "ヘイ"],kun:["やむ", "やまい"]},
+    "氷":{on:["ヒョウ"],kun:["こおり", "ひ"]},"負":{on:["フ"],kun:["まける", "まかす", "おう"]},"部":{on:["ブ"],kun:[]},"服":{on:["フク"],kun:[]},
+    "福":{on:["フク"],kun:[]},"物":{on:["ブツ", "モツ"],kun:["もの"]},"平":{on:["ヘイ", "ビョウ"],kun:["たいら", "ひら"]},"返":{on:["ヘン"],kun:["かえす", "かえる"]},
+    "勉":{on:["ベン"],kun:[]},"放":{on:["ホウ"],kun:["はなす", "はなつ", "はなれる", "ほうる"]},"味":{on:["ミ"],kun:["あじ", "あじわう"]},"命":{on:["メイ", "ミョウ"],kun:["いのち"]},
+    "面":{on:["メン"],kun:["おも", "おもて", "つら"]},"問":{on:["モン"],kun:["とう", "とい", "とん"]},"役":{on:["ヤク", "エキ"],kun:[]},"薬":{on:["ヤク"],kun:["くすり"]},
+    "遊":{on:["ユウ", "ユ"],kun:["あそぶ"]},"油":{on:["ユ"],kun:["あぶら"]},"有":{on:["ユウ", "ウ"],kun:["ある"]},"予":{on:["ヨ"],kun:[]},
+    "由":{on:["ユ", "ユウ", "ユイ"],kun:["よし"]},"羊":{on:["ヨウ"],kun:["ひつじ"]},"洋":{on:["ヨウ"],kun:[]},"葉":{on:["ヨウ"],kun:["は"]},
+    "陽":{on:["ヨウ"],kun:[]},"様":{on:["ヨウ"],kun:["さま"]},"落":{on:["ラク"],kun:["おちる", "おとす"]},"流":{on:["リュウ", "ル"],kun:["ながれる", "ながす"]},
+    "旅":{on:["リョ"],kun:["たび"]},"両":{on:["リョウ"],kun:[]},"緑":{on:["リョク", "ロク"],kun:["みどり"]},"礼":{on:["レイ", "ライ"],kun:[]},
+    "列":{on:["レツ"],kun:[]},"練":{on:["レン"],kun:["ねる"]},"路":{on:["ロ"],kun:["じ"]},"和":{on:["ワ", "オ"],kun:["やわらぐ", "やわらげる", "なごむ", "なごやか"]}
+  },
+  4: {
+    "愛":{on:["アイ"],kun:[]},"案":{on:["アン"],kun:[]},"以":{on:["イ"],kun:[]},"衣":{on:["イ"],kun:["ころも"]},
+    "位":{on:["イ"],kun:["くらい"]},"茨":{on:[],kun:["いばら"]},"印":{on:["イン"],kun:["しるし"]},"英":{on:["エイ"],kun:[]},
+    "栄":{on:["エイ"],kun:["さかえる", "はえ", "はえる"]},"媛":{on:["エン"],kun:[]},"塩":{on:["エン"],kun:["しお"]},"岡":{on:[],kun:["おか"]},
+    "億":{on:["オク"],kun:[]},"加":{on:["カ"],kun:["くわえる", "くわわる"]},"果":{on:["カ"],kun:["はたす", "はてる", "はて"]},"貨":{on:["カ"],kun:[]},
+    "課":{on:["カ"],kun:[]},"芽":{on:["ガ"],kun:["め"]},"賀":{on:["ガ"],kun:[]},"改":{on:["カイ"],kun:["あらためる", "あらたまる"]},
+    "械":{on:["カイ"],kun:[]},"害":{on:["ガイ"],kun:[]},"街":{on:["ガイ", "カイ"],kun:["まち"]},"各":{on:["カク"],kun:["おのおの"]},
+    "覚":{on:["カク"],kun:["おぼえる", "さます", "さめる"]},"潟":{on:[],kun:["かた"]},"完":{on:["カン"],kun:[]},"官":{on:["カン"],kun:[]},
+    "管":{on:["カン"],kun:["くだ"]},"関":{on:["カン"],kun:["せき", "かかわる"]},"観":{on:["カン"],kun:[]},"願":{on:["ガン"],kun:["ねがう"]},
+    "岐":{on:["キ"],kun:[]},"希":{on:["キ"],kun:[]},"季":{on:["キ"],kun:[]},"旗":{on:["キ"],kun:["はた"]},
+    "器":{on:["キ"],kun:["うつわ"]},"機":{on:["キ"],kun:["はた"]},"議":{on:["ギ"],kun:[]},"求":{on:["キュウ"],kun:["もとめる"]},
+    "泣":{on:["キュウ"],kun:["なく"]},"給":{on:["キュウ"],kun:[]},"挙":{on:["キョ"],kun:["あげる", "あがる"]},"漁":{on:["ギョ", "リョウ"],kun:[]},
+    "共":{on:["キョウ"],kun:["とも"]},"協":{on:["キョウ"],kun:[]},"鏡":{on:["キョウ"],kun:["かがみ"]},"競":{on:["キョウ", "ケイ"],kun:["きそう", "せる"]},
+    "極":{on:["キョク", "ゴク"],kun:["きわめる", "きわまる", "きわみ"]},"熊":{on:[],kun:["くま"]},"訓":{on:["クン"],kun:[]},"軍":{on:["グン"],kun:[]},
+    "郡":{on:["グン"],kun:[]},"群":{on:["グン"],kun:["むれる", "むれ", "むら"]},"径":{on:["ケイ"],kun:[]},"景":{on:["ケイ"],kun:[]},
+    "芸":{on:["ゲイ"],kun:[]},"欠":{on:["ケツ"],kun:["かける", "かく"]},"結":{on:["ケツ"],kun:["むすぶ", "ゆう", "ゆわえる"]},"建":{on:["ケン", "コン"],kun:["たてる", "たつ"]},
+    "健":{on:["ケン"],kun:["すこやか"]},"験":{on:["ケン", "ゲン"],kun:[]},"固":{on:["コ"],kun:["かためる", "かたまる", "かたい"]},"功":{on:["コウ", "ク"],kun:[]},
+    "好":{on:["コウ"],kun:["このむ", "すく"]},"香":{on:["コウ", "キョウ"],kun:["か", "かおり", "かおる"]},"候":{on:["コウ"],kun:["そうろう"]},"康":{on:["コウ"],kun:[]},
+    "佐":{on:["サ"],kun:[]},"差":{on:["サ"],kun:["さす"]},"菜":{on:["サイ"],kun:["な"]},"最":{on:["サイ"],kun:["もっとも"]},
+    "埼":{on:[],kun:["さい"]},"材":{on:["ザイ"],kun:[]},"崎":{on:[],kun:["さき"]},"昨":{on:["サク"],kun:[]},
+    "札":{on:["サツ"],kun:["ふだ"]},"刷":{on:["サツ"],kun:["する"]},"察":{on:["サツ"],kun:[]},"参":{on:["サン"],kun:["まいる"]},
+    "産":{on:["サン"],kun:["うむ", "うまれる", "うぶ"]},"散":{on:["サン"],kun:["ちる", "ちらす", "ちらかす", "ちらかる"]},"残":{on:["ザン"],kun:["のこる", "のこす"]},"氏":{on:["シ"],kun:["うじ"]},
+    "司":{on:["シ"],kun:[]},"試":{on:["シ"],kun:["こころみる", "ためす"]},"児":{on:["ジ", "ニ"],kun:[]},"治":{on:["ジ", "チ"],kun:["おさめる", "おさまる", "なおる", "なおす"]},
+    "滋":{on:["ジ"],kun:[]},"辞":{on:["ジ"],kun:["やめる"]},"鹿":{on:[],kun:["しか", "か"]},"失":{on:["シツ"],kun:["うしなう"]},
+    "借":{on:["シャク"],kun:["かりる"]},"種":{on:["シュ"],kun:["たね"]},"周":{on:["シュウ"],kun:["まわり"]},"祝":{on:["シュク", "シュウ"],kun:["いわう"]},
+    "順":{on:["ジュン"],kun:[]},"初":{on:["ショ"],kun:["はじめ", "はじめて", "はつ", "うい", "そめる"]},"松":{on:["ショウ"],kun:["まつ"]},"笑":{on:["ショウ"],kun:["わらう", "えむ"]},
+    "唱":{on:["ショウ"],kun:["となえる"]},"焼":{on:["ショウ"],kun:["やく", "やける"]},"照":{on:["ショウ"],kun:["てる", "てらす", "てれる"]},"城":{on:["ジョウ"],kun:["しろ"]},
+    "縄":{on:["ジョウ"],kun:["なわ"]},"臣":{on:["シン", "ジン"],kun:[]},"信":{on:["シン"],kun:[]},"井":{on:["セイ", "ショウ"],kun:["い"]},
+    "成":{on:["セイ", "ジョウ"],kun:["なる", "なす"]},"省":{on:["セイ", "ショウ"],kun:["かえりみる", "はぶく"]},"清":{on:["セイ", "ショウ"],kun:["きよい", "きよまる", "きよめる"]},"静":{on:["セイ", "ジョウ"],kun:["しず", "しずか", "しずまる", "しずめる"]},
+    "席":{on:["セキ"],kun:[]},"積":{on:["セキ"],kun:["つむ", "つもる"]},"折":{on:["セツ"],kun:["おる", "おり", "おれる"]},"節":{on:["セツ", "セチ"],kun:["ふし"]},
+    "説":{on:["セツ", "ゼイ"],kun:["とく"]},"浅":{on:["セン"],kun:["あさい"]},"戦":{on:["セン"],kun:["いくさ", "たたかう"]},"選":{on:["セン"],kun:["えらぶ"]},
+    "然":{on:["ゼン", "ネン"],kun:[]},"争":{on:["ソウ"],kun:["あらそう"]},"倉":{on:["ソウ"],kun:["くら"]},"巣":{on:["ソウ"],kun:["す"]},
+    "束":{on:["ソク"],kun:["たば"]},"側":{on:["ソク"],kun:["がわ"]},"続":{on:["ゾク"],kun:["つづく", "つづける"]},"卒":{on:["ソツ"],kun:[]},
+    "孫":{on:["ソン"],kun:["まご"]},"帯":{on:["タイ"],kun:["おびる", "おび"]},"隊":{on:["タイ"],kun:[]},"達":{on:["タツ"],kun:[]},
+    "単":{on:["タン"],kun:[]},"置":{on:["チ"],kun:["おく"]},"仲":{on:["チュウ"],kun:["なか"]},"沖":{on:["チュウ"],kun:["おき"]},
+    "兆":{on:["チョウ"],kun:["きざす", "きざし"]},"低":{on:["テイ"],kun:["ひくい", "ひくめる", "ひくまる"]},"底":{on:["テイ"],kun:["そこ"]},"的":{on:["テキ"],kun:["まと"]},
+    "典":{on:["テン"],kun:[]},"伝":{on:["デン"],kun:["つたわる", "つたえる", "つたう"]},"徒":{on:["ト"],kun:[]},"努":{on:["ド"],kun:["つとめる"]},
+    "灯":{on:["トウ"],kun:["ひ"]},"働":{on:["ドウ"],kun:["はたらく"]},"特":{on:["トク"],kun:[]},"徳":{on:["トク"],kun:[]},
+    "栃":{on:[],kun:["とち"]},"奈":{on:["ナ"],kun:[]},"梨":{on:[],kun:["なし"]},"熱":{on:["ネツ"],kun:["あつい"]},
+    "念":{on:["ネン"],kun:[]},"敗":{on:["ハイ"],kun:["やぶれる"]},"梅":{on:["バイ"],kun:["うめ"]},"博":{on:["ハク", "バク"],kun:[]},
+    "阪":{on:["ハン"],kun:[]},"飯":{on:["ハン"],kun:["めし"]},"飛":{on:["ヒ"],kun:["とぶ", "とばす"]},"必":{on:["ヒツ"],kun:["かならず"]},
+    "票":{on:["ヒョウ"],kun:[]},"標":{on:["ヒョウ"],kun:[]},"不":{on:["フ", "ブ"],kun:[]},"夫":{on:["フ", "フウ"],kun:["おっと"]},
+    "付":{on:["フ"],kun:["つける", "つく"]},"府":{on:["フ"],kun:[]},"阜":{on:["フ"],kun:[]},"富":{on:["フ", "フウ"],kun:["とむ", "とみ"]},
+    "副":{on:["フク"],kun:[]},"兵":{on:["ヘイ", "ヒョウ"],kun:[]},"別":{on:["ベツ"],kun:["わかれる"]},"辺":{on:["ヘン"],kun:["あたり", "べ"]},
+    "変":{on:["ヘン"],kun:["かわる", "かえる"]},"便":{on:["ベン", "ビン"],kun:["たより"]},"包":{on:["ホウ"],kun:["つつむ"]},"法":{on:["ホウ", "ハッ", "ホッ"],kun:[]},
+    "望":{on:["ボウ", "モウ"],kun:["のぞむ"]},"牧":{on:["ボク"],kun:["まき"]},"末":{on:["マツ", "バツ"],kun:["すえ"]},"満":{on:["マン"],kun:["みちる", "みたす"]},
+    "未":{on:["ミ"],kun:[]},"民":{on:["ミン"],kun:["たみ"]},"無":{on:["ム", "ブ"],kun:["ない"]},"約":{on:["ヤク"],kun:[]},
+    "勇":{on:["ユウ"],kun:["いさむ"]},"要":{on:["ヨウ"],kun:["かなめ", "いる"]},"養":{on:["ヨウ"],kun:["やしなう"]},"浴":{on:["ヨク"],kun:["あびる", "あびせる"]},
+    "利":{on:["リ"],kun:["きく"]},"陸":{on:["リク"],kun:[]},"良":{on:["リョウ"],kun:["よい"]},"料":{on:["リョウ"],kun:[]},
+    "量":{on:["リョウ"],kun:["はかる"]},"輪":{on:["リン"],kun:["わ"]},"類":{on:["ルイ"],kun:["たぐい"]},"令":{on:["レイ"],kun:[]},
+    "冷":{on:["レイ"],kun:["つめたい", "ひえる", "ひや", "ひやす", "ひやかす", "さめる", "さます"]},"例":{on:["レイ"],kun:["たとえる"]},"連":{on:["レン"],kun:["つらなる", "つらねる", "つれる"]},"老":{on:["ロウ"],kun:["おいる", "ふける"]},
+    "労":{on:["ロウ"],kun:[]},"録":{on:["ロク"],kun:[]}
+  },
+  5: {
+    "圧":{on:["アツ"],kun:[]},"囲":{on:["イ"],kun:["かこむ", "かこう"]},"移":{on:["イ"],kun:["うつる", "うつす"]},"因":{on:["イン"],kun:["よる"]},
+    "永":{on:["エイ"],kun:["ながい"]},"営":{on:["エイ"],kun:["いとなむ"]},"衛":{on:["エイ"],kun:[]},"易":{on:["エキ", "イ"],kun:["やさしい"]},
+    "益":{on:["エキ", "ヤク"],kun:[]},"液":{on:["エキ"],kun:[]},"演":{on:["エン"],kun:[]},"応":{on:["オウ"],kun:["こたえる"]},
+    "往":{on:["オウ"],kun:[]},"桜":{on:["オウ"],kun:["さくら"]},"可":{on:["カ"],kun:[]},"仮":{on:["カ", "ケ"],kun:["かり"]},
+    "価":{on:["カ"],kun:["あたい"]},"河":{on:["カ"],kun:["かわ"]},"過":{on:["カ"],kun:["すぎる", "すごす", "あやまつ", "あやまち"]},"快":{on:["カイ"],kun:["こころよい"]},
+    "解":{on:["カイ", "ゲ"],kun:["とく", "とかす", "とける"]},"格":{on:["カク", "コウ"],kun:[]},"確":{on:["カク"],kun:["たしか", "たしかめる"]},"額":{on:["ガク"],kun:["ひたい"]},
+    "刊":{on:["カン"],kun:[]},"幹":{on:["カン"],kun:["みき"]},"慣":{on:["カン"],kun:["なれる", "ならす"]},"眼":{on:["ガン", "ゲン"],kun:["まなこ"]},
+    "紀":{on:["キ"],kun:[]},"基":{on:["キ"],kun:["もと", "もとい"]},"寄":{on:["キ"],kun:["よる", "よせる"]},"規":{on:["キ"],kun:[]},
+    "喜":{on:["キ"],kun:["よろこぶ"]},"技":{on:["ギ"],kun:["わざ"]},"義":{on:["ギ"],kun:[]},"逆":{on:["ギャク"],kun:["さか", "さからう"]},
+    "久":{on:["キュウ", "ク"],kun:["ひさしい"]},"旧":{on:["キュウ"],kun:[]},"救":{on:["キュウ"],kun:["すくう"]},"居":{on:["キョ"],kun:["いる"]},
+    "許":{on:["キョ"],kun:["ゆるす"]},"境":{on:["キョウ", "ケイ"],kun:["さかい"]},"均":{on:["キン"],kun:[]},"禁":{on:["キン"],kun:[]},
+    "句":{on:["ク"],kun:[]},"型":{on:["ケイ"],kun:["かた"]},"経":{on:["ケイ", "キョウ"],kun:["へる"]},"潔":{on:["ケツ"],kun:["いさぎよい"]},
+    "件":{on:["ケン"],kun:[]},"険":{on:["ケン"],kun:["けわしい"]},"検":{on:["ケン"],kun:[]},"限":{on:["ゲン"],kun:["かぎる"]},
+    "現":{on:["ゲン"],kun:["あらわれる", "あらわす"]},"減":{on:["ゲン"],kun:["へる", "へらす"]},"故":{on:["コ"],kun:["ゆえ"]},"個":{on:["コ"],kun:[]},
+    "護":{on:["ゴ"],kun:[]},"効":{on:["コウ"],kun:["きく"]},"厚":{on:["コウ"],kun:["あつい"]},"耕":{on:["コウ"],kun:["たがやす"]},
+    "航":{on:["コウ"],kun:[]},"鉱":{on:["コウ"],kun:[]},"構":{on:["コウ"],kun:["かまえる", "かまう"]},"興":{on:["コウ", "キョウ"],kun:["おこる", "おこす"]},
+    "講":{on:["コウ"],kun:[]},"告":{on:["コク"],kun:["つげる"]},"混":{on:["コン"],kun:["まじる", "まざる", "まぜる", "こむ"]},"査":{on:["サ"],kun:[]},
+    "再":{on:["サイ", "サ"],kun:["ふたたび"]},"災":{on:["サイ"],kun:["わざわい"]},"妻":{on:["サイ"],kun:["つま"]},"採":{on:["サイ"],kun:["とる"]},
+    "際":{on:["サイ"],kun:["きわ"]},"在":{on:["ザイ"],kun:["ある"]},"財":{on:["ザイ", "サイ"],kun:[]},"罪":{on:["ザイ"],kun:["つみ"]},
+    "殺":{on:["サツ", "サイ", "セツ"],kun:["ころす"]},"雑":{on:["ザツ", "ゾウ"],kun:[]},"酸":{on:["サン"],kun:["すい"]},"賛":{on:["サン"],kun:[]},
+    "士":{on:["シ"],kun:[]},"支":{on:["シ"],kun:["ささえる"]},"史":{on:["シ"],kun:[]},"志":{on:["シ"],kun:["こころざす", "こころざし"]},
+    "枝":{on:["シ"],kun:["えだ"]},"師":{on:["シ"],kun:[]},"資":{on:["シ"],kun:[]},"飼":{on:["シ"],kun:["かう"]},
+    "示":{on:["ジ", "シ"],kun:["しめす"]},"似":{on:["ジ"],kun:["にる"]},"識":{on:["シキ"],kun:[]},"質":{on:["シツ", "シチ", "チ"],kun:[]},
+    "舎":{on:["シャ"],kun:[]},"謝":{on:["シャ"],kun:["あやまる"]},"授":{on:["ジュ"],kun:["さずける", "さずかる"]},"修":{on:["シュウ", "シュ"],kun:["おさめる", "おさまる"]},
+    "述":{on:["ジュツ"],kun:["のべる"]},"術":{on:["ジュツ"],kun:[]},"準":{on:["ジュン"],kun:[]},"序":{on:["ジョ"],kun:[]},
+    "招":{on:["ショウ"],kun:["まねく"]},"証":{on:["ショウ"],kun:[]},"象":{on:["ショウ", "ゾウ"],kun:[]},"賞":{on:["ショウ"],kun:[]},
+    "条":{on:["ジョウ"],kun:[]},"状":{on:["ジョウ"],kun:[]},"常":{on:["ジョウ"],kun:["つね", "とこ"]},"情":{on:["ジョウ", "セイ"],kun:["なさけ"]},
+    "織":{on:["ショク", "シキ"],kun:["おる"]},"職":{on:["ショク"],kun:[]},"制":{on:["セイ"],kun:[]},"性":{on:["セイ", "ショウ"],kun:[]},
+    "政":{on:["セイ", "ショウ"],kun:["まつりごと"]},"勢":{on:["セイ"],kun:["いきおい"]},"精":{on:["セイ", "ショウ"],kun:[]},"製":{on:["セイ"],kun:[]},
+    "税":{on:["ゼイ"],kun:[]},"責":{on:["セキ"],kun:["せめる"]},"績":{on:["セキ"],kun:[]},"接":{on:["セツ"],kun:["つぐ"]},
+    "設":{on:["セツ"],kun:["もうける"]},"絶":{on:["ゼツ"],kun:["たえる", "たやす", "たつ"]},"祖":{on:["ソ"],kun:[]},"素":{on:["ソ", "ス"],kun:[]},
+    "総":{on:["ソウ"],kun:[]},"造":{on:["ゾウ"],kun:["つくる"]},"像":{on:["ゾウ"],kun:[]},"増":{on:["ゾウ"],kun:["ます", "ふえる", "ふやす"]},
+    "則":{on:["ソク"],kun:[]},"測":{on:["ソク"],kun:["はかる"]},"属":{on:["ゾク"],kun:[]},"率":{on:["ソツ", "リツ"],kun:["ひきいる"]},
+    "損":{on:["ソン"],kun:["そこなう", "そこねる"]},"貸":{on:["タイ"],kun:["かす"]},"態":{on:["タイ"],kun:[]},"団":{on:["ダン", "トン"],kun:[]},
+    "断":{on:["ダン"],kun:["たつ", "ことわる"]},"築":{on:["チク"],kun:["きずく"]},"貯":{on:["チョ"],kun:[]},"張":{on:["チョウ"],kun:["はる"]},
+    "停":{on:["テイ"],kun:[]},"提":{on:["テイ"],kun:["さげる"]},"程":{on:["テイ"],kun:["ほど"]},"適":{on:["テキ"],kun:[]},
+    "統":{on:["トウ"],kun:["すべる"]},"堂":{on:["ドウ"],kun:[]},"銅":{on:["ドウ"],kun:[]},"導":{on:["ドウ"],kun:["みちびく"]},
+    "得":{on:["トク"],kun:["える", "うる"]},"毒":{on:["ドク"],kun:[]},"独":{on:["ドク"],kun:["ひとり"]},"任":{on:["ニン"],kun:["まかせる", "まかす"]},
+    "燃":{on:["ネン"],kun:["もえる", "もやす", "もす"]},"能":{on:["ノウ"],kun:[]},"破":{on:["ハ"],kun:["やぶる", "やぶれる"]},"犯":{on:["ハン"],kun:["おかす"]},
+    "判":{on:["ハン", "バン"],kun:[]},"版":{on:["ハン"],kun:[]},"比":{on:["ヒ"],kun:["くらべる"]},"肥":{on:["ヒ"],kun:["こえる", "こえ", "こやす", "こやし"]},
+    "非":{on:["ヒ"],kun:[]},"費":{on:["ヒ"],kun:["ついやす", "ついえる"]},"備":{on:["ビ"],kun:["そなえる", "そなわる"]},"評":{on:["ヒョウ"],kun:[]},
+    "貧":{on:["ヒン", "ビン"],kun:["まずしい"]},"布":{on:["フ"],kun:["ぬの"]},"婦":{on:["フ"],kun:[]},"武":{on:["ブ", "ム"],kun:[]},
+    "復":{on:["フク"],kun:[]},"複":{on:["フク"],kun:[]},"仏":{on:["ブツ"],kun:["ほとけ"]},"粉":{on:["フン"],kun:["こ", "こな"]},
+    "編":{on:["ヘン"],kun:["あむ"]},"弁":{on:["ベン"],kun:[]},"保":{on:["ホ"],kun:["たもつ"]},"墓":{on:["ボ"],kun:["はか"]},
+    "報":{on:["ホウ"],kun:["むくいる"]},"豊":{on:["ホウ"],kun:["ゆたか"]},"防":{on:["ボウ"],kun:["ふせぐ"]},"貿":{on:["ボウ"],kun:[]},
+    "暴":{on:["ボウ", "バク"],kun:["あばく", "あばれる"]},"脈":{on:["ミャク"],kun:[]},"務":{on:["ム"],kun:["つとめる", "つとまる"]},"夢":{on:["ム"],kun:["ゆめ"]},
+    "迷":{on:["メイ"],kun:["まよう"]},"綿":{on:["メン"],kun:["わた"]},"輸":{on:["ユ"],kun:[]},"余":{on:["ヨ"],kun:["あまる", "あます"]},
+    "容":{on:["ヨウ"],kun:[]},"略":{on:["リャク"],kun:[]},"留":{on:["リュウ", "ル"],kun:["とめる", "とまる"]},"領":{on:["リョウ"],kun:[]},
+    "歴":{on:["レキ"],kun:[]}
+  },
+  6: {
+    "胃":{on:["イ"],kun:[]},"異":{on:["イ"],kun:["こと"]},"遺":{on:["イ", "ユイ"],kun:[]},"域":{on:["イキ"],kun:[]},
+    "宇":{on:["ウ"],kun:[]},"映":{on:["エイ"],kun:["うつる", "うつす", "はえる"]},"延":{on:["エン"],kun:["のびる", "のべる", "のばす"]},"沿":{on:["エン"],kun:["そう"]},
+    "恩":{on:["オン"],kun:[]},"我":{on:["ガ"],kun:["われ", "わ"]},"灰":{on:["カイ"],kun:["はい"]},"拡":{on:["カク"],kun:[]},
+    "革":{on:["カク"],kun:["かわ"]},"閣":{on:["カク"],kun:[]},"割":{on:["カツ"],kun:["わる", "わり", "われる", "さく"]},"株":{on:[],kun:["かぶ"]},
+    "干":{on:["カン"],kun:["ほす", "ひる"]},"巻":{on:["カン"],kun:["まく", "まき"]},"看":{on:["カン"],kun:[]},"簡":{on:["カン"],kun:[]},
+    "危":{on:["キ"],kun:["あぶない", "あやうい", "あやぶむ"]},"机":{on:["キ"],kun:["つくえ"]},"揮":{on:["キ"],kun:[]},"貴":{on:["キ"],kun:["たっとい", "とうとい", "たっとぶ", "とうとぶ"]},
+    "疑":{on:["ギ"],kun:["うたがう"]},"吸":{on:["キュウ"],kun:["すう"]},"供":{on:["キョウ", "ク"],kun:["そなえる", "とも"]},"胸":{on:["キョウ"],kun:["むね", "むな"]},
+    "郷":{on:["キョウ", "ゴウ"],kun:[]},"勤":{on:["キン", "ゴン"],kun:["つとめる", "つとまる"]},"筋":{on:["キン"],kun:["すじ"]},"系":{on:["ケイ"],kun:[]},
+    "敬":{on:["ケイ"],kun:["うやまう"]},"警":{on:["ケイ"],kun:[]},"劇":{on:["ゲキ"],kun:[]},"激":{on:["ゲキ"],kun:["はげしい"]},
+    "穴":{on:["ケツ"],kun:["あな"]},"券":{on:["ケン"],kun:[]},"絹":{on:["ケン"],kun:["きぬ"]},"権":{on:["ケン", "ゴン"],kun:[]},
+    "憲":{on:["ケン"],kun:[]},"源":{on:["ゲン"],kun:["みなもと"]},"厳":{on:["ゲン", "ゴン"],kun:["おごそか", "きびしい"]},"己":{on:["コ", "キ"],kun:["おのれ"]},
+    "呼":{on:["コ"],kun:["よぶ"]},"誤":{on:["ゴ"],kun:["あやまる"]},"后":{on:["コウ"],kun:[]},"孝":{on:["コウ"],kun:[]},
+    "皇":{on:["コウ", "オウ"],kun:[]},"紅":{on:["コウ", "ク"],kun:["べに", "くれない"]},"降":{on:["コウ"],kun:["おりる", "おろす", "ふる"]},"鋼":{on:["コウ"],kun:["はがね"]},
+    "刻":{on:["コク"],kun:["きざむ"]},"穀":{on:["コク"],kun:[]},"骨":{on:["コツ"],kun:["ほね"]},"困":{on:["コン"],kun:["こまる"]},
+    "砂":{on:["サ", "シャ"],kun:["すな"]},"座":{on:["ザ"],kun:["すわる"]},"済":{on:["サイ"],kun:["すむ", "すます"]},"裁":{on:["サイ"],kun:["たつ", "さばく"]},
+    "策":{on:["サク"],kun:[]},"冊":{on:["サツ", "サク"],kun:[]},"蚕":{on:["サン"],kun:["かいこ"]},"至":{on:["シ"],kun:["いたる"]},
+    "私":{on:["シ"],kun:["わたくし", "わたし"]},"姿":{on:["シ"],kun:["すがた"]},"視":{on:["シ"],kun:[]},"詞":{on:["シ"],kun:[]},
+    "誌":{on:["シ"],kun:[]},"磁":{on:["ジ"],kun:[]},"射":{on:["シャ"],kun:["いる"]},"捨":{on:["シャ"],kun:["すてる"]},
+    "尺":{on:["シャク"],kun:[]},"若":{on:["ジャク", "ニャク"],kun:["わかい", "もしくは"]},"樹":{on:["ジュ"],kun:[]},"収":{on:["シュウ"],kun:["おさめる", "おさまる"]},
+    "宗":{on:["シュウ", "ソウ"],kun:[]},"就":{on:["シュウ", "ジュ"],kun:["つく", "つける"]},"衆":{on:["シュウ", "シュ"],kun:[]},"従":{on:["ジュウ", "ショウ", "ジュ"],kun:["したがう", "したがえる"]},
+    "縦":{on:["ジュウ"],kun:["たて"]},"縮":{on:["シュク"],kun:["ちぢむ", "ちぢまる", "ちぢめる", "ちぢれる", "ちぢらす"]},"熟":{on:["ジュク"],kun:["うれる"]},"純":{on:["ジュン"],kun:[]},
+    "処":{on:["ショ"],kun:[]},"署":{on:["ショ"],kun:[]},"諸":{on:["ショ"],kun:[]},"除":{on:["ジョ", "ジ"],kun:["のぞく"]},
+    "承":{on:["ショウ"],kun:["うけたまわる"]},"将":{on:["ショウ"],kun:[]},"傷":{on:["ショウ"],kun:["きず", "いたむ", "いためる"]},"障":{on:["ショウ"],kun:["さわる"]},
+    "蒸":{on:["ジョウ"],kun:["むす", "むれる", "むらす"]},"針":{on:["シン"],kun:["はり"]},"仁":{on:["ジン", "ニ"],kun:[]},"垂":{on:["スイ"],kun:["たれる", "たらす"]},
+    "推":{on:["スイ"],kun:["おす"]},"寸":{on:["スン"],kun:[]},"盛":{on:["セイ", "ジョウ"],kun:["もる", "さかる", "さかん"]},"聖":{on:["セイ"],kun:[]},
+    "誠":{on:["セイ"],kun:["まこと"]},"舌":{on:["ゼツ"],kun:["した"]},"宣":{on:["セン"],kun:[]},"専":{on:["セン"],kun:["もっぱら"]},
+    "泉":{on:["セン"],kun:["いずみ"]},"洗":{on:["セン"],kun:["あらう"]},"染":{on:["セン"],kun:["そめる", "そまる", "しみる", "しみ"]},"銭":{on:["セン"],kun:["ぜに"]},
+    "善":{on:["ゼン"],kun:["よい"]},"奏":{on:["ソウ"],kun:["かなでる"]},"窓":{on:["ソウ"],kun:["まど"]},"創":{on:["ソウ"],kun:["つくる"]},
+    "装":{on:["ソウ", "ショウ"],kun:["よそおう"]},"層":{on:["ソウ"],kun:[]},"操":{on:["ソウ"],kun:["みさお", "あやつる"]},"蔵":{on:["ゾウ"],kun:["くら"]},
+    "臓":{on:["ゾウ"],kun:[]},"存":{on:["ソン", "ゾン"],kun:[]},"尊":{on:["ソン"],kun:["たっとい", "とうとい", "たっとぶ", "とうとぶ"]},"退":{on:["タイ"],kun:["しりぞく", "しりぞける"]},
+    "宅":{on:["タク"],kun:[]},"担":{on:["タン"],kun:["かつぐ", "になう"]},"探":{on:["タン"],kun:["さぐる", "さがす"]},"誕":{on:["タン"],kun:[]},
+    "段":{on:["ダン"],kun:[]},"暖":{on:["ダン"],kun:["あたたか", "あたたかい", "あたたまる", "あたためる"]},"値":{on:["チ"],kun:["ね", "あたい"]},"宙":{on:["チュウ"],kun:[]},
+    "忠":{on:["チュウ"],kun:[]},"著":{on:["チョ"],kun:["あらわす", "いちじるしい"]},"庁":{on:["チョウ"],kun:[]},"頂":{on:["チョウ"],kun:["いただく", "いただき"]},
+    "腸":{on:["チョウ"],kun:[]},"潮":{on:["チョウ"],kun:["しお"]},"賃":{on:["チン"],kun:[]},"痛":{on:["ツウ"],kun:["いたい", "いたむ", "いためる"]},
+    "敵":{on:["テキ"],kun:["かたき"]},"展":{on:["テン"],kun:[]},"討":{on:["トウ"],kun:["うつ"]},"党":{on:["トウ"],kun:[]},
+    "糖":{on:["トウ"],kun:[]},"届":{on:[],kun:["とどける", "とどく"]},"難":{on:["ナン"],kun:["かたい", "むずかしい"]},"乳":{on:["ニュウ"],kun:["ちち", "ち"]},
+    "認":{on:["ニン"],kun:["みとめる"]},"納":{on:["ノウ", "ナッ", "ナ", "ナン", "トウ"],kun:["おさめる", "おさまる"]},"脳":{on:["ノウ"],kun:[]},"派":{on:["ハ"],kun:[]},
+    "拝":{on:["ハイ"],kun:["おがむ"]},"背":{on:["ハイ"],kun:["せ", "せい", "そむく", "そむける"]},"肺":{on:["ハイ"],kun:[]},"俳":{on:["ハイ"],kun:[]},
+    "班":{on:["ハン"],kun:[]},"晩":{on:["バン"],kun:[]},"否":{on:["ヒ"],kun:["いな"]},"批":{on:["ヒ"],kun:[]},
+    "秘":{on:["ヒ"],kun:["ひめる"]},"俵":{on:["ヒョウ"],kun:["たわら"]},"腹":{on:["フク"],kun:["はら"]},"奮":{on:["フン"],kun:["ふるう"]},
+    "並":{on:["ヘイ"],kun:["なみ", "ならべる", "ならぶ", "ならびに"]},"陛":{on:["ヘイ"],kun:[]},"閉":{on:["ヘイ"],kun:["とじる", "とざす", "しめる", "しまる"]},"片":{on:["ヘン"],kun:["かた"]},
+    "補":{on:["ホ"],kun:["おぎなう"]},"暮":{on:["ボ"],kun:["くれる", "くらす"]},"宝":{on:["ホウ"],kun:["たから"]},"訪":{on:["ホウ"],kun:["おとずれる", "たずねる"]},
+    "亡":{on:["ボウ", "モウ"],kun:["ない"]},"忘":{on:["ボウ"],kun:["わすれる"]},"棒":{on:["ボウ"],kun:[]},"枚":{on:["マイ"],kun:[]},
+    "幕":{on:["マク", "バク"],kun:[]},"密":{on:["ミツ"],kun:[]},"盟":{on:["メイ"],kun:[]},"模":{on:["モ", "ボ"],kun:[]},
+    "訳":{on:["ヤク"],kun:["わけ"]},"郵":{on:["ユウ"],kun:[]},"優":{on:["ユウ"],kun:["やさしい", "すぐれる"]},"預":{on:["ヨ"],kun:["あずける", "あずかる"]},
+    "幼":{on:["ヨウ"],kun:["おさない"]},"欲":{on:["ヨク"],kun:["ほっする", "ほしい"]},"翌":{on:["ヨク"],kun:[]},"乱":{on:["ラン"],kun:["みだれる", "みだす"]},
+    "卵":{on:["ラン"],kun:["たまご"]},"覧":{on:["ラン"],kun:[]},"裏":{on:["リ"],kun:["うら"]},"律":{on:["リツ", "リチ"],kun:[]},
+    "臨":{on:["リン"],kun:["のぞむ"]},"朗":{on:["ロウ"],kun:["ほがらか"]},"論":{on:["ロン"],kun:[]}
+  }
+};
+
+const EXTRA_YOMI_FALLBACK = {
+  "野":{on:["ヤ"],kun:["の"]},"友":{on:["ユウ"],kun:["とも"]},"用":{on:["ヨウ"],kun:["もちいる"]},
+  "曜":{on:["ヨウ"],kun:[]},"来":{on:["ライ"],kun:["くる","きたる"]},"里":{on:["リ"],kun:["さと"]},
+  "理":{on:["リ"],kun:[]},"話":{on:["ワ"],kun:["はなす","はなし"]}
+};
+
+// 熟語の読みデータ：漢字1字→[熟語, 1字分の読み, ...]（組み合わせ判定と読み表示に使う）
+const AUTO_JUKUGO = {
+  "一":["一番","いち","ばん"],"右":["右手","みぎ","て"],"雨":["大雨","おお","あめ"],"円":["円形","えん","けい"],
+  "王":["王様","おう","さま"],"音":["音楽","おん","がく"],"下":["下校","げ","こう"],"火":["花火","はな","び"],
+  "花":["花園","はな","ぞの"],"貝":["貝殻","かい","がら"],"学":["学校","がっ","こう"],"気":["空気","くう","き"],
+  "九":["九月","く","がつ"],"休":["休日","きゅう","じつ"],"玉":["玉子","たま","ご"],"金":["金魚","きん","ぎょ"],
+  "空":["青空","あお","ぞら"],"月":["月曜日","げつ","よう","び"],"犬":["子犬","こ","いぬ"],"見":["見学","けん","がく"],
+  "五":["五月","ご","がつ"],"口":["入口","いり","ぐち"],"校":["校庭","こう","てい"],"左":["左手","ひだり","て"],
+  "三":["三角","さん","かく"],"山":["山道","やま","みち"],"子":["子供","こ","ども"],"四":["四月","し","がつ"],
+  "糸":["毛糸","け","いと"],"字":["文字","も","じ"],"耳":["耳元","みみ","もと"],"七":["七月","しち","がつ"],
+  "車":["電車","でん","しゃ"],"手":["手紙","て","がみ"],"十":["十月","じゅう","がつ"],"出":["出口","で","ぐち"],
+  "女":["女子","じょ","し"],"小":["小鳥","こ","とり"],"上":["上手","じょう","ず"],"森":["森林","しん","りん"],
+  "水":["海水","かい","すい"],"正":["正月","しょう","がつ"],"生":["先生","せん","せい"],"青":["青年","せい","ねん"],
+  "夕":["夕日","ゆう","ひ"],"石":["石油","せき","ゆ"],"赤":["赤組","あか","ぐみ"],"千":["千円","せん","えん"],
+  "川":["小川","お","がわ"],"先":["先週","せん","しゅう"],"早":["早口","はや","くち"],"草":["草原","そう","げん"],
+  "足":["足音","あし","おと"],"村":["村人","むら","びと"],"大":["大学","だい","がく"],"男":["男子","だん","し"],
+  "竹":["竹林","ちく","りん"],"中":["中学校","ちゅう","がっ","こう"],"虫":["虫歯","むし","ば"],"天":["天気","てん","き"],
+  "田":["水田","すい","でん"],"土":["土手","ど","て"],"二":["二月","に","がつ"],"日":["日記","にっ","き"],
+  "入":["入学","にゅう","がく"],"年":["学年","がく","ねん"],"白":["白組","しろ","ぐみ"],"八":["八月","はち","がつ"],
+  "百":["百点","ひゃく","てん"],"文":["作文","さく","ぶん"],"木":["木曜日","もく","よう","び"],"本":["絵本","え","ほん"],
+  "町":["町内","ちょう","ない"],"名":["名前","な","まえ"],"目":["目薬","め","ぐすり"],"立":["自立","じ","りつ"],
+  "力":["体力","たい","りょく"],"林":["林道","りん","どう"],"六":["六月","ろく","がつ"],"人":["人間","にん","げん"],
+  "引":["引力","いん","りょく"],"羽":["羽毛","う","もう"],"雲":["雨雲","あま","ぐも"],"園":["公園","こう","えん"],
+  "遠":["遠足","えん","そく"],"何":["何回","なん","かい"],"科":["科学","か","がく"],"夏":["真夏","ま","なつ"],
+  "家":["家族","か","ぞく"],"歌":["歌声","うた","ごえ"],"画":["画用紙","が","よう","し"],"回":["回数","かい","すう"],
+  "会":["会社","かい","しゃ"],"海":["海岸","かい","がん"],"絵":["絵画","かい","が"],"外":["外国","がい","こく"],
+  "角":["角度","かく","ど"],"楽":["楽器","がっ","き"],"活":["生活","せい","かつ"],"間":["時間","じ","かん"],
+  "丸":["丸太","まる","た"],"岩":["岩石","がん","せき"],"顔":["顔色","かお","いろ"],"汽":["汽車","き","しゃ"],
+  "記":["記事","き","じ"],"帰":["帰国","き","こく"],"弓":["弓矢","ゆみ","や"],"牛":["牛肉","ぎゅう","にく"],
+  "魚":["魚屋","さかな","や"],"京":["東京","とう","きょう"],"強":["勉強","べん","きょう"],"教":["教室","きょう","しつ"],
+  "近":["近道","ちか","みち"],"兄":["兄弟","きょう","だい"],"形":["図形","ず","けい"],"計":["時計","と","けい"],
+  "元":["元気","げん","き"],"言":["言葉","こと","ば"],"原":["原野","げん","や"],"戸":["雨戸","あま","ど"],
+  "古":["古本","ふる","ほん"],"午":["午前","ご","ぜん"],"後":["後半","こう","はん"],"語":["国語","こく","ご"],
+  "工":["工場","こう","じょう"],"公":["公道","こう","どう"],"広":["広場","ひろ","ば"],"交":["交通","こう","つう"],
+  "光":["日光","にっ","こう"],"考":["思考","し","こう"],"行":["銀行","ぎん","こう"],"高":["高校","こう","こう"],
+  "黄":["黄色","き","いろ"],"合":["合図","あい","ず"],"谷":["谷川","たに","がわ"],"国":["国旗","こっ","き"],
+  "黒":["黒板","こく","ばん"],"今":["今週","こん","しゅう"],"才":["天才","てん","さい"],"細":["細道","ほそ","みち"],
+  "算":["算数","さん","すう"],"止":["中止","ちゅう","し"],"市":["市場","いち","ば"],"矢":["矢印","や","じるし"],
+  "作":["工作","こう","さく"],"思":["意思","い","し"],"紙":["手紙","て","がみ"],"寺":["寺院","じ","いん"],
+  "自":["自転車","じ","てん","しゃ"],"時":["時代","じ","だい"],"室":["室内","しつ","ない"],"社":["社会","しゃ","かい"],
+  "姉":["姉妹","し","まい"],"弱":["弱虫","よわ","むし"],"首":["首都","しゅ","と"],"週":["一週間","いっ","しゅう","かん"],
+  "春":["春風","はる","かぜ"],"書":["読書","どく","しょ"],"少":["少年","しょう","ねん"],"秋":["秋空","あき","ぞら"],
+  "雪":["大雪","おお","ゆき"],"数":["数字","すう","じ"],"西":["西洋","せい","よう"],"声":["大声","おお","ごえ"],
+  "星":["星空","ほし","ぞら"],"晴":["晴天","せい","てん"],"切":["大切","たい","せつ"],"図":["図書館","と","しょ","かん"],
+  "色":["色紙","いろ","がみ"],"食":["食事","しょく","じ"],"心":["安心","あん","しん"],"新":["新聞","しん","ぶん"],
+  "親":["親子","おや","こ"],"場":["場所","ば","しょ"],"船":["船長","せん","ちょう"],"前":["駅前","えき","まえ"],
+  "組":["番組","ばん","ぐみ"],"走":["競走","きょう","そう"],"多":["多数","た","すう"],"線":["線路","せん","ろ"],
+  "太":["太陽","たい","よう"],"体":["体育","たい","いく"],"台":["台風","たい","ふう"],"地":["地球","ち","きゅう"],
+  "池":["電池","でん","ち"],"知":["知人","ち","じん"],"茶":["茶色","ちゃ","いろ"],"昼":["昼食","ちゅう","しょく"],
+  "長":["校長","こう","ちょう"],"鳥":["白鳥","はく","ちょう"],"朝":["朝日","あさ","ひ"],"直":["直線","ちょく","せん"],
+  "通":["通学","つう","がく"],"弟":["弟子","で","し"],"店":["店員","てん","いん"],"点":["点数","てん","すう"],
+  "電":["電話","でん","わ"],"刀":["木刀","ぼく","とう"],"冬":["真冬","ま","ふゆ"],"当":["本当","ほん","とう"],
+  "東":["東西","とう","ざい"],"答":["回答","かい","とう"],"頭":["先頭","せん","とう"],"同":["同級生","どう","きゅう","せい"],
+  "道":["道具","どう","ぐ"],"内":["内側","うち","がわ"],"南":["南風","みなみ","かぜ"],"肉":["肉屋","にく","や"],
+  "馬":["馬車","ば","しゃ"],"売":["売店","ばい","てん"],"買":["売買","ばい","ばい"],"麦":["麦茶","むぎ","ちゃ"],
+  "半":["半月","はん","げつ"],"読":["音読","おん","どく"],"番":["番号","ばん","ごう"],"父":["父母","ふ","ぼ"],
+  "風":["風船","ふう","せん"],"分":["半分","はん","ぶん"],"聞":["見聞","けん","ぶん"],"米":["白米","はく","まい"],
+  "歩":["歩道","ほ","どう"],"母":["母親","はは","おや"],"方":["方向","ほう","こう"],"北":["北国","きた","ぐに"],
+  "毎":["毎日","まい","にち"],"妹":["姉妹","し","まい"],"万":["万年筆","まん","ねん","ひつ"],"明":["明日","あ","した"],
+  "鳴":["悲鳴","ひ","めい"],"毛":["毛布","もう","ふ"],"門":["校門","こう","もん"],"夜":["夜空","よ","ぞら"],
+  "野":["野原","の","はら"],"友":["友達","とも","だち"],"用":["用事","よう","じ"],"曜":["曜日","よう","び"],
+  "来":["来週","らい","しゅう"],"里":["里山","さと","やま"],"理":["理由","り","ゆう"],"話":["会話","かい","わ"]
+};
+
+// 追加欄に直接書いた熟語の読み（字ごとの切り分け）。自動熟語の分は下で合流する
+const JUKUGO_YOMI = {
+  "動物":["どう","ぶつ"],"植物":["しょく","ぶつ"],"自動車":["じ","どう","しゃ"],"飛行機":["ひ","こう","き"],
+  "新幹線":["しん","かん","せん"],"郵便局":["ゆう","びん","きょく"],"消防車":["しょう","ぼう","しゃ"],
+  "救急車":["きゅう","きゅう","しゃ"],"水族館":["すい","ぞく","かん"],"美術館":["び","じゅつ","かん"],
+  "博物館":["はく","ぶつ","かん"],"体育館":["たい","いく","かん"],"公民館":["こう","みん","かん"],
+  "図書室":["と","しょ","しつ"],"音楽室":["おん","がく","しつ"],"理科室":["り","か","しつ"],
+  "職員室":["しょく","いん","しつ"],"保健室":["ほ","けん","しつ"],"運動会":["うん","どう","かい"],
+  "音楽会":["おん","がく","かい"],"発表会":["はっ","ぴょう","かい"],"入学式":["にゅう","がく","しき"],
+  "卒業式":["そつ","ぎょう","しき"],"社会科":["しゃ","かい","か"],"小学校":["しょう","がっ","こう"],
+  "中学校":["ちゅう","がっ","こう"],"一年生":["いち","ねん","せい"],"二年生":["に","ねん","せい"],
+  "三年生":["さん","ねん","せい"],"四年生":["よ","ねん","せい"],"五年生":["ご","ねん","せい"],
+  "六年生":["ろく","ねん","せい"],"月曜日":["げつ","よう","び"],"火曜日":["か","よう","び"],
+  "水曜日":["すい","よう","び"],"木曜日":["もく","よう","び"],"金曜日":["きん","よう","び"],
+  "土曜日":["ど","よう","び"],"日曜日":["にち","よう","び"]
+};
+Object.values(AUTO_JUKUGO).forEach(([word, ...parts]) => {
+  if (!JUKUGO_YOMI[word]) JUKUGO_YOMI[word] = parts;
+});
+
+// 選択中の漢字同士で作れる熟語（1・2年生中心）。選んでいない漢字は持ち込まない
+const PAIR_JUKUGO = {
+  "一月":["いち","がつ"],"一人":["ひと","り"],"一年":["いち","ねん"],"一日":["いち","にち"],"一回":["いっ","かい"],
+  "左右":["さ","ゆう"],"雨天":["う","てん"],"円周":["えん","しゅう"],"王子":["おう","じ"],"音読":["おん","どく"],
+  "音声":["おん","せい"],"下車":["げ","しゃ"],"地下":["ち","か"],"上下":["じょう","げ"],"火山":["か","ざん"],
+  "火事":["か","じ"],"火曜":["か","よう"],"花見":["はな","み"],"学年":["がく","ねん"],"入学":["にゅう","がく"],
+  "見学":["けん","がく"],"通学":["つう","がく"],"人気":["にん","き"],"気分":["き","ぶん"],"休校":["きゅう","こう"],
+  "金曜":["きん","よう"],"金色":["きん","いろ"],"空色":["そら","いろ"],"星空":["ほし","ぞら"],"夜空":["よ","ぞら"],
+  "秋空":["あき","ぞら"],"月日":["つき","ひ"],"今月":["こん","げつ"],"来月":["らい","げつ"],"毎月":["まい","つき"],
+  "見本":["み","ほん"],"五人":["ご","にん"],"五回":["ご","かい"],"口元":["くち","もと"],"早口":["はや","くち"],
+  "校長":["こう","ちょう"],"校門":["こう","もん"],"三人":["さん","にん"],"三回":["さん","かい"],"山林":["さん","りん"],
+  "女子":["じょ","し"],"男子":["だん","し"],"親子":["おや","こ"],"四人":["よ","にん"],"四回":["よん","かい"],
+  "糸口":["いと","ぐち"],"字画":["じ","かく"],"耳元":["みみ","もと"],"七人":["なな","にん"],"七回":["なな","かい"],
+  "車道":["しゃ","どう"],"馬車":["ば","しゃ"],"手足":["て","あし"],"歌手":["か","しゅ"],"十人":["じゅう","にん"],
+  "十回":["じっ","かい"],"女王":["じょ","おう"],"少女":["しょう","じょ"],"小雪":["こ","ゆき"],"小犬":["こ","いぬ"],
+  "小山":["こ","やま"],"小石":["こ","いし"],"大小":["だい","しょう"],"大人":["お","とな"],"大事":["だい","じ"],
+  "大空":["おお","ぞら"],"大木":["たい","ぼく"],"大地":["だい","ち"],"男女":["だん","じょ"],"竹馬":["たけ","うま"],
+  "中心":["ちゅう","しん"],"中身":["なか","み"],"年中":["ねん","じゅう"],"弱虫":["よわ","むし"],"天国":["てん","ごく"],
+  "土曜":["ど","よう"],"土地":["と","ち"],"土色":["つち","いろ"],"二人":["ふた","り"],"二回":["に","かい"],
+  "日曜":["にち","よう"],"日時":["にち","じ"],"日中":["にっ","ちゅう"],"入力":["にゅう","りょく"],"毎年":["まい","とし"],
+  "今年":["こ","とし"],"来年":["らい","ねん"],"年月":["ねん","げつ"],"年下":["とし","した"],"年上":["とし","うえ"],
+  "白色":["しろ","いろ"],"白紙":["はく","し"],"白玉":["しら","たま"],"八人":["はち","にん"],"八回":["はっ","かい"],
+  "百円":["ひゃく","えん"],"百年":["ひゃく","ねん"],"文学":["ぶん","がく"],"草木":["くさ","き"],"木立":["こ","だち"],
+  "木目":["もく","め"],"本屋":["ほん","や"],"本人":["ほん","にん"],"本日":["ほん","じつ"],"古本":["ふる","ほん"],
+  "町長":["ちょう","ちょう"],"町中":["まち","なか"],"名人":["めい","じん"],"目玉":["め","だま"],"目上":["め","うえ"],
+  "目下":["め","した"],"目次":["もく","じ"],"立場":["たち","ば"],"立春":["りっ","しゅん"],"馬力":["ば","りき"],
+  "学力":["がく","りょく"],"林間":["りん","かん"],"六人":["ろく","にん"],"六回":["ろっ","かい"],"人間":["にん","げん"],
+  "人生":["じん","せい"],"一生":["いっ","しょう"],"人形":["にん","ぎょう"],"人数":["にん","ずう"],"人前":["ひと","まえ"],
+  "知人":["ち","じん"],"雲海":["うん","かい"],"雲間":["くも","ま"],"遠方":["えん","ぽう"],"何人":["なん","にん"],
+  "何月":["なん","がつ"],"何日":["なん","にち"],"何年":["なん","ねん"],"理科":["り","か"],"学科":["がっ","か"],
+  "教科":["きょう","か"],"夏空":["なつ","ぞら"],"夏日":["なつ","び"],
+  "家事":["か","じ"],"画家":["が","か"],"作家":["さっ","か"],"校歌":["こう","か"],"映画":["えい","が"],
+  "会場":["かい","じょう"],"海中":["かい","ちゅう"],"外交":["がい","こう"],"外国":["がい","こく"],
+  "四角":["し","かく"],"活動":["かつ","どう"],"活気":["かっ","き"],"昼間":["ひる","ま"],
+  "夜間":["や","かん"],"年間":["ねん","かん"],"週間":["しゅう","かん"],"丸顔":["まる","がお"],"岩山":["いわ","やま"],
+  "岩場":["いわ","ば"],"顔色":["かお","いろ"],"記事":["き","じ"],"帰国":["き","こく"],"弓道":["きゅう","どう"],
+  "牛乳":["ぎゅう","にゅう"],"強力":["きょう","りょく"],"強風":["きょう","ふう"],"強気":["つよ","き"],
+  "教員":["きょう","いん"],"教会":["きょう","かい"],"近所":["きん","じょ"],"近年":["きん","ねん"],"近日":["きん","じつ"],
+  "近海":["きん","かい"],"人形":["にん","ぎょう"],"計算":["けい","さん"],"合計":["ごう","けい"],
+  "会計":["かい","けい"],"元日":["がん","じつ"],"一言":["ひと","こと"],"古里":["ふる","さと"],"古文":["こ","ぶん"],
+  "午後":["ご","ご"],"正午":["しょう","ご"],"後日":["ご","じつ"],"後方":["こう","ほう"],
+  "語学":["ご","がく"],"工作":["こう","さく"],"工夫":["く","ふう"],"大工":["だい","く"],"工事":["こう","じ"],
+  "公立":["こう","りつ"],"交番":["こう","ばん"],"光線":["こう","せん"],"光年":["こう","ねん"],"月光":["げっ","こう"],
+  "行事":["ぎょう","じ"],"行動":["こう","どう"],"行先":["ゆき","さき"],"高原":["こう","げん"],"高山":["こう","ざん"],
+  "合体":["がっ","たい"],"谷間":["たに","ま"],"国道":["こく","どう"],"国立":["こく","りつ"],"国王":["こく","おう"],
+  "国会":["こっ","かい"],"黒色":["こく","しょく"],"黒毛":["くろ","げ"],"今朝":["け","さ"],
+  "今日":["きょ","う"],"今回":["こん","かい"],"今後":["こん","ご"],"今夜":["こん","や"],"細部":["さい","ぶ"],
+  "市内":["し","ない"],"市長":["し","ちょう"],"市民":["し","みん"],"作品":["さく","ひん"],
+  "色水":["いろ","みず"],"紙袋":["かみ","ぶくろ"],"自力":["じ","りき"],"自分":["じ","ぶん"],"自由":["じ","ゆう"],
+  "自宅":["じ","たく"],"時々":["とき","どき"],"一時":["いち","じ"],"室長":["しつ","ちょう"],"社長":["しゃ","ちょう"],
+  "社員":["しゃ","いん"],"弱点":["じゃく","てん"],"弱気":["よわ","き"],"手首":["て","くび"],"足首":["あし","くび"],
+  "毎週":["まい","しゅう"],"春先":["はる","さき"],"春日":["はる","び"],"書店":["しょ","てん"],
+  "書道":["しょ","どう"],"図書":["と","しょ"],"少々":["しょう","しょう"],"秋風":["あき","かぜ"],"秋色":["あき","いろ"],
+  "雪国":["ゆき","ぐに"],"雪山":["ゆき","やま"],"雪空":["ゆき","ぞら"],"雪道":["ゆき","みち"],"数学":["すう","がく"],
+  "数年":["すう","ねん"],"西日":["にし","び"],"西風":["にし","かぜ"],"西側":["にし","がわ"],"西口":["にし","ぐち"],
+  "声色":["こわ","いろ"],"星形":["ほし","がた"],"親切":["しん","せつ"],"図面":["ず","めん"],"地図":["ち","ず"],
+  "色々":["いろ","いろ"],"食前":["しょく","ぜん"],"食後":["しょく","ご"],"心地":["ここ","ち"],"新年":["しん","ねん"],
+  "新作":["しん","さく"],"新車":["しん","しゃ"],"親友":["しん","ゆう"],"親鳥":["おや","どり"],"場面":["ば","めん"],
+  "船員":["せん","いん"],"船室":["せん","しつ"],"前半":["ぜん","はん"],"前日":["ぜん","じつ"],"前方":["ぜん","ぽう"],
+  "前後":["ぜん","ご"],"組長":["くみ","ちょう"],"走行":["そう","こう"],"多分":["た","ぶん"],"線形":["せん","けい"],
+  "太字":["ふと","じ"],"体内":["たい","ない"],"体格":["たい","かく"],"台車":["だい","しゃ"],"地面":["じ","めん"],
+  "地点":["ち","てん"],"地名":["ち","めい"],"茶屋":["ちゃ","や"],
+  "昼前":["ひる","まえ"],"長年":["なが","ねん"],"長男":["ちょう","なん"],"長女":["ちょう","じょ"],"鳥取":["とっ","とり"],
+  "朝夕":["あさ","ゆう"],"朝方":["あさ","がた"],"直後":["ちょく","ご"],"直前":["ちょく","ぜん"],"通路":["つう","ろ"],
+  "通行":["つう","こう"],"通話":["つう","わ"],"店長":["てん","ちょう"],"店先":["みせ","さき"],"点字":["てん","じ"],
+  "点線":["てん","せん"],"電力":["でん","りょく"],"電線":["でん","せん"],"冬空":["ふゆ","ぞら"],
+  "冬山":["ふゆ","やま"],"冬日":["ふゆ","び"],"当日":["とう","じつ"],"当時":["とう","じ"],"東風":["ひがし","かぜ"],
+  "東口":["ひがし","ぐち"],"東側":["ひがし","がわ"],"頭上":["ず","じょう"],"同時":["どう","じ"],"同色":["どう","しょく"],
+  "同年":["どう","ねん"],"同行":["どう","こう"],"道場":["どう","じょう"],"内気":["うち","き"],"南口":["みなみ","ぐち"],
+  "南側":["みなみ","がわ"],"南北":["なん","ぼく"],"肉体":["にく","たい"],"肉色":["にく","いろ"],"馬場":["ば","ば"],
+  "売場":["うり","ば"],"麦畑":["むぎ","ばたけ"],"半日":["はん","にち"],"半円":["はん","えん"],"番地":["ばん","ち"],
+  "父親":["ちち","おや"],"風車":["かざ","ぐるま"],"風上":["かざ","かみ"],"風下":["かざ","しも"],"風力":["ふう","りょく"],
+  "分数":["ぶん","すう"],"米屋":["こめ","や"],"歩数":["ほ","すう"],"母校":["ぼ","こう"],"母国":["ぼ","こく"],
+  "母方":["はは","かた"],"方言":["ほう","げん"],"方角":["ほう","がく"],"北風":["きた","かぜ"],"北口":["きた","ぐち"],
+  "北側":["きた","がわ"],"北東":["ほく","とう"],"北西":["ほく","せい"],"毎回":["まい","かい"],"毎朝":["まい","あさ"],
+  "万一":["まん","いち"],"明朝":["みょう","ちょう"],"毛皮":["け","がわ"],"門前":["もん","ぜん"],"門出":["かど","で"],
+  "夜中":["よ","なか"],"夜道":["よ","みち"],"夜店":["よ","みせ"],"野外":["や","がい"],"野山":["の","やま"],
+  "野鳥":["や","ちょう"],"野草":["や","そう"],"友人":["ゆう","じん"],"用心":["よう","じん"],"用具":["よう","ぐ"],
+  "用紙":["よう","し"],"月曜":["げつ","よう"],"火曜":["か","よう"],"水曜":["すい","よう"],"木曜":["もく","よう"],
+  "金曜":["きん","よう"],"土曜":["ど","よう"],"日曜":["にち","よう"],"来日":["らい","にち"],"来校":["らい","こう"],
+  "夕食":["ゆう","しょく"],"朝食":["ちょう","しょく"],
+  "川下":["かわ","しも"],"川上":["かわ","かみ"],"下手":["へ","た"],"正直":["しょう","じき"]
+};
+Object.entries(PAIR_JUKUGO).forEach(([word, parts]) => {
+  if (!JUKUGO_YOMI[word]) JUKUGO_YOMI[word] = parts;
+});
+
+// 3〜6年生の漢字を含む熟語（選択中の漢字同士で組める判定と読みの切り分けに使う）
+const EXTRA_JUKUGO_YOMI = {
+  "安心":["あん", "しん"],"医者":["い", "しゃ"],"委員":["い", "いん"],"意見":["い", "けん"],
+  "店員":["てん", "いん"],"病院":["びょう", "いん"],"運動":["うん", "どう"],"駅前":["えき", "まえ"],
+  "中央":["ちゅう", "おう"],"横顔":["よこ", "がお"],"屋上":["おく", "じょう"],"文化":["ぶん", "か"],
+  "荷物":["に", "もつ"],"世界":["せ", "かい"],"階段":["かい", "だん"],"感想":["かん", "そう"],
+  "漢字":["かん", "じ"],"図書館":["と", "しょ", "かん"],"海岸":["かい", "がん"],"期日":["き", "じつ"],
+  "研究":["けん", "きゅう"],"進級":["しん", "きゅう"],"神宮":["じん", "ぐう"],"野球":["や", "きゅう"],
+  "卒業":["そつ", "ぎょう"],"曲線":["きょく", "せん"],"局長":["きょく", "ちょう"],"銀色":["ぎん", "いろ"],
+  "地区":["ち", "く"],"道具":["どう", "ぐ"],"係員":["かかり", "いん"],"県庁":["けん", "ちょう"],
+  "倉庫":["そう", "こ"],"番号":["ばん", "ごう"],"仕事":["し", "ごと"],"大事":["だい", "じ"],
+  "公式":["こう", "しき"],"写真":["しゃ", "しん"],"主人":["しゅ", "じん"],
+  "九州":["きゅう", "しゅう"],"宿題":["しゅく", "だい"],"場所":["ば", "しょ"],"昭和":["しょう", "わ"],
+  "商店":["しょう", "てん"],"文章":["ぶん", "しょう"],"身長":["しん", "ちょう"],"神社":["じん", "じゃ"],
+  "真実":["しん", "じつ"],"昔話":["むかし", "ばなし"],"全部":["ぜん", "ぶ"],"相手":["あい", "て"],
+  "想像":["そう", "ぞう"],"家族":["か", "ぞく"],"他人":["た", "にん"],"対決":["たい", "けつ"],
+  "時代":["じ", "だい"],"第一":["だい", "いち"],"問題":["もん", "だい"],"相談":["そう", "だん"],
+  "注意":["ちゅう", "い"],"包丁":["ほう", "ちょう"],"手帳":["て", "ちょう"],"予定":["よ", "てい"],
+  "校庭":["こう", "てい"],"鉄道":["てつ", "どう"],"都市":["と", "し"],"温度":["おん", "ど"],
+  "一等":["いっ", "とう"],"動物":["どう", "ぶつ"],"児童":["じ", "どう"],"農家":["のう", "か"],
+  "二倍":["に", "ばい"],"出発":["しゅっ", "ぱつ"],"反対":["はん", "たい"],"黒板":["こく", "ばん"],
+  "品物":["しな", "もの"],"一秒":["いち", "びょう"],"部屋":["へ", "や"],"幸福":["こう", "ふく"],
+  "平和":["へい", "わ"],"勉強":["べん", "きょう"],"場面":["ば", "めん"],"質問":["しつ", "もん"],
+  "役目":["やく", "め"],"有名":["ゆう", "めい"],"予習":["よ", "しゅう"],"理由":["り", "ゆう"],
+  "洋服":["よう", "ふく"],"太陽":["たい", "よう"],"様子":["よう", "す"],"旅行":["りょ", "こう"],
+  "両方":["りょう", "ほう"],"練習":["れん", "しゅう"],"道路":["どう", "ろ"],"和風":["わ", "ふう"],
+  "愛情":["あい", "じょう"],"以上":["い", "じょう"],"衣服":["い", "ふく"],"一位":["いち", "い"],
+  "茨城":["いばら", "き"],"英語":["えい", "ご"],"栄養":["えい", "よう"],"愛媛":["え", "ひめ"],
+  "静岡":["しず", "おか"],"一億":["いち", "おく"],"果物":["くだ", "もの"],"貨物":["か", "もつ"],
+  "課題":["か", "だい"],"佐賀":["さ", "が"],"機械":["き", "かい"],"害虫":["がい", "ちゅう"],
+  "各自":["かく", "じ"],"新潟":["にい", "がた"],"完全":["かん", "ぜん"],"官庁":["かん", "ちょう"],
+  "関係":["かん", "けい"],"観察":["かん", "さつ"],"岐阜":["ぎ", "ふ"],"希望":["き", "ぼう"],
+  "季節":["き", "せつ"],"飛行機":["ひ", "こう", "き"],"会議":["かい", "ぎ"],"給食":["きゅう", "しょく"],
+  "漁師":["りょう", "し"],"共同":["きょう", "どう"],"協力":["きょう", "りょく"],"競争":["きょう", "そう"],
+  "北極":["ほく", "きょく"],"軍隊":["ぐん", "たい"],"郡部":["ぐん", "ぶ"],"群馬":["ぐん", "ま"],
+  "直径":["ちょく", "けい"],"景色":["け", "しき"],"芸術":["げい", "じゅつ"],"建物":["たて", "もの"],
+  "健康":["けん", "こう"],"試験":["し", "けん"],"成功":["せい", "こう"],"香川":["かが", "わ"],
+  "天候":["てん", "こう"],"誤差":["ご", "さ"],"野菜":["や", "さい"],"最後":["さい", "ご"],
+  "埼玉":["さい", "たま"],"材料":["ざい", "りょう"],"長崎":["なが", "さき"],"昨年":["さく", "ねん"],
+  "印刷":["いん", "さつ"],"警察":["けい", "さつ"],"参加":["さん", "か"],"産業":["さん", "ぎょう"],
+  "散歩":["さん", "ぽ"],"氏名":["し", "めい"],"司会":["し", "かい"],"滋賀":["し", "が"],
+  "辞書":["じ", "しょ"],"順番":["じゅん", "ばん"],"初雪":["はつ", "ゆき"],"合唱":["がっ", "しょう"],
+  "沖縄":["おき", "なわ"],"大臣":["だい", "じん"],"信号":["しん", "ごう"],"福井":["ふく", "い"],
+  "成長":["せい", "ちょう"],"反省":["はん", "せい"],"節分":["せつ", "ぶん"],"説明":["せつ", "めい"],
+  "戦争":["せん", "そう"],"自然":["し", "ぜん"],"約束":["やく", "そく"],"右側":["みぎ", "がわ"],
+  "隊長":["たい", "ちょう"],"友達":["とも", "だち"],"単語":["たん", "ご"],"仲間":["なか", "ま"],
+  "目的":["もく", "てき"],"辞典":["じ", "てん"],"生徒":["せい", "と"],"努力":["ど", "りょく"],
+  "特別":["とく", "べつ"],"道徳":["どう", "とく"],"栃木":["とち", "ぎ"],"奈良":["な", "ら"],
+  "記念":["き", "ねん"],"博物館":["はく", "ぶつ", "かん"],"大阪":["おお", "さか"],"夕飯":["ゆう", "はん"],
+  "必要":["ひつ", "よう"],"投票":["とう", "ひょう"],"目標":["もく", "ひょう"],"不思議":["ふ", "し", "ぎ"],
+  "夫婦":["ふう", "ふ"],"政府":["せい", "ふ"],"富士山":["ふ", "じ", "さん"],"副題":["ふく", "だい"],
+  "兵士":["へい", "し"],"便利":["べん", "り"],"方法":["ほう", "ほう"],"牧場":["ぼく", "じょう"],
+  "週末":["しゅう", "まつ"],"満足":["まん", "ぞく"],"未来":["み", "らい"],"国民":["こく", "みん"],
+  "勇気":["ゆう", "き"],"重要":["じゅう", "よう"],"利用":["り", "よう"],"大陸":["たい", "りく"],
+  "料理":["りょう", "り"],"種類":["しゅ", "るい"],"命令":["めい", "れい"],"連続":["れん", "ぞく"],
+  "老人":["ろう", "じん"],"労働":["ろう", "どう"],"記録":["き", "ろく"],"圧力":["あつ", "りょく"],
+  "原因":["げん", "いん"],"永久":["えい", "きゅう"],"営業":["えい", "ぎょう"],"衛生":["えい", "せい"],
+  "利益":["り", "えき"],"液体":["えき", "たい"],"演奏":["えん", "そう"],"応答":["おう", "とう"],
+  "往復":["おう", "ふく"],"可能":["か", "のう"],"仮名":["か", "な"],"価格":["か", "かく"],
+  "合格":["ごう", "かく"],"金額":["きん", "がく"],"夕刊":["ゆう", "かん"],"眼鏡":["め", "がね"],
+  "世紀":["せい", "き"],"基本":["き", "ほん"],"規則":["き", "そく"],"技術":["ぎ", "じゅつ"],
+  "正義":["せい", "ぎ"],"旧式":["きゅう", "しき"],"国境":["こっ", "きょう"],"平均":["へい", "きん"],
+  "禁止":["きん", "し"],"俳句":["はい", "く"],"模型":["も", "けい"],"経験":["けい", "けん"],
+  "清潔":["せい", "けつ"],"事件":["じ", "けん"],"危険":["き", "けん"],"検査":["けん", "さ"],
+  "現在":["げん", "ざい"],"故障":["こ", "しょう"],"個人":["こ", "じん"],"保護":["ほ", "ご"],
+  "効果":["こう", "か"],"航空":["こう", "くう"],"鉱山":["こう", "ざん"],"構造":["こう", "ぞう"],
+  "興味":["きょう", "み"],"講堂":["こう", "どう"],"調査":["ちょう", "さ"],"災害":["さい", "がい"],
+  "国際":["こく", "さい"],"財布":["さい", "ふ"],"雑誌":["ざっ", "し"],"酸素":["さん", "そ"],
+  "賛成":["さん", "せい"],"武士":["ぶ", "し"],"歴史":["れき", "し"],"教師":["きょう", "し"],
+  "資料":["し", "りょう"],"知識":["ち", "しき"],"校舎":["こう", "しゃ"],"修理":["しゅう", "り"],
+  "手術":["しゅ", "じゅつ"],"準備":["じゅん", "び"],"順序":["じゅん", "じょ"],"証明":["しょう", "めい"],
+  "条件":["じょう", "けん"],"状態":["じょう", "たい"],"常識":["じょう", "しき"],"情報":["じょう", "ほう"],
+  "職業":["しょく", "ぎょう"],"制度":["せい", "ど"],"性格":["せい", "かく"],"政治":["せい", "じ"],
+  "精神":["せい", "しん"],"製品":["せい", "ひん"],"税金":["ぜい", "きん"],"責任":["せき", "にん"],
+  "成績":["せい", "せき"],"接続":["せつ", "ぞく"],"設備":["せつ", "び"],"絶対":["ぜっ", "たい"],
+  "祖先":["そ", "せん"],"素直":["す", "なお"],"総合":["そう", "ごう"],"法則":["ほう", "そく"],
+  "所属":["しょ", "ぞく"],"確率":["かく", "りつ"],"団体":["だん", "たい"],"貯金":["ちょ", "きん"],
+  "停車":["てい", "しゃ"],"提案":["てい", "あん"],"程度":["てい", "ど"],"適当":["てき", "とう"],
+  "統一":["とう", "いつ"],"食堂":["しょく", "どう"],"銅像":["どう", "ぞう"],"能力":["のう", "りょく"],
+  "犯人":["はん", "にん"],"判断":["はん", "だん"],"版画":["はん", "が"],"肥料":["ひ", "りょう"],
+  "非常":["ひ", "じょう"],"費用":["ひ", "よう"],"評判":["ひょう", "ばん"],"婦人":["ふ", "じん"],
+  "復習":["ふく", "しゅう"],"複雑":["ふく", "ざつ"],"弁当":["べん", "とう"],"保険":["ほ", "けん"],
+  "報告":["ほう", "こく"],"貿易":["ぼう", "えき"],"輸出":["ゆ", "しゅつ"],"内容":["ない", "よう"],
+  "省略":["しょう", "りゃく"],"留守":["る", "す"],"領土":["りょう", "ど"],"地域":["ち", "いき"],
+  "宇宙":["う", "ちゅう"],"恩人":["おん", "じん"],"拡大":["かく", "だい"],"革命":["かく", "めい"],
+  "内閣":["ない", "かく"],"看護":["かん", "ご"],"簡単":["かん", "たん"],"指揮":["し", "き"],
+  "貴重":["き", "ちょう"],"故郷":["こ", "きょう"],"筋肉":["きん", "にく"],"系統":["けい", "とう"],
+  "権利":["けん", "り"],"憲法":["けん", "ぽう"],"資源":["し", "げん"],"自己":["じ", "こ"],
+  "皇后":["こう", "ごう"],"孝行":["こう", "こう"],"天皇":["てん", "のう"],"紅葉":["こう", "よう"],
+  "穀物":["こく", "もつ"],"対策":["たい", "さく"],"冊子":["さっ", "し"],"視力":["し", "りょく"],
+  "歌詞":["か", "し"],"磁石":["じ", "しゃく"],"尺度":["しゃく", "ど"],"樹木":["じゅ", "もく"],
+  "宗教":["しゅう", "きょう"],"就職":["しゅう", "しょく"],"観衆":["かん", "しゅう"],"熟語":["じゅく", "ご"],
+  "単純":["たん", "じゅん"],"処理":["しょ", "り"],"消防署":["しょう", "ぼう", "しょ"],"諸国":["しょ", "こく"],
+  "将来":["しょう", "らい"],"障害":["しょう", "がい"],"寸法":["すん", "ぽう"],
+  "聖書":["せい", "しょ"],"宣言":["せん", "げん"],"専門":["せん", "もん"],"金銭":["きん", "せん"],
+  "装置":["そう", "ち"],"地層":["ち", "そう"],"心臓":["しん", "ぞう"],"存在":["そん", "ざい"],
+  "自宅":["じ", "たく"],"誕生日":["たん", "じょう", "び"],"一段":["いち", "だん"],"値段":["ね", "だん"],
+  "忠実":["ちゅう", "じつ"],"著者":["ちょ", "しゃ"],"賃金":["ちん", "ぎん"],"展示":["てん", "じ"],
+  "政党":["せい", "とう"],"砂糖":["さ", "とう"],"牛乳":["ぎゅう", "にゅう"],"立派":["りっ", "ぱ"],
+  "背中":["せ", "なか"],"今晩":["こん", "ばん"],"否定":["ひ", "てい"],"批判":["ひ", "はん"],
+  "秘密":["ひ", "みつ"],"陛下":["へい", "か"],"片方":["かた", "ほう"],"一枚":["いち", "まい"],
+  "同盟":["どう", "めい"],"郵便":["ゆう", "びん"],"翌日":["よく", "じつ"],"展覧会":["てん", "らん", "かい"],
+  "法律":["ほう", "りつ"],"議論":["ぎ", "ろん"],"悪夢":["あく", "む"],"安全":["あん", "ぜん"],
+  "暗記":["あん", "き"],"医学":["い", "がく"],"意欲":["い", "よく"],"育児":["いく", "じ"],
+  "飲料":["いん", "りょう"],"運命":["うん", "めい"],"水泳":["すい", "えい"],"駅員":["えき", "いん"],
+  "横断":["おう", "だん"],"屋根":["や", "ね"],"温泉":["おん", "せん"],"化学":["か", "がく"],
+  "荷台":["に", "だい"],"開会":["かい", "かい"],"寒気":["かん", "き"],"感動":["かん", "どう"],
+  "漢文":["かん", "ぶん"],"岸辺":["きし", "べ"],"期間":["き", "かん"],"客間":["きゃく", "ま"],
+  "急行":["きゅう", "こう"],"学級":["がっ", "きゅう"],"球技":["きゅう", "ぎ"],"去年":["きょ", "ねん"],
+  "陸橋":["りく", "きょう"],"業務":["ぎょう", "む"],"銀河":["ぎん", "が"],"苦労":["く", "ろう"],
+  "具体":["ぐ", "たい"],"係長":["かかり", "ちょう"],"軽食":["けい", "しょく"],"血液":["けつ", "えき"],
+  "決定":["けっ", "てい"],"県民":["けん", "みん"],"車庫":["しゃ", "こ"],
+  "港町":["みなと", "まち"],"祭日":["さい", "じつ"],"根元":["ね", "もと"],"食器":["しょっ", "き"],
+  "使用":["し", "よう"],"始発":["し", "はつ"],"指輪":["ゆび", "わ"],
+  "歯科":["し", "か"],"詩人":["し", "じん"],"次回":["じ", "かい"],"事故":["じ", "こ"],
+  "持参":["じ", "さん"],"式場":["しき", "じょう"],"実物":["じつ", "ぶつ"],"作者":["さく", "しゃ"],
+  "主食":["しゅ", "しょく"],"守備":["しゅ", "び"],"取得":["しゅ", "とく"],
+  "州都":["しゅう", "と"],"終点":["しゅう", "てん"],"学習":["がく", "しゅう"],
+  "集合":["しゅう", "ごう"],"住所":["じゅう", "しょ"],"重量":["じゅう", "りょう"],"所得":["しょ", "とく"],
+  "助手":["じょ", "しゅ"],"消火":["しょう", "か"],"賞状":["しょう", "じょう"],
+  "優勝":["ゆう", "しょう"],"乗車":["じょう", "しゃ"],"植物":["しょく", "ぶつ"],"身体":["しん", "たい"],
+  "神話":["しん", "わ"],"真理":["しん", "り"],"深夜":["しん", "や"],"進学":["しん", "がく"],
+  "世代":["せ", "だい"],"整理":["せい", "り"],"全員":["ぜん", "いん"],"送別":["そう", "べつ"],
+  "休息":["きゅう", "そく"],"速度":["そく", "ど"],"民族":["みん", "ぞく"],"対話":["たい", "わ"],
+  "代表":["だい", "ひょう"],"題名":["だい", "めい"],"談話":["だん", "わ"],"着席":["ちゃく", "せき"],
+  "短所":["たん", "しょ"],"炭素":["たん", "そ"],"注文":["ちゅう", "もん"],"電柱":["でん", "ちゅう"],
+  "帳面":["ちょう", "めん"],"定員":["てい", "いん"],"庭園":["てい", "えん"],"口笛":["くち", "ぶえ"],
+  "転校":["てん", "こう"],"都合":["つ", "ごう"],"度数":["ど", "すう"],"投手":["とう", "しゅ"],
+  "島国":["しま", "ぐに"],"登山":["と", "ざん"],"湯気":["ゆ", "げ"],"等級":["とう", "きゅう"],
+  "動作":["どう", "さ"],"童話":["どう", "わ"],"農業":["のう", "ぎょう"],"波風":["なみ", "かぜ"],
+  "配達":["はい", "たつ"],"倍数":["ばい", "すう"],"箱庭":["はこ", "にわ"],
+  "発明":["はつ", "めい"],"坂道":["さか", "みち"],"板書":["ばん", "しょ"],"皮肉":["ひ", "にく"],
+  "悲劇":["ひ", "げき"],"美術":["び", "じゅつ"],"鼻歌":["はな", "うた"],"筆記":["ひっ", "き"],
+  "表情":["ひょう", "じょう"],"秒針":["びょう", "しん"],"病気":["びょう", "き"],
+  "氷山":["ひょう", "ざん"],"負担":["ふ", "たん"],"部長":["ぶ", "ちょう"],"服装":["ふく", "そう"],
+  "物語":["もの", "がたり"],"平日":["へい", "じつ"],"返事":["へん", "じ"],"放水":["ほう", "すい"],
+  "味方":["み", "かた"],"面接":["めん", "せつ"],"役所":["やく", "しょ"],
+  "薬局":["やっ", "きょく"],"遊園地":["ゆう", "えん", "ち"],"油絵":["あぶら", "え"],"有効":["ゆう", "こう"],
+  "予報":["よ", "ほう"],"由来":["ゆ", "らい"],"羊毛":["よう", "もう"],"洋食":["よう", "しょく"],
+  "葉書":["は", "がき"],"陽気":["よう", "き"],"流星":["りゅう", "せい"],
+  "両親":["りょう", "しん"],"緑色":["みどり", "いろ"],"列車":["れっ", "しゃ"],"路面":["ろ", "めん"],
+  "和食":["わ", "しょく"],"愛国":["あい", "こく"],"案内":["あん", "ない"],"以後":["い", "ご"],
+  "衣食":["い", "しょく"],"位置":["い", "ち"],"印象":["いん", "しょう"],"英文":["えい", "ぶん"],
+  "栄光":["えい", "こう"],"塩分":["えん", "ぶん"],"加工":["か", "こう"],
+  "果実":["か", "じつ"],"課長":["か", "ちょう"],"発芽":["はつ", "が"],"改善":["かい", "ぜん"],
+  "街路":["がい", "ろ"],"各地":["かく", "ち"],"完成":["かん", "せい"],
+  "管理":["かん", "り"],"関心":["かん", "しん"],"観光":["かん", "こう"],"願望":["がん", "ぼう"],
+  "器械":["き", "かい"],"機能":["き", "のう"],"議員":["ぎ", "いん"],
+  "要求":["よう", "きゅう"],"泣声":["なき", "ごえ"],"給料":["きゅう", "りょう"],"挙手":["きょ", "しゅ"],
+  "漁業":["ぎょ", "ぎょう"],"共有":["きょう", "ゆう"],"鏡台":["きょう", "だい"],"競技":["きょう", "ぎ"],
+  "極地":["きょく", "ち"],"熊本":["くま", "もと"],"訓練":["くん", "れん"],
+  "群衆":["ぐん", "しゅう"],"風景":["ふう", "けい"],"芸能":["げい", "のう"],
+  "欠点":["けっ", "てん"],"結果":["けっ", "か"],"建設":["けん", "せつ"],"実験":["じっ", "けん"],
+  "固有":["こ", "ゆう"],"功績":["こう", "せき"],"好物":["こう", "ぶつ"],"香水":["こう", "すい"],
+  "候補":["こう", "ほ"],"差別":["さ", "べつ"],"菜園":["さい", "えん"],"最初":["さい", "しょ"],
+  "昨夜":["さく", "や"],"産地":["さん", "ち"],"残念":["ざん", "ねん"],
+  "鹿児島":["か", "ご", "しま"],"失礼":["しつ", "れい"],
+  "周囲":["しゅう", "い"],"祝日":["しゅく", "じつ"],"初級":["しょ", "きゅう"],"松林":["まつ", "ばやし"],
+  "笑顔":["え", "がお"],"唱歌":["しょう", "か"],"焼肉":["やき", "にく"],"照明":["しょう", "めい"],
+  "城下":["じょう", "か"],"縄文":["じょう", "もん"],"井戸":["い", "ど"],
+  "静止":["せい", "し"],"席順":["せき", "じゅん"],"積雪":["せき", "せつ"],"折紙":["おり", "がみ"],
+  "節約":["せつ", "やく"],"選手":["せん", "しゅ"],"争点":["そう", "てん"],"鳥巣":["とり", "す"],
+  "花束":["はな", "たば"],"側面":["そく", "めん"],
+  "隊員":["たい", "いん"],"達人":["たつ", "じん"],"単独":["たん", "どく"],"沖合":["おき", "あい"],
+  "兆候":["ちょう", "こう"],"低温":["てい", "おん"],"底力":["そこ", "ぢから"],"的確":["てき", "かく"],
+  "典型":["てん", "けい"],"伝統":["でん", "とう"],"灯台":["とう", "だい"],"熱心":["ねっ", "しん"],
+  "敗北":["はい", "ぼく"],"梅雨":["つ", "ゆ"],"博士":["はく", "し"],
+  "飛行":["ひ", "こう"],"票数":["ひょう", "すう"],"標本":["ひょう", "ほん"],"不安":["ふ", "あん"],
+  "付近":["ふ", "きん"],"府県":["ふ", "けん"],"富山":["と", "やま"],
+  "別名":["べつ", "めい"],"辺境":["へん", "きょう"],"変化":["へん", "か"],"便所":["べん", "じょ"],
+  "包装":["ほう", "そう"],"望遠鏡":["ぼう", "えん", "きょう"],"満員":["まん", "いん"],
+  "未知":["み", "ち"],"無事":["ぶ", "じ"],"勇者":["ゆう", "しゃ"],"要点":["よう", "てん"],
+  "養育":["よう", "いく"],"浴室":["よく", "しつ"],"陸地":["りく", "ち"],"良好":["りょう", "こう"],
+  "量産":["りょう", "さん"],"車輪":["しゃ", "りん"],"類別":["るい", "べつ"],"冷蔵庫":["れい", "ぞう", "こ"],
+  "例文":["れい", "ぶん"],"老化":["ろう", "か"],"圧縮":["あっ", "しゅく"],"移動":["い", "どう"],
+  "因果":["いん", "が"],"永遠":["えい", "えん"],"衛星":["えい", "せい"],"容易":["よう", "い"],
+  "演劇":["えん", "げき"],"応用":["おう", "よう"],"往来":["おう", "らい"],"桜色":["さくら", "いろ"],
+  "仮定":["か", "てい"],"河川":["か", "せん"],"過去":["か", "こ"],"快晴":["かい", "せい"],
+  "解決":["かい", "けつ"],"格差":["かく", "さ"],"確認":["かく", "にん"],
+  "刊行":["かん", "こう"],"幹線":["かん", "せん"],"習慣":["しゅう", "かん"],"眼科":["がん", "か"],
+  "紀元":["き", "げん"],"寄付":["き", "ふ"],"規律":["き", "りつ"],"喜劇":["き", "げき"],
+  "技師":["ぎ", "し"],"義務":["ぎ", "む"],"逆転":["ぎゃく", "てん"],"旧友":["きゅう", "ゆう"],
+  "救急":["きゅう", "きゅう"],"居住":["きょ", "じゅう"],"許可":["きょ", "か"],"境界":["きょう", "かい"],
+  "句読点":["く", "とう", "てん"],"型紙":["かた", "がみ"],"経済":["けい", "ざい"],"件名":["けん", "めい"],
+  "検定":["けん", "てい"],"限定":["げん", "てい"],"現金":["げん", "きん"],"減点":["げん", "てん"],
+  "個性":["こ", "せい"],"護衛":["ご", "えい"],"効力":["こう", "りょく"],
+  "耕地":["こう", "ち"],"航路":["こう", "ろ"],"鉱物":["こう", "ぶつ"],"構成":["こう", "せい"],
+  "興奮":["こう", "ふん"],"講義":["こう", "ぎ"],"混合":["こん", "ごう"],
+  "再会":["さい", "かい"],"災難":["さい", "なん"],
+  "採点":["さい", "てん"],"在庫":["ざい", "こ"],"財産":["ざい", "さん"],
+  "雑草":["ざっ", "そう"],"酸性":["さん", "せい"],"賛否":["さん", "ぴ"],
+  "史料":["し", "りょう"],"志望":["し", "ぼう"],"枝葉":["えだ", "は"],
+  "師弟":["し", "てい"],"資格":["し", "かく"],"飼育":["し", "いく"],"指示":["し", "じ"],
+  "類似":["るい", "じ"],"識別":["しき", "べつ"],"謝罪":["しゃ", "ざい"],
+  "修学":["しゅう", "がく"],"述語":["じゅつ", "ご"],"基準":["き", "じゅん"],
+  "招待":["しょう", "たい"],"証言":["しょう", "げん"],"賞品":["しょう", "ひん"],"条約":["じょう", "やく"],
+  "常連":["じょう", "れん"],"感情":["かん", "じょう"],"組織":["そ", "しき"],"職員":["しょく", "いん"],
+  "性能":["せい", "のう"],"勢力":["せい", "りょく"],"精密":["せい", "みつ"],"製作":["せい", "さく"],
+  "税率":["ぜい", "りつ"],"実績":["じっ", "せき"],"設計":["せっ", "けい"],"祖父":["そ", "ふ"],
+  "素材":["そ", "ざい"],"創造":["そう", "ぞう"],"画像":["が", "ぞう"],"増加":["ぞう", "か"],
+  "測定":["そく", "てい"],"率直":["そっ", "ちょく"],"損失":["そん", "しつ"],
+  "態度":["たい", "ど"],"団地":["だん", "ち"],"断定":["だん", "てい"],
+  "建築":["けん", "ちく"],"貯蔵":["ちょ", "ぞう"],"張力":["ちょう", "りょく"],"停止":["てい", "し"],
+  "提出":["てい", "しゅつ"],"適度":["てき", "ど"],"統計":["とう", "けい"],"銅貨":["どう", "か"],
+  "指導":["し", "どう"],"得意":["とく", "い"],"毒物":["どく", "ぶつ"],"独立":["どく", "りつ"],
+  "任命":["にん", "めい"],"燃料":["ねん", "りょう"],"能率":["のう", "りつ"],"犯罪":["はん", "ざい"],
+  "比例":["ひ", "れい"],"肥満":["ひ", "まん"],"備品":["び", "ひん"],
+  "評価":["ひょう", "か"],"貧困":["ひん", "こん"],"布団":["ふ", "とん"],"武道":["ぶ", "どう"],
+  "復活":["ふっ", "かつ"],"複数":["ふく", "すう"],"仏教":["ぶっ", "きょう"],"粉末":["ふん", "まつ"],
+  "編集":["へん", "しゅう"],"弁護":["べん", "ご"],"保育":["ほ", "いく"],"墓地":["ぼ", "ち"],
+  "報道":["ほう", "どう"],"豊富":["ほう", "ふ"],"防災":["ぼう", "さい"],"暴風":["ぼう", "ふう"],
+  "任務":["にん", "む"],"夢中":["む", "ちゅう"],"迷路":["めい", "ろ"],"綿花":["めん", "か"],
+  "輸入":["ゆ", "にゅう"],"余分":["よ", "ぶん"],"容器":["よう", "き"],"略語":["りゃく", "ご"],
+  "留学":["りゅう", "がく"],"胃腸":["い", "ちょう"],"異常":["い", "じょう"],
+  "遺産":["い", "さん"],"区域":["く", "いき"],"映像":["えい", "ぞう"],"延期":["えん", "き"],
+  "沿岸":["えん", "がん"],"灰色":["はい", "いろ"],"拡張":["かく", "ちょう"],"革新":["かく", "しん"],
+  "割合":["わり", "あい"],"干潮":["かん", "ちょう"],
+  "看板":["かん", "ばん"],"危機":["き", "き"],"揮発":["き", "はつ"],
+  "疑問":["ぎ", "もん"],"吸収":["きゅう", "しゅう"],"供給":["きょう", "きゅう"],
+  "郷土":["きょう", "ど"],"勤労":["きん", "ろう"],"筋力":["きん", "りょく"],"敬語":["けい", "ご"],
+  "警告":["けい", "こく"],"劇場":["げき", "じょう"],"激流":["げき", "りゅう"],"穴場":["あな", "ば"],
+  "乗車券":["じょう", "しゃ", "けん"],"絹糸":["きぬ", "いと"],"権力":["けん", "りょく"],"源泉":["げん", "せん"],
+  "厳格":["げん", "かく"],"呼吸":["こ", "きゅう"],"誤解":["ご", "かい"],"皇室":["こう", "しつ"],
+  "紅茶":["こう", "ちゃ"],"降車":["こう", "しゃ"],"鋼鉄":["こう", "てつ"],"時刻":["じ", "こく"],
+  "骨格":["こっ", "かく"],"困難":["こん", "なん"],"座席":["ざ", "せき"],"救済":["きゅう", "さい"],
+  "裁判":["さい", "ばん"],"政策":["せい", "さく"],
+  "至急":["し", "きゅう"],"私立":["し", "りつ"],"姿勢":["し", "せい"],"視線":["し", "せん"],
+  "磁気":["じ", "き"],"若者":["わか", "もの"],"樹林":["じゅ", "りん"],"就業":["しゅう", "ぎょう"],
+  "衆議院":["しゅう", "ぎ", "いん"],"縦横":["じゅう", "おう"],"縮小":["しゅく", "しょう"],
+  "熟練":["じゅく", "れん"],"純情":["じゅん", "じょう"],"処分":["しょ", "ぶん"],"署名":["しょ", "めい"],
+  "諸島":["しょ", "とう"],"除外":["じょ", "がい"],"承認":["しょう", "にん"],"将軍":["しょう", "ぐん"],
+  "傷口":["きず", "ぐち"],"蒸気":["じょう", "き"],"針金":["はり", "がね"],"仁王":["に", "おう"],
+  "垂直":["すい", "ちょく"],"盛大":["せい", "だい"],"聖地":["せい", "ち"],
+  "誠意":["せい", "い"],"宣伝":["せん", "でん"],"専用":["せん", "よう"],
+  "染色":["せん", "しょく"],"銭湯":["せん", "とう"],"善意":["ぜん", "い"],
+  "窓口":["まど", "ぐち"],"創作":["そう", "さく"],"装備":["そう", "び"],
+  "操作":["そう", "さ"],"内臓":["ない", "ぞう"],"尊敬":["そん", "けい"],"退院":["たい", "いん"],
+  "宅地":["たく", "ち"],"担当":["たん", "とう"],"探検":["たん", "けん"],"誕生":["たん", "じょう"],
+  "段階":["だん", "かい"],"忠告":["ちゅう", "こく"],"著書":["ちょ", "しょ"],"庁舎":["ちょう", "しゃ"],
+  "頂上":["ちょう", "じょう"],"潮風":["しお", "かぜ"],
+  "敵対":["てき", "たい"],"展開":["てん", "かい"],"討議":["とう", "ぎ"],
+  "党員":["とう", "いん"],"糖分":["とう", "ぶん"],"難問":["なん", "もん"],"乳児":["にゅう", "じ"],
+  "認識":["にん", "しき"],"納入":["のう", "にゅう"],"脳内":["のう", "ない"],"派手":["は", "で"],
+  "背景":["はい", "けい"],"俳人":["はい", "じん"],"班長":["はん", "ちょう"],
+  "米俵":["こめ", "だわら"],"腹痛":["ふく", "つう"],"奮起":["ふん", "き"],
+  "並行":["へい", "こう"],"閉会":["へい", "かい"],"片手":["かた", "て"],"補助":["ほ", "じょ"],
+  "宝物":["たから", "もの"],"訪問":["ほう", "もん"],
+  "枚数":["まい", "すう"],"密接":["みっ", "せつ"],"模様":["も", "よう"],
+  "通訳":["つう", "やく"],"優等":["ゆう", "とう"],"預金":["よ", "きん"],"幼児":["よう", "じ"],
+  "欲求":["よっ", "きゅう"],"翌年":["よく", "ねん"],"乱暴":["らん", "ぼう"],"卵黄":["らん", "おう"],
+  "観覧":["かん", "らん"],"裏側":["うら", "がわ"],"臨時":["りん", "じ"],
+  "朗読":["ろう", "どく"],"論文":["ろん", "ぶん"]
+};
+Object.entries(EXTRA_JUKUGO_YOMI).forEach(([word, parts]) => {
+  if (!JUKUGO_YOMI[word]) JUKUGO_YOMI[word] = parts;
+});
+
+// まとめ形式の短い例文：漢字|前の文|後の文|読み|送り仮名（1〜6年生）
+const SUMMARY_EXAMPLES = {};
+[
+  "一||ばんをとる。|いち|","右||てをあげる。|みぎ|","雨||がふる。|あめ|","円||をかく|まる|","王||さまがくる。|おう|",
+  "音||がきこえる。|おと|","下||をむく。|した|","火||をけす。|ひ|","花||がさく。|はな|","貝||がらをひろう。|かい|",
+  "学||こうへいく。|がっ|","気|てん|よほうをみる。|き|","九||つある。|ここの|","休|がっこうを|む|やすむ|む","玉||をころがす。|たま|",
+  "金||ぎょをかう。|きん|","空||をみる。|そら|","月||がでる。|つき|","犬||がなく。|いぬ|","見|ほしが|える|みえる|える",
+  "五||つある。|いつ|","口||をあける。|くち|","校||ていであそぶ。|こう|","左||てをあげる。|ひだり|","三||かくをかく。|さん|",
+  "山||のぼりをする。|やま|","子||どもがあそぶ。|こ|","四||つある。|よっ|","糸||をとおす。|いと|","字||をかく。|じ|",
+  "耳||をすます。|みみ|","七||つある|なな|","車|じどう|がはしる。|しゃ|","手||がみをかく。|て|","十||までかぞえる。|じゅう|",
+  "出||ぐちへいく。|で|","女||のこがうたう。|おんな|","小||さいとりがなく|ちいさい|さい","上|たなに|げる|あげる|げる",
+  "森||へいく|もり|","水||をのむ。|みず|","正||しいこたえをかく|ただしい|しい","生|せん|がくる。|せい|",
+  "青||いそらをみる|あおい|い","夕||ひがしずむ。|ゆう|","石||をひろう。|いし|","赤||いりんごをたべる|あかい|い",
+  "千||えんをためる|せん|","川||でおよぐ|かわ|","先||せいがくる。|せん|","早||くおきる|はやく|く",
+  "草||がはえる。|くさ|","足||がいたい。|あし|","村||のひとがくる|むら|","大||きいいえにすむ|おおきい|きい",
+  "男||のこがはしる。|おとこ|","竹||とんぼをつくる。|たけ|","中||へはいる。|なか|","虫||がなく。|むし|",
+  "天||きがよい。|てん|","田||んぼへいく|た|","土||をほる。|つち|","二||つある。|ふた|","日||がのぼる。|ひ|",
+  "入||りぐちへいく。|い|","年|こ|しもがんばる|とし|","白||いくもがうかぶ|しろい|い","八||つある。|やっ|",
+  "百||てんをとる。|ひゃく|","文||をよむ。|ぶん|","木||にのぼる。|き|","本||をよむ。|ほん|",
+  "町||をあるく。|まち|","名||まえをかく。|な|","目||があう。|め|","立|まっすぐ|つ|たつ|つ","力||がある。|ちから|",
+  "林||のなかであそぶ|はやし|","六||つある。|むっ|","人||にあう。|ひと|",
+  "引|とを|く|ひく|く","羽||がはえる。|はね|","雲||がうごく。|くも|","園|こう|ではなをみる|えん|","遠||くへいく|とおく|く",
+  "何||にんかかぞえる|なん|","科|り|をべんきょうする|か|","夏||やすみがくる。|なつ|","家||へかえる。|いえ|","歌||をうたう。|うた|",
+  "画||ようしにかく|が|","回|こまを|す|まわす|す","会|ともだちに|う|あう|う","海||へいく。|うみ|","絵||をかく。|え|",
+  "外||へでる。|そと|","角||をまがる。|かど|","楽|がっこうは|しい|たのしい|しい","活||どうする|かつ|","間|じ|をみる。|かん|",
+  "丸||いかたちをかく|まるい|い","岩||にのぼる。|いわ|","顔||をあらう。|かお|","汽||しゃがくる。|き|","記|にっ|をかく。|き|",
+  "帰|いえへ|る|かえる|る","弓||をひく。|ゆみ|","牛||がなく。|うし|","魚||をたべる。|さかな|","京|とう|へいく。|きょう|",
+  "強||いかぜがふく|つよい|い","教|ともだちに|える|おしえる|える","近||いみせへいく|ちかい|い","兄||とあそぶ|あに|","形||をかく。|かたち|",
+  "計|と|をみる。|けい|","元||きにあそぶ。|げん|","言|へんじを|う|いう|う","原|の|をあるく|はら|","戸||をあける。|と|",
+  "古||いほんをよむ|ふるい|い","午||ぜんちゅうにあそぶ|ご|","後||ろをみる|うしろ|ろ","語|こく|をべんきょうする。|ご|",
+  "工||じょうではたらく|こう|","公||えんであそぶ。|こう|","広||いへやであそぶ|ひろい|い","交||さてんをわたる|こう|",
+  "光||がさす。|ひかり|","考|こたえを|える|かんがえる|える","行|がっこうへ|く|いく|く","高||いやまにのぼる|たかい|い","黄||いろのはながさく|き|",
+  "合|こたえが|う|あう|う","谷||がわをみる|たに|","国||のちずをみる|くに|","黒||いねこがいる|くろい|い","今||からいく。|いま|",
+  "才||のうがある|さい|","細||いみちをあるく|ほそい|い","算||すうをべんきょうする。|さん|","止|くるまが|まる|とまる|まる",
+  "市||ばへいく|いち|","矢||をいる。|や|","作|おもちゃを|る|つくる|る","思|そう|う|おもう|う","紙||にかく。|かみ|",
+  "寺||へいく。|てら|","自||ぶんでできる|じ|","時|と|をみる|けい|","室|きょう|へいく。|しつ|","社||かいをべんきょうする|しゃ|",
+  "姉||とはなす|あね|","弱|ちからが|い|よわい|い","首||をまわす。|くび|","週|こん|もがんばる|しゅう|","春||にはながさく|はる|",
+  "書|てがみを|く|かく|く","少|ひとが|ない|すくない|ない","秋||はすずしい|あき|","雪||がふる。|ゆき|","数||をかぞえる。|かず|",
+  "西||へいく。|にし|","声||をだす。|こえ|","星||がみえる。|ほし|","晴|そらが|れる|はれる|れる","切|かみを|る|きる|る",
+  "図||をかく。|ず|","色||をぬる。|いろ|","食|ごはんを|べる|たべる|べる","心||をこめてかく|こころ|","新||しいほんをよむ|あたらしい|しい",
+  "親||とはなす|おや|","場||しょをきめる。|ば|","船||にのる。|ふね|","前||をみる。|まえ|","組||をつくる。|くみ|",
+  "走|はやく|る|はしる|る","多|ひとが|い|おおい|い","線||をひく。|せん|","太||いえだをみる|ふとい|い","体||をうごかす。|からだ|",
+  "台||にほんをのせる|だい|","地||ずをみる。|ち|","池||のさかなをみる|いけ|","知|こたえを|る|しる|る","茶|お|をのむ|ちゃ|",
+  "昼||ごはんをたべる。|ひる|","長||いひもをきる|ながい|い","鳥||がなく。|とり|","朝||はやくおきる|あさ|","直|こたえを|す|なおす|す",
+  "通|みちを|る|とおる|る","弟||がはしる|おとうと|","店||へいく。|みせ|","点||をとる。|てん|","電||しゃにのる。|でん|",
+  "刀||をみる。|かたな|","冬||はさむい|ふゆ|","当|まとに|たる|あたる|たる","東||へいく。|ひがし|","答|もんだいに|える|こたえる|える",
+  "頭||をあらう。|あたま|","同||じいろです|おなじ|じ","道||をあるく。|みち|","内||へはいる。|うち|","南||へいく。|みなみ|",
+  "肉||をたべる。|にく|","馬||がはしる。|うま|","売|みせで|る|うる|る","買|ほんを|う|かう|う","麦||ちゃをのむ。|むぎ|",
+  "半||ぶんにわける|はん|","読|ほんを|む|よむ|む","番||ごうをかく。|ばん|","父||とでかける|ちち|","風||がふく。|かぜ|",
+  "分|こたえが|かる|わかる|かる","聞|うたを|く|きく|く","米||をたく。|こめ|","歩|みちを|く|あるく|く","母||がりょうりする|はは|",
+  "方|やり|をきく|かた|","北||へいく。|きた|","毎||にちあそぶ。|まい|","妹||がうたう|いもうと|","万||ねんひつをつかう|まん|",
+  "明||るいへやがすきです|あかるい|るい","鳴|とりが|く|なく|く","毛||いとであむ。|け|","門||をあける。|もん|","夜||はやくねる|よる|",
+  "野||はらをあるく。|の|","友||だちとあそぶ。|とも|","用||じがある。|よう|","曜|げつ|びがくる|よう|",
+  "来|ともだちが|る|くる|る","里||やまへいく。|さと|","理||ゆうをいう。|り|","話|ともだちと|す|はなす|す"
+].forEach(line => {
+  const [ch, before, after, reading, okuri] = line.split("|");
+  SUMMARY_EXAMPLES[ch] = { before: before || "", after: after || "", reading: reading || "", okuri: okuri || "" };
+});
+
+// 3〜6年生の短い例文（同じ形式）
+[
+  "悪||いゆめをみた|わるい|い","安||しんしてねる|あん|","暗||いみちをあるく|くらい|い","医||しゃがくる。|い|",
+  "委||いんになる|い|","意||けんをいう|い|","育|はなを|てる|そだてる|てる","員|てん|にきく|いん|",
+  "院|びょう|へいく。|いん|","飲|みずを|む|のむ|む","運||どうする。|うん|","泳|ぷーるで|ぐ|およぐ|ぐ",
+  "駅||まえへいく。|えき|","央|ちゅう|にあつまる|おう|","横||をむく|よこ|","屋||じょうであそぶ|おく|",
+  "温||かいおちゃをのむ|あたたかい|かい","化|ぶん|さいにいく|か|","荷||もつをはこぶ|に|","界|せ|のちずをみる|かい|",
+  "開|まどを|ける|あける|ける","階||だんをのぼる。|かい|","寒|きょうは|い|さむい|い","感||そうをかく。|かん|",
+  "漢||じをかく。|かん|","館|としょ|へいく。|かん|","岸|かい|へいく。|がん|","起|しちじに|きる|おきる|きる",
+  "期||じつをまもる|き|","客|お|さんがくる|きゃく|","究|けん|する。|きゅう|","急|いえへ|ぐ|いそぐ|ぐ",
+  "級|しん|する。|きゅう|","宮|じん|へいく。|ぐう|","球|や|をする。|きゅう|","去|はるが|る|さる|る",
+  "橋||をわたる。|はし|","業|そつ|する。|ぎょう|","曲||せんをひく。|きょく|","局|ゆうびん|へいく|きょく|",
+  "銀||いろにひかる|ぎん|","区||やくしょへいく|く|","苦||いくすりをのむ|にがい|い","具|どう|をつかう。|ぐ|",
+  "君||とあそぶ|きみ|","係||のしごとをする|かかり|","軽||いかばんをもつ|かるい|い","血|はな|がでる|ち|",
+  "決|かかりを|める|きめる|める","研|ほうちょうを|ぐ|とぐ|ぐ","県||のちずをみる|けん|","庫|そう|へいく。|こ|",
+  "湖||でおよぐ|みずうみ|","向|がっこうへ|かう|むかう|かう","幸||せなきもちです|しあわせ|せ","港||にふねがつく|みなと|",
+  "号|ばん|をかく。|ごう|","祭||りへいく。|まつり|り","根|きの|をみる|ね|","皿||をあらう。|さら|",
+  "仕||ごとをてつだう|し|","死|むしが|ぬ|しぬ|ぬ","使|どうぐを|う|つかう|う","始|じゅぎょうが|まる|はじまる|まる",
+  "指||でかぞえる|ゆび|","歯||をみがく。|は|","詩||をよむ。|し|","次||のえきでおりる|つぎ|",
+  "事|だい|にする|じ|","持|かばんを|つ|もつ|つ","式|にゅうがく|にでる|しき|","実|いねが|る|みのる|る",
+  "写||しんをみる。|しゃ|","者|さく|のほんをよむ|しゃ|","主||やくになる|しゅ|","守|やくそくを|る|まもる|る",
+  "取|ほんを|る|とる|る","受|てすとを|ける|うける|ける","酒|あま|をのむ|さか|","州|きゅう|へいく。|しゅう|",
+  "拾|ごみを|う|ひろう|う","終|しゅくだいが|わる|おわる|わる","習|ぴあのを|う|ならう|う","集|みんなが|まる|あつまる|まる",
+  "住|まちに|む|すむ|む","重||いにもつをもつ|おもい|い","宿||だいをする。|しゅく|","所|ば|をきめる|しょ|",
+  "暑|きょうは|い|あつい|い","助|ともだちを|ける|たすける|ける","昭||わのしゃしんをみる|しょう|","消|でんきを|す|けす|す",
+  "商||てんでかう|しょう|","章|ぶん|をよむ。|しょう|","勝|しあいに|つ|かつ|つ","乗|でんしゃに|る|のる|る",
+  "植|はなを|える|うえる|える","申||しこみしょをかく|もう|","身||ちょうをはかる。|しん|","神||じゃへいく。|じん|",
+  "真||じつをしる|しん|","深||いかわはあぶない|ふかい|い","進|まえへ|む|すすむ|む","世||かいのちずをみる|せ|",
+  "整|へやを|える|ととのえる|える","昔||ばなしをきく。|むかし|","全||ぶたべる|ぜん|","相||てとはなす|あい|",
+  "送|てがみを|る|おくる|る","想||ぞうしてかく|そう|","息||をする。|いき|","速||いくるまがはしる|はやい|い",
+  "族|か|ででかける|ぞく|","他||のひととはなす|た|","打|ぼーるを|つ|うつ|つ","対||けつでかつ|たい|",
+  "待|ともだちを|つ|まつ|つ","代|じ|をまなぶ。|だい|","第||いちいになる|だい|","題|もん|をとく。|だい|",
+  "談|そう|する。|だん|","着|ふくを|る|きる|る","短||いひもをきる|みじかい|い","炭||びでやく|すみ|",
+  "注||いしてあるく|ちゅう|","柱||をたてる|はしら|","丁|ほう|をつかう。|ちょう|","帳|て|にかく|ちょう|",
+  "調|ことばを|べる|しらべる|べる","追|いぬを|う|おう|う","定|よ|をたてる|てい|","庭||のはなをみる|にわ|",
+  "笛||をふく。|ふえ|","鉄||どうにのる。|てつ|","転|みちで|ぶ|ころぶ|ぶ","都|きょう|へいく|と|",
+  "度|おん|をはかる。|ど|","投|ぼーるを|げる|なげる|げる","豆||をたべる。|まめ|","島||へいく。|しま|",
+  "登|やまに|る|のぼる|る","湯||にはいる。|ゆ|","等||しいながさです|ひとしい|しい","動||ぶつえんへいく|どう|",
+  "童||わをよむ|どう|","農||かへいく。|のう|","波||のおとをきく|なみ|","配|てがみを|る|くばる|る",
+  "倍|に|にふえる|ばい|","箱||をあける。|はこ|","畑||のやさいをとる|はたけ|","発|しゅっ|する。|ぱつ|",
+  "反||たいがわへいく|はん|","坂||をのぼる。|さか|","板|こく|をみる。|ばん|","皮||をむく。|かわ|",
+  "悲|わかれが|しい|かなしい|しい","美||しいはながさく|うつくしい|しい","鼻||がつまる|はな|","筆||でじをかく|ふで|",
+  "品||ものをかう|しな|","表||にかく|ひょう|","秒|さん|まつ|びょう|","病||いんへいく。|びょう|",
+  "氷||をたべる。|こおり|","負||ける。|まける|ける","部||やをかたづける|へ|","服||をきる。|ふく|",
+  "福||わらいをする|ふく|","物||をはこぶ|もの|","平||わなまちです|へい|","返|ほんを|す|かえす|す",
+  "勉||きょうする。|べん|","放|とりを|す|はなす|す","味||がする。|あじ|","命||をまもる。|いのち|",
+  "面||しろいほんをよむ|おもしろい|しろい","問|しつ|にこたえる|もん|","役||めをはたす|やく|","薬||をのむ。|くすり|",
+  "遊||ぶ。|あそぶ|ぶ","油||をひく|あぶら|","有||めいになる|ゆう|","予||しゅうする。|よ|",
+  "由|り|をきく|ゆう|","羊||をみる。|ひつじ|","洋||ふくをきる。|よう|","葉||がおちる。|は|",
+  "陽|たい|がのぼる。|よう|","様||すをきく|よう|","落|はが|ちる|おちる|ちる","流|かわが|れる|ながれる|れる",
+  "旅||にでる|たび|","両||てをつかう|りょう|","緑||のはをみる|みどり|","礼|お|をいう|れい|",
+  "列||にならぶ。|れつ|","練||しゅうする。|れん|","路|どう|をあるく。|ろ|","和||しょくをたべる|わ|",
+  "愛|いぬを|する|あい|","案||をだす。|あん|","以||じょうでおわる|い|","衣||ふくをきる。|い|",
+  "位|いち|になる|い|","茨||きのうみをみる|いばら|","印||をつける。|しるし|","英||ごをまなぶ。|えい|",
+  "栄||ようをとる。|えい|","媛|え|のみかんをたべる|ひめ|","塩||をふる。|しお|","岡|しず|のおちゃをのむ|おか|",
+  "億|いち|までかぞえる|おく|","加|みずを|える|くわえる|える","果||ものをたべる。|くだ|","貨||もつをはこぶ。|か|",
+  "課||だいをする。|か|","芽||がでる。|め|","賀|さ|ののりをたべる|が|","改|せいかつを|める|あらためる|める",
+  "械|き|をなおす|かい|","害||ちゅうをしらべる|がい|","街||をあるく。|まち|","各||くらすではなす|かく|",
+  "覚|かんじを|える|おぼえる|える","潟|にい|のゆきをみる|がた|","完||ぜんにできる|かん|","官|けいさつ|がくる|かん|",
+  "管|すいどう|をみる|くだ|","関||けいをしらべる|かん|","観||さつする。|かん|","願|せいこうを|う|ねがう|う",
+  "岐||ふのやまをみる|ぎ|","希||ぼうをもつ|き|","季||せつのはなをみる|き|","旗||をふる。|はた|",
+  "器||をあらう。|うつわ|","機|ひこう|にのる。|き|","議|かい|ではなす|ぎ|","求|こたえを|める|もとめる|める",
+  "泣|あかちゃんが|く|なく|く","給||しょくをたべる。|きゅう|","挙|てを|げる|あげる|げる","漁||しのふねをみる|りょう|",
+  "共||にまなぶ|とも|","協||りょくする。|きょう|","鏡||をみる。|かがみ|","競||そうでかつ|きょう|",
+  "極|ほっ|ぐまをみる|きょく|","熊||もとのしろをみる|くま|","訓||よみをおぼえる|くん|","軍||たいのしゃしんをみる|ぐん|",
+  "郡||のやくばへいく|ぐん|","群||れでおよぐ|むれ|れ","径|ちょく|をはかる。|けい|","景||しきがうつくしい|け|",
+  "芸||をみる|げい|","欠|つきが|ける|かける|ける","結|ひもを|ぶ|むすぶ|ぶ","建||ものをたてる|たて|",
+  "健||こうにきをつける|けん|","験|じっ|をする|けん|","固||いいしをひろう|かたい|い","功|せい|する。|こう|",
+  "好|ほんが|きです|すき|き","香||わのうどんをたべる|かが|","候|てん|がかわる|こう|","康|けん|なせいかつです|こう|",
+  "佐||がのうみをみる|さ|","差||をもとめる|さ|","菜|や|をたべる。|さい|","最||ごまではしる|さい|",
+  "埼||たまのかわをみる|さい|","材||りょうをつかう。|ざい|","崎|なが|のうみをみる|さき|","昨||ねんのしゃしんをみる|さく|",
+  "札|な|をつける|ふだ|","刷|いん|する。|さつ|","察|けい|かんにきく|さつ|","参||かする。|さん|",
+  "産||ぎょうをしらべる|さん|","散||ぽする。|さん|","残|じかんが|る|のこる|る","氏||めいをかく。|し|",
+  "司||かいをする。|し|","試|ちからを|す|ためす|す","児||どうかいではなす|じ|","治|けがが|る|なおる|る",
+  "滋||がのみずうみをみる|し|","辞||しょをひく。|じ|","鹿||をみる。|しか|","失|ものを|う|うしなう|う",
+  "借|ほんを|りる|かりる|りる","種||をまく。|たね|","周||りをみる。|まわり|り","祝|にゅうがくを|う|いわう|う",
+  "順||ばんをまもる|じゅん|","初||ゆきがふる|はつ|","松||のきにのぼる|まつ|","笑|みんなで|う|わらう|う",
+  "唱|がっ|する。|しょう|","焼|さかなを|く|やく|く","照|つきが|らす|てらす|らす","城||へいく。|しろ|",
+  "縄|おき|のうたをきく|なわ|","臣|だい|のはなしをきく|じん|","信||ごうをまもる|しん|","井|ふく|のうみをみる|い|",
+  "成||ちょうする。|せい|","省|はん|する|せい|","清||いみずをのむ|きよい|い","静||かなへやでよむ|しずか|か",
+  "席||にすわる。|せき|","積|ほんを|む|つむ|む","折|かみを|る|おる|る","節||ぶんのまめをまく|せつ|",
+  "説||めいする。|せつ|","浅||いかわであそぶ|あさい|い","戦||そうのはなしをきく|せん|","選|かかりを|ぶ|えらぶ|ぶ",
+  "然|し|のなかであそぶ|ぜん|","争|ともだちと|う|あらそう|う","倉||こへいく。|そう|","巣||をつくる|す|",
+  "束|やく|をまもる|そく|","側|みぎ|をあるく|がわ|","続|あめが|く|つづく|く","卒||ぎょうする。|そつ|",
+  "孫||とあそぶ|まご|","帯||をむすぶ。|おび|","隊||ちょうにきく|たい|","達|とも|とあそぶ。|だち|",
+  "単||ごをおぼえる|たん|","置|ほんを|く|おく|く","仲||まとあそぶ。|なか|","沖||なわのうみをみる|おき|",
+  "兆|はるの|しです|きざし|し","低||いやまにのぼる|ひくい|い","底||にしずむ|そこ|","的|もく|をきめる|てき|",
+  "典|じ|をひく。|てん|","伝|はなしを|える|つたえる|える","徒|せい|かいではなす|と|","努||りょくする。|ど|",
+  "灯||りをみる。|あかり|り","働||く。|はたらく|く","特||べつなひです|とく|","徳|どう|のじゅぎょうです|とく|",
+  "栃||ぎのやまをみる|とち|","奈||らのしかをみる|な|","梨||をたべる。|なし|","熱||いおちゃをのむ|あつい|い",
+  "念|き|しゃしんをとる|ねん|","敗|しあいに|れる|やぶれる|れる","梅||のはながさく|うめ|","博||ぶつかんへいく。|はく|",
+  "阪|おお|のしろをみる|さか|","飯|ゆう|をたべる。|はん|","飛|とりが|ぶ|とぶ|ぶ","必||ようなどうぐです|ひつ|",
+  "票|とう|する。|ひょう|","標|もく|をたてる|ひょう|","不||しぎなはなしです|ふ|","夫||ふででかける|ふう|",
+  "付|なまえを|ける|つける|ける","府|おおさか|へいく|ふ|","阜|ぎ|のかわをみる|ふ|","富||じさんにのぼる|ふ|",
+  "副||かいちょうになる|ふく|","兵||しのはなしをきく|へい|","別|かぞくと|れる|わかれる|れる","辺||りがくらい|あたり|り",
+  "変|いろを|える|かえる|える","便||りをかく|たより|","包|ほんを|む|つつむ|む","法|ほう|をかんがえる|ほう|",
+  "望||えんきょうでみる|ぼう|","牧||じょうへいく。|ぼく|","末|しゅう|にでかける|まつ|","満||ぞくする。|まん|",
+  "未||らいのゆめをかく|み|","民|こく|のしゅくじつです|みん|","無|ものが|い|ない|い","約||そくをまもる|やく|",
+  "勇||きがある。|ゆう|","要|じゅう|なはなしです|よう|","養|たいりょくを|う|やしなう|う","浴|みずを|びる|あびる|びる",
+  "利||ようする。|り|","陸||にあがる|りく|","良|なかが|い|よい|い","料||りをする。|りょう|",
+  "量||をはかる。|りょう|","輪||をかく。|わ|","類|しゅ|がおおい|るい|","令|ごう|をかける|れい|",
+  "冷||たいみずをのむ|つめたい|たい","例||ぶんをかく|れい|","連||ぞくする。|れん|","老||じんをたすける|ろう|",
+  "労|ひとを|わる|いたわる|わる","録|き|をかく|ろく|","圧||りょくをかける|あつ|","囲|ひを|む|かこむ|む",
+  "移|せきを|る|うつる|る","因|げん|をしらべる|いん|","永||きゅうにのこる|えい|","営|みせを|む|いとなむ|む",
+  "衛||せいをみる|えい|","易||しいもんだいをとく|やさしい|しい","益|り|をわける|えき|","液||たいをそそぐ|えき|",
+  "演||そうする。|えん|","応||えんする|おう|","往||ふくでかう|おう|","桜||がさく。|さくら|",
+  "可||のうせいをしらべる|か|","仮||のなまえをかく|か|","価||かくをしらべる|か|","河||らであそぶ|かわ|",
+  "過|えきを|ぎる|すぎる|ぎる","快||いかぜがふく|こころよい|い","解|もんだいを|く|とく|く","格|ごう|する。|かく|",
+  "確|あんぜんを|かめる|たしかめる|かめる","額|きん|をかぞえる|がく|","刊|しゅう|しをよむ|かん|","幹||がふとい|みき|",
+  "慣|しごとに|れる|なれる|れる","眼||がねをかける。|め|","紀||げんぜんをまなぶ|き|","基||ほんをおぼえる|き|",
+  "寄|えきに|る|よる|る","規||そくをまもる。|き|","喜|ごうかくを|ぶ|よろこぶ|ぶ","技||じゅつをみがく|ぎ|",
+  "義|せい|をまもる|ぎ|","逆||むきにあるく|ぎゃく|","久||しぶりにあう|ひさし|し","旧||こうしゃをみる|きゅう|",
+  "救|いのちを|う|すくう|う","居|ここに|る|いる|る","許|ともだちを|す|ゆるす|す","境|こっ|のまちです|きょう|",
+  "均|へい|をもとめる|きん|","禁||しのふだをみる|きん|","句|はい|をよむ。|く|","型||をとる|かた|",
+  "経||けんする。|けい|","潔|せい|なへやです|けつ|","件|じ|をしらべる|けん|","険|き|をさける|けん|",
+  "検||さする。|けん|","限|じかんを|る|かぎる|る","現||ざいのじこくをみる|げん|","減|みずが|る|へる|る",
+  "故||しょうをなおす|こ|","個||じんのいけんをきく|こ|","護|ほ|する。|ご|","効||かがある|こう|",
+  "厚||いほんをよむ|あつい|い","耕|はたけを|す|たがやす|す","航||くうきにのる|こう|","鉱||せきをしらべる|こう|",
+  "構||ぞうをしらべる|こう|","興||みがある。|きょう|","講||どうへいく。|こう|","告|けっかを|げる|つげる|げる",
+  "混|みちが|む|こむ|む","査|ちょう|する。|さ|","再||びあう|ふたたび|び","災||がいにそなえる|さい|",
+  "妻|ふ|ででかける|さい|","採|やさいを|る|とる|る","際|こく|くうこうへいく|さい|","在|そん|する|ざい|",
+  "財||ふをもつ。|さい|","罪||をおかす|つみ|","殺|むしを|す|ころす|す","雑||しをよむ。|ざっ|",
+  "酸||そをすう|さん|","賛||せいする。|さん|","士|ぶ|のはなしをきく|し|","支|からだを|える|ささえる|える",
+  "史|れき|をまなぶ。|し|","志||をたてる|こころざし|","枝||がのびる|えだ|","師|きょう|がくる。|し|",
+  "資||りょうをあつめる|し|","飼|いぬを|う|かう|う","示|こたえを|す|しめす|す","似|ははに|る|にる|る",
+  "識|ち|をふやす|しき|","質||もんする。|しつ|","舎|こう|をそうじする|しゃ|","謝|ともだちに|る|あやまる|る",
+  "授|ちしきを|ける|さずける|ける","修||りをたのむ|しゅう|","述|いけんを|べる|のべる|べる","術|しゅ|する。|じゅつ|",
+  "準||びする。|じゅん|","序|じゅん|をまもる|じょ|","招|ともだちを|く|まねく|く","証||めいしょをもらう|しょう|",
+  "象||がみずをかける|ぞう|","賞||をもらう。|しょう|","条||けんをきめる|じょう|","状||たいをしらべる|じょう|",
+  "常||しきがある|じょう|","情||ほうをあつめる|じょう|","織|ぬのを|る|おる|る","職||ぎょうをしらべる|しょく|",
+  "制||どをまなぶ|せい|","性||かくがあかるい|せい|","政||じをまなぶ|せい|","勢||いがます|いきおい|い",
+  "精||しんをきたえる|せい|","製||ひんをつくる|せい|","税||きんをはらう|ぜい|","責||にんをもつ|せき|",
+  "績|せい|をあげる|せき|","接||ぞくする。|せつ|","設||びをしらべる|せつ|","絶||たいにかつ|ぜっ|",
+  "祖||せんをしらべる|そ|","素||なおにあやまる|す|","総||ごうがくしゅうをする|そう|","造|ふねを|る|つくる|る",
+  "像|そう|する。|ぞう|","増|みずが|える|ふえる|える","則|ほう|をみつける|そく|","測|ながさを|る|はかる|る",
+  "属|しょ|する。|ぞく|","率|かく|をもとめる|りつ|","損||をする|そん|","貸|ほんを|す|かす|す",
+  "態|たい|どをあらためる|たい|","団||ちにすむ|だん|","断|さそいを|る|ことわる|る","築|しろを|く|きずく|く",
+  "貯||きんする。|ちょ|","張|むねを|る|はる|る","停||しゃじょうでまつ|てい|","提||あんする。|てい|",
+  "程||どをしらべる|てい|","適||とうにわける|てき|","統||いつする。|とう|","堂|しょく|へいく。|どう|",
+  "銅||ぞうをみる。|どう|","導|ひとを|く|みちびく|く","得|ちしきを|る|える|る","毒||がある|どく|",
+  "独||りであるく|ひとり|り","任|しごとを|せる|まかせる|せる","燃|ひが|える|もえる|える","能||りょくをのばす|のう|",
+  "破|やくそくを|る|やぶる|る","犯||にんをさがす|はん|","判||だんする。|はん|","版||がをつくる。|はん|",
+  "比||べる。|くらべる|べる","肥||りょうをまく|ひ|","非||じょうぐちをみる|ひ|","費||ようをけいさんする|ひ|",
+  "備|じしんに|える|そなえる|える","評||ばんがよい|ひょう|","貧||しいくらしです|まずしい|しい","布||をきる。|ぬの|",
+  "婦||じんふくをみる|ふ|","武||どうをならう|ぶ|","復||しゅうする。|ふく|","複||ざつなもんだいをとく|ふく|",
+  "仏||ぞうをみる|ぶつ|","粉|こむぎ|をつかう|こ|","編|けいとを|む|あむ|む","弁||とうをたべる。|べん|",
+  "保||けんしつへいく|ほ|","墓||まいりをする|はか|","報||こくする。|ほう|","豊||かなしぜんです|ゆたか|か",
+  "防|びょうきを|ぐ|ふせぐ|ぐ","貿||えきをまなぶ|ぼう|","暴|うまが|れる|あばれる|れる","脈||をはかる。|みゃく|",
+  "務|かかりを|める|つとめる|める","夢||をみる。|ゆめ|","迷|みちに|う|まよう|う","綿||のふくをきる|わた|",
+  "輸||しゅつをまなぶ|ゆ|","余|じかんが|る|あまる|る","容|ない|をはなす|よう|","略|しょう|する。|りゃく|",
+  "留||すばんをする|る|","領||どをまもる|りょう|","歴||しをまなぶ。|れき|","胃||がいたい。|い|",
+  "異|いろが|なる|ことなる|なる","遺|せかい|さんをみる|い|","域|ち|のまつりにいく|いき|","宇||ちゅうをしらべる|う|",
+  "映|かげが|る|うつる|る","延|しあいが|びる|のびる|びる","沿|かわに|う|そう|う","恩||じんにあう|おん|",
+  "我||まんする|が|","灰||いろのくもです|はい|","拡||だいする。|かく|","革||のかばんをかう|かわ|",
+  "閣|ない|のしごとをしらべる|かく|","割|りんごを|る|わる|る","株|きり|にすわる|かぶ|","干|ふとんを|す|ほす|す",
+  "巻|ひもを|く|まく|く","看||ごしになる|かん|","簡||たんなもんだいをとく|かん|","危|みちが|ない|あぶない|ない",
+  "机||にすわる|つくえ|","揮|し|する。|き|","貴||ちょうなひんをまもる|き|","疑|はなしを|う|うたがう|う",
+  "吸|くうきを|う|すう|う","供|はなを|える|そなえる|える","胸||をはる|むね|","郷|こ|のやまをみる|きょう|",
+  "勤|みせに|める|つとめる|める","筋||にくをきたえる|きん|","系|たいよう|をまなぶ|けい|","敬|せんせいを|う|うやまう|う",
+  "警||さつかんにきく|けい|","劇||をみる。|げき|","激|かぜが|しい|はげしい|しい","穴||をほる。|あな|",
+  "券||をかう。|けん|","絹||のふくをきる|きぬ|","権||りをまもる|けん|","憲||ぽうをまなぶ|けん|",
+  "源|し|をまもる|げん|","厳|さむさが|しい|きびしい|しい","己|じ|しょうかいをする|こ|","呼|なまえを|ぶ|よぶ|ぶ",
+  "誤|こたえを|る|あやまる|る","后|こう|さまにあう|ごう|","孝|おや|こうをする|こう|","皇|てん|へいかにあう|のう|",
+  "紅||ようがあかい|こう|","降|ばすを|りる|おりる|りる","鋼||のぼうをつかう|はがね|","刻|なまえを|む|きざむ|む",
+  "穀||ものをそだてる|こく|","骨||をおる|ほね|","困|しゅくだいで|る|こまる|る","砂||やまをつくる|すな|",
+  "座|いすに|る|すわる|る","済|ようじが|む|すむ|む","裁|ぬのを|つ|たつ|つ","策|たい|をたてる|さく|",
+  "冊||しをよむ。|さっ|","蚕||をそだてる|かいこ|","至|けつろんに|る|いたる|る","私||のなまえをかく|わたし|",
+  "姿||がうつる|すがた|","視||りょくをはかる。|し|","詞|か|をおぼえる|し|","誌|ざっ|をよむ。|し|",
+  "磁||しゃくであそぶ|じ|","射|まとを|る|いる|る","捨|ごみを|てる|すてる|てる","尺|いっ|のながさです|しゃく|",
+  "若||いひとがはしる|わかい|い","樹||もくをうえる|じゅ|","収|しょうりを|める|おさめる|める","宗||きょうをまなぶ|しゅう|",
+  "就|しごとに|く|つく|く","衆|かん|のまえでうたう|しゅう|","従|るーるに|う|したがう|う","縦||にならぶ|たて|",
+  "縮|ふくが|む|ちぢむ|む","熟||ごをおぼえる|じゅく|","純|たん|なかたちをかく|じゅん|","処||りする。|しょ|",
+  "署||めいする。|しょ|","諸||こくをたびする|しょ|","除|ざっそうを|く|のぞく|く","承|いらいを|る|うけたまわる|る",
+  "将||らいのゆめをかく|しょう|","傷||がなおる|きず|","障||がいぶつをさける|しょう|","蒸|やさいを|す|むす|す",
+  "針||でぬう|はり|","仁||ぎをまもる|じん|","垂|えだが|れる|たれる|れる","推|こうほを|す|おす|す",
+  "寸||ぽうをはかる。|すん|","盛|ごはんを|る|もる|る","聖||しょのはなしをきく|せい|","誠||のこころをもつ|まこと|",
+  "舌||をだす|した|","宣||げんする。|せん|","専||もんのほんをよむ|せん|","泉||のみずをのむ|いずみ|",
+  "洗|てを|う|あらう|う","染|ぬのを|める|そめる|める","銭|こ|をあつめる|ぜに|","善||いこころをもつ|よい|い",
+  "奏|えん|する。|そう|","窓||をあける|まど|","創|さくひんを|る|つくる|る","装|ふく|をととのえる|そう|",
+  "層|ち|をしらべる|そう|","操|ふねを|る|あやつる|る","蔵||をみる|くら|","臓|しん|のおとをきく|ぞう|",
+  "存||ざいする。|そん|","尊|いのちが|い|とうとい|い","退|うしろへ|く|しりぞく|く","宅|じ|へいく。|たく|",
+  "担|にもつを|ぐ|かつぐ|ぐ","探|ともだちを|す|さがす|す","誕||じょうびをいわう|たん|","段|いち|あがる|だん|",
+  "暖||かいひにあそぶ|あたたかい|かい","値||だんをしらべる|ね|","宙|う|せんにのる|ちゅう|","忠||じつにまもる|ちゅう|",
+  "著||しゃのほんをよむ|ちょ|","庁|けん|へいく。|ちょう|","頂|しょうを|く|いただく|く","腸|だい|をしらべる|ちょう|",
+  "潮||かぜをかんじる|しお|","賃||ぎんをはらう|ちん|","痛|あしが|い|いたい|い","敵||にかつ|てき|",
+  "展||じをみる|てん|","討|てきを|つ|うつ|つ","党|せい|をしらべる|とう|","糖|さ|をいれる|とう|",
+  "届|てがみが|く|とどく|く","難||しいもんだいをとく|むずかしい|しい","乳|ぎゅう|をのむ。|にゅう|","認|どりょくを|める|みとめる|める",
+  "納|かいひを|める|おさめる|める","脳||のはたらきをまなぶ|のう|","派|りっ|なすがたです|ぱ|","拝|じんじゃで|む|おがむ|む",
+  "背||なかをおす|せ|","肺||のはたらきをまなぶ|はい|","俳||くをつくる|はい|","班||のともだちとあそぶ|はん|",
+  "晩|こん|のつきをみる|ばん|","否||ていする。|ひ|","批||はんする。|ひ|","秘||みつをまもる|ひ|",
+  "俵||をつむ|たわら|","腹||がいたい。|はら|","奮|ゆうきを|う|ふるう|う","並|れつに|ぶ|ならぶ|ぶ",
+  "陛||かにあう|へい|","閉|まどを|める|しめる|める","片||ほうのくつをはく|かた|","補|すいぶんを|う|おぎなう|う",
+  "暮|まちで|らす|くらす|らす","宝||ものをまもる|たから|","訪|ともだちを|ねる|たずねる|ねる","亡|いぬが|くなる|なくなる|くなる",
+  "忘|かさを|れる|わすれる|れる","棒||をふる|ぼう|","枚|いち|のかみをおる|まい|","幕||があがる|まく|",
+  "密||かにしらべる|ひそか|か","盟|どう|をむすぶ|めい|","模||けいをつくる。|も|","訳|えいごを|す|やくす|す",
+  "郵||びんをだす|ゆう|","優||しいひとがたすける|やさしい|しい","預|にもつを|ける|あずける|ける","幼||いこをまもる|おさない|い",
+  "欲||しいものをかう|ほしい|しい","翌||あさにおきる|よく|","乱|かみが|れる|みだれる|れる","卵||をわる|たまご|",
+  "覧|かん|せきにすわる|らん|","裏||をみる|うら|","律|ほう|をまもる|りつ|","臨|しあいに|む|のぞむ|む",
+  "朗||らかなこえです|ほがらか|らか","論|ぎ|する。|ろん|"
+].forEach(line => {
+  const [ch, before, after, reading, okuri] = line.split("|");
+  SUMMARY_EXAMPLES[ch] = { before: before || "", after: after || "", reading: reading || "", okuri: okuri || "" };
+});
+
+// まとめ形式の熟語の短い例文：熟語|前の文|後の文（全熟語分・小学生向けの自然な文）
+const SUMMARY_JUKUGO_EXAMPLES = {};
+[
+  "動物||をみる。","植物||をそだてる。","自動車||にのる。","飛行機||にのる。",
+  "新幹線||にのる。","郵便局||へいく。","消防車||にのる。","救急車||にのる。",
+  "水族館||へいく。","美術館||へいく。","博物館||へいく。","体育館||であそぶ。",
+  "公民館||へいく。","図書室||へいく。","音楽室||へいく。","理科室||へいく。",
+  "職員室||へいく。","保健室||へいく。","運動会||にでる。","音楽会||にでる。",
+  "発表会||にでる。","入学式||にでる。","卒業式||にでる。","社会科||をまなぶ。",
+  "小学校||へいく。","中学校||へいく。","一年生||とあそぶ。","二年生||とあそぶ。",
+  "三年生||とあそぶ。","四年生||とあそぶ。","五年生||とあそぶ。","六年生||とあそぶ。",
+  "月曜日||です。","火曜日||です。","水曜日||です。","木曜日||です。",
+  "金曜日||です。","土曜日||です。","日曜日||です。","一番||になる。",
+  "右手||をあげる。","大雨||がふる。","円形||をみる。","王様||にあう。",
+  "音楽||をきく。","下校||する。","花火||をみる。","花園||であそぶ。",
+  "貝殻||をひろう。","学校||へいく。","空気||をすう。","九月||です。",
+  "休日||にでかける。","玉子||をわる。","金魚||をかう。","青空||をみる。",
+  "子犬||をかう。","見学||へいく。","五月||です。","入口||をさがす。",
+  "校庭||であそぶ。","左手||をあげる。","三角||をかく。","山道||をあるく。",
+  "子供||があそぶ。","四月||です。","毛糸||であむ。","文字||をかく。",
+  "耳元||でささやく。","七月||です。","電車||にのる。","手紙||をかく。",
+  "十月||です。","出口||をさがす。","女子||がうたう。","小鳥||がなく。",
+  "上手||になる。","森林||をあるく。","海水||をみる。","正月||をいわう。",
+  "先生||がくる。","青年||とはなす。","夕日||がしずむ。","石油||をしらべる。",
+  "赤組||をおうえんする。","千円||をためる。","小川||をみる。","先週||のはなしをきく。",
+  "早口||ではなす。","草原||をあるく。","足音||をきく。","村人||がくる。",
+  "大学||へいく。","男子||がはしる。","竹林||をあるく。","虫歯||をなおす。",
+  "天気||がよい。","水田||をみる。","土手||をあるく。","二月||です。",
+  "日記||をかく。","入学||する。","学年||をあげる。","白組||をおうえんする。",
+  "八月||です。","百点||をとる。","作文||をかく。","絵本||をよむ。",
+  "町内||をあるく。","名前||をかく。","目薬||をさす。","自立||する。",
+  "体力||をつける。","林道||をあるく。","六月||です。","人間||をしらべる。",
+  "引力||をしらべる。","羽毛||をみる。","雨雲||がくる。","公園||であそぶ。",
+  "遠足||へいく。","何回||かかぞえる。","科学||をまなぶ。","真夏||にうみへいく。",
+  "家族||ででかける。","歌声||をきく。","画用紙||にかく。","回数||をかぞえる。",
+  "会社||ではたらく。","海岸||へいく。","絵画||をみる。","外国||へいく。",
+  "角度||をはかる。","楽器||をひく。","生活||する。","時間||をみる。",
+  "丸太||をきる。","岩石||をしらべる。","顔色||をみる。","汽車||にのる。",
+  "記事||をよむ。","帰国||する。","弓矢||をつかう。","牛肉||をたべる。",
+  "魚屋||でかう。","東京||へいく。","勉強||する。","教室||へいく。",
+  "近道||をする。","兄弟||であそぶ。","図形||をかく。","時計||をみる。",
+  "元気||にあそぶ。","言葉||をいう。","原野||をみる。","雨戸||をしめる。",
+  "古本||をよむ。","午前||ちゅうにあそぶ。","後半||がんばる。","国語||をまなぶ。",
+  "工場||ではたらく。","公道||をあるく。","広場||であそぶ。","交通||をしらべる。",
+  "日光||をあびる。","思考||をふかめる。","銀行||へいく。","高校||へいく。",
+  "黄色||をぬる。","合図||をおくる。","谷川||をみる。","国旗||をあげる。",
+  "黒板||をみる。","今週||もがんばる。","天才||とあそぶ。","細道||をあるく。",
+  "算数||をまなぶ。","中止||する。","市場||でかう。","矢印||をみる。",
+  "工作||をする。","意思||をつたえる。","寺院||へいく。","自転車||にのる。",
+  "時代||をまなぶ。","室内||をかたづける。","社会||をまなぶ。","姉妹||であそぶ。",
+  "弱虫||をたすける。","首都||へいく。","一週間||がんばる。","春風||がふく。",
+  "読書||をする。","少年||とはなす。","秋空||をみる。","大雪||がふる。",
+  "数字||をかく。","西洋||をしらべる。","大声||をだす。","星空||をみる。",
+  "晴天||になる。","大切||にする。","図書館||へいく。","色紙||をおる。",
+  "食事||をする。","安心||する。","新聞||をよむ。","親子||ででかける。",
+  "場所||をきめる。","船長||にきく。","駅前||へいく。","番組||をみる。",
+  "競走||する。","多数||があつまる。","線路||をみる。","太陽||がのぼる。",
+  "体育||をする。","台風||がくる。","地球||をみる。","電池||をかえる。",
+  "知人||とあそぶ。","茶色||をぬる。","昼食||をたべる。","校長||にきく。",
+  "白鳥||をみる。","朝日||がのぼる。","直線||をひく。","通学||する。",
+  "弟子||とあそぶ。","店員||にきく。","点数||をみる。","電話||をかける。",
+  "木刀||をみる。","真冬||にゆきであそぶ。","本当||のことをいう。","東西||をしらべる。",
+  "回答||する。","先頭||にたつ。","同級生||とあそぶ。","道具||をつかう。",
+  "内側||をみる。","南風||がふく。","肉屋||でかう。","馬車||にのる。",
+  "売店||でかう。","売買||する。","麦茶||をのむ。","半月||をみる。",
+  "音読||する。","番号||をかく。","父母||とはなす。","風船||をふくらます。",
+  "半分||にわける。","見聞||をひろげる。","白米||をたべる。","歩道||をあるく。",
+  "母親||がくる。","方向||をしらべる。","北国||へいく。","毎日||あそぶ。",
+  "万年筆||でかく。","明日||のよていをたてる。","悲鳴||をきく。","毛布||をかける。",
+  "校門||をでる。","夜空||をみる。","野原||をみる。","友達||とあそぶ。",
+  "用事||がある。","曜日||をいう。","来週||もがんばる。","里山||をあるく。",
+  "理由||をいう。","会話||をする。","一月||です。","一人||がくる。",
+  "一年||がすぎる。","一日||がすぎる。","一回||でできる。","左右||をみる。",
+  "雨天||にきをつける。","円周||をはかる。","王子||とあそぶ。","音声||をきく。",
+  "下車||する。","地下||へいく。","上下||をみる。","火山||をみる。",
+  "火事||をふせぐ。","火曜||です。","花見||をする。","人気||がある。",
+  "気分||がよい。","休校||になる。","金曜||です。","金色||をぬる。",
+  "空色||をぬる。","月日||がたつ。","今月||のよていをたてる。","来月||のよていをたてる。",
+  "毎月||のよていをたてる。","見本||をみる。","五人||がくる。","五回||をみる。",
+  "口元||をみる。","三人||とあそぶ。","三回||をみる。","山林||をあるく。",
+  "四人||とはなす。","四回||をみる。","糸口||をさがす。","字画||をしらべる。",
+  "七人||とはなす。","七回||をみる。","車道||をあるく。","手足||をうごかす。",
+  "歌手||とあそぶ。","十人||とあそぶ。","十回||をみる。","女王||がくる。",
+  "少女||にきく。","小雪||がふる。","小犬||をかう。","小山||にのぼる。",
+  "小石||をひろう。","大小||をくらべる。","大人||とはなす。","大事||にする。",
+  "大空||をみる。","大木||をみる。","大地||をふむ。","男女||でならぶ。",
+  "竹馬||にのる。","中心||にあつまる。","中身||をみる。","年中||がんばる。",
+  "天国||をそうぞうする。","土曜||です。","土地||をしらべる。","土色||をぬる。",
+  "二人||がくる。","二回||をみる。","日曜||です。","日時||をきめる。",
+  "日中||にそとであそぶ。","入力||する。","毎年||のよていをたてる。","今年||のめあてをたてる。",
+  "来年||のよていをたてる。","年月||をかく。","年下||とあそぶ。","年上||にきく。",
+  "白色||をぬる。","白紙||にかく。","白玉||をたべる。","八人||とはなす。",
+  "八回||をみる。","百円||をためる。","百年||がすぎる。","文学||をまなぶ。",
+  "草木||をそだてる。","木立||をみる。","木目||をみる。","本屋||へいく。",
+  "本人||がくる。","本日||のよていをみる。","町長||とはなす。","町中||をあるく。",
+  "名人||とあそぶ。","目玉||をみる。","目上||にきく。","目下||のひとにきく。",
+  "目次||をみる。","立場||をかんがえる。","立春||がくる。","馬力||をしらべる。",
+  "学力||をのばす。","林間||をあるく。","六人||とあそぶ。","六回||をみる。",
+  "人生||をかんがえる。","一生||がんばる。","人形||であそぶ。","人数||をかぞえる。",
+  "人前||ではなす。","雲海||をみる。","雲間||をみる。","遠方||へいく。",
+  "何人||とあそぶ。","何月||かきく。","何日||かきく。","何年||かきく。",
+  "理科||をまなぶ。","学科||をまなぶ。","教科||をまなぶ。","夏空||をみる。",
+  "夏日||をまつ。","家事||をてつだう。","画家||とはなす。","作家||がくる。",
+  "校歌||をうたう。","映画||をみる。","会場||へいく。","海中||をおよぐ。",
+  "外交||をしらべる。","四角||をかく。","活動||する。","活気||がある。",
+  "昼間||にそとであそぶ。","夜間||にねる。","年間||のよていをたてる。","週間||のよていをたてる。",
+  "丸顔||をみる。","岩山||にのぼる。","岩場||へいく。","弓道||をする。",
+  "牛乳||をのむ。","強力||なちからです。","強風||がふく。","強気||になる。",
+  "教員||がくる。","教会||へいく。","近所||へいく。","近年||のできごとをしらべる。",
+  "近日||にでかける。","近海||をおよぐ。","計算||する。","合計||する。",
+  "会計||をする。","元日||にでかける。","一言||いう。","古里||へかえる。",
+  "古文||をよむ。","午後||にそとであそぶ。","正午||にたべる。","後日||にでかける。",
+  "後方||をみる。","語学||をまなぶ。","工夫||する。","大工||にきく。",
+  "工事||をみる。","公立||のがっこうへいく。","交番||へいく。","光線||をみる。",
+  "光年||をしらべる。","月光||をあびる。","行事||にでる。","行動||する。",
+  "行先||をきめる。","高原||へいく。","高山||にのぼる。","合体||する。",
+  "谷間||をみる。","国道||をあるく。","国立||のがっこうへいく。","国王||にあう。",
+  "国会||へいく。","黒色||をぬる。","黒毛||をみる。","今朝||はやくおきる。",
+  "今日||のよていをたてる。","今回||がんばる。","今後||きをつける。","今夜||はやくねる。",
+  "細部||をみる。","市内||をあるく。","市長||とはなす。","市民||にきく。",
+  "作品||をつくる。","色水||をつくる。","紙袋||をつかう。","自力||でする。",
+  "自分||でできる。","自由||にあそぶ。","自宅||へかえる。","時々||あそぶ。",
+  "一時||です。","室長||にきく。","社長||がくる。","社員||にきく。",
+  "弱点||をなおす。","弱気||になる。","手首||をまわす。","足首||をまわす。",
+  "毎週||のよていをたてる。","春先||にはながさく。","春日||にでかける。","書店||へいく。",
+  "書道||をする。","図書||をよむ。","少々||まつ。","秋風||がふく。",
+  "秋色||をみる。","雪国||へいく。","雪山||にのぼる。","雪空||をみる。",
+  "雪道||をあるく。","数学||をまなぶ。","数年||がすぎる。","西日||をあびる。",
+  "西風||がふく。","西側||をあるく。","西口||をでる。","声色||をきく。",
+  "星形||をかく。","親切||にする。","図面||をかく。","地図||をみる。",
+  "色々||あそぶ。","食前||にあらう。","食後||にやすむ。","心地||がよい。",
+  "新年||をいわう。","新作||をつくる。","新車||にのる。","親友||とはなす。",
+  "親鳥||をみる。","場面||をみる。","船員||がくる。","船室||へいく。",
+  "前半||がんばる。","前日||のよていをみる。","前方||をみる。","前後||をみる。",
+  "組長||にきく。","走行||する。","多分||できる。","線形||をしらべる。",
+  "太字||でかく。","体内||をしらべる。","体格||をしらべる。","台車||にのる。",
+  "地面||をふむ。","地点||をきめる。","地名||をしらべる。","茶屋||へいく。",
+  "昼前||にたべる。","長年||のゆめをかなえる。","長男||とあそぶ。","長女||とあそぶ。",
+  "鳥取||へいく。","朝夕||のそらをみる。","朝方||におきる。","直後||にでかける。",
+  "直前||にまつ。","通路||をあるく。","通行||する。","通話||する。",
+  "店長||がくる。","店先||をみる。","点字||をよむ。","点線||をひく。",
+  "電力||をつかう。","電線||をみる。","冬空||をみる。","冬山||にのぼる。",
+  "冬日||にでかける。","当日||にでかける。","当時||のはなしをきく。","東風||がふく。",
+  "東口||をでる。","東側||をあるく。","頭上||をみる。","同時||にはじまる。",
+  "同色||をみる。","同年||のはなしをきく。","同行||する。","道場||へいく。",
+  "内気||になる。","南口||をでる。","南側||をあるく。","南北||をしらべる。",
+  "肉体||をうごかす。","肉色||をぬる。","馬場||へいく。","売場||でかう。",
+  "麦畑||をみる。","半日||かけてつくる。","半円||をかく。","番地||をかく。",
+  "父親||がくる。","風車||をまわす。","風上||にたつ。","風下||にたつ。",
+  "風力||をつかう。","分数||をまなぶ。","米屋||でかう。","歩数||をかぞえる。",
+  "母校||へいく。","母国||へかえる。","母方||をしらべる。","方言||をきく。",
+  "方角||をしらべる。","北風||がふく。","北口||をでる。","北側||をあるく。",
+  "北東||をしらべる。","北西||をしらべる。","毎回||がんばる。","毎朝||おきる。",
+  "万一||にそなえる。","明朝||はやくおきる。","毛皮||をきる。","門前||をあるく。",
+  "門出||をいわう。","夜中||におきる。","夜道||をあるく。","夜店||へいく。",
+  "野外||であそぶ。","野山||をあるく。","野鳥||をみる。","野草||をみる。",
+  "友人||とはなす。","用心||する。","用具||をつかう。","用紙||にかく。",
+  "月曜||です。","水曜||です。","木曜||です。","来日||する。",
+  "来校||する。","夕食||をたべる。","朝食||をたべる。","川下||へいく。",
+  "川上||をみる。","下手||でもがんばる。","正直||にいう。","医者||がくる。",
+  "委員||になる。","意見||をいう。","病院||へいく。","運動||する。",
+  "中央||にあつまる。","横顔||をみる。","屋上||へいく。","文化||をまなぶ。",
+  "荷物||をもつ。","世界||のちずをみる。","階段||をのぼる。","感想||をかく。",
+  "漢字||をかく。","期日||をまもる。","研究||する。","進級||する。",
+  "神宮||へいく。","野球||をする。","卒業||する。","曲線||をひく。",
+  "局長||にきく。","銀色||をぬる。","地区||のまつりにいく。","係員||にきく。",
+  "県庁||ではたらく。","倉庫||へいく。","仕事||をする。","公式||をしらべる。",
+  "写真||をみる。","主人||にきく。","九州||へいく。","宿題||をする。",
+  "昭和||のうたをきく。","商店||でかう。","文章||をよむ。","身長||をはかる。",
+  "神社||へいく。","真実||をしる。","昔話||をきく。","全部||たべる。",
+  "相手||がくる。","想像||する。","他人||がくる。","対決||する。",
+  "第一||になる。","問題||をとく。","相談||する。","注意||する。",
+  "包丁||をつかう。","手帳||をみる。","予定||をたてる。","鉄道||にのる。",
+  "都市||にすむ。","温度||をはかる。","一等||しょうをもらう。","児童||がくる。",
+  "農家||へいく。","二倍||にふえる。","出発||する。","反対||がわへいく。",
+  "品物||をかう。","一秒||まつ。","部屋||でねる。","幸福||なまいにちです。",
+  "平和||なまちです。","質問||する。","役目||をする。","有名||になる。",
+  "予習||する。","洋服||をきる。","様子||をみる。","旅行||へいく。",
+  "両方||ある。","練習||する。","道路||をあるく。","和風||のへやです。",
+  "愛情||がある。","以上||でおわる。","衣服||をきる。","一位||になる。",
+  "茨城||へいく。","英語||をまなぶ。","栄養||をとる。","愛媛||へいく。",
+  "静岡||へいく。","一億||までかぞえる。","果物||をたべる。","貨物||をはこぶ。",
+  "課題||をする。","佐賀||へいく。","機械||をつかう。","害虫||をしらべる。",
+  "各自||でする。","新潟||へいく。","完全||です。","官庁||ではたらく。",
+  "関係||をしらべる。","観察||する。","岐阜||へいく。","希望||をもつ。",
+  "季節||のはなをみる。","会議||をする。","給食||をたべる。","漁師||のふねをみる。",
+  "共同||でつくる。","協力||する。","競争||する。","北極||のこおりをみる。",
+  "軍隊||のしゃしんをみる。","郡部||のまちへいく。","群馬||へいく。","直径||をはかる。",
+  "景色||をみる。","芸術||をみる。","建物||をみる。","健康||なからだです。",
+  "試験||をする。","成功||する。","香川||へいく。","天候||がかわる。",
+  "誤差||をしらべる。","野菜||をたべる。","最後||まではしる。","埼玉||へいく。",
+  "材料||をつかう。","長崎||へいく。","昨年||のしゃしんをみる。","印刷||する。",
+  "警察||にきく。","参加||する。","産業||をしらべる。","散歩||する。",
+  "氏名||をかく。","司会||をする。","滋賀||へいく。","辞書||をひく。",
+  "順番||をまもる。","初雪||がふる。","合唱||する。","沖縄||へいく。",
+  "大臣||のはなしをきく。","信号||をまもる。","福井||へいく。","成長||する。",
+  "反省||する。","節分||のまめをまく。","説明||する。","戦争||のはなしをきく。",
+  "自然||をまもる。","約束||する。","右側||をあるく。","隊長||がくる。",
+  "単語||をおぼえる。","仲間||とあそぶ。","目的||をきめる。","辞典||をひく。",
+  "生徒||がくる。","努力||する。","特別||なひです。","道徳||のじゅぎょうです。",
+  "栃木||へいく。","奈良||へいく。","記念||しゃしんをとる。","大阪||へいく。",
+  "夕飯||をたべる。","必要||などうぐです。","投票||する。","目標||をたてる。",
+  "不思議||なはなしです。","夫婦||ででかける。","政府||のしごとをしらべる。","富士山||をみる。",
+  "副題||をかく。","兵士||のはなしをきく。","便利||などうぐです。","方法||をきく。",
+  "牧場||へいく。","週末||にでかける。","満足||する。","未来||のゆめをかく。",
+  "国民||のしゅくじつです。","勇気||がある。","重要||なはなしです。","利用||する。",
+  "大陸||のちずをみる。","料理||をする。","種類||がおおい。","命令||する。",
+  "連続||する。","老人||をたすける。","労働||する。","記録||する。",
+  "圧力||をかける。","原因||をしらべる。","永久||にのこる。","営業||する。",
+  "衛生||にきをつける。","利益||をわける。","液体||をそそぐ。","演奏||する。",
+  "応答||する。","往復||する。","可能||かどうかしらべる。","仮名||をかく。",
+  "価格||をしらべる。","合格||する。","金額||をかぞえる。","夕刊||をよむ。",
+  "眼鏡||をかける。","世紀||をしらべる。","基本||をおぼえる。","規則||をまもる。",
+  "技術||をみがく。","正義||をまもる。","旧式||のきかいをみる。","国境||のまちです。",
+  "平均||をもとめる。","禁止||のふだをみる。","俳句||をよむ。","模型||をつくる。",
+  "経験||する。","清潔||なへやです。","事件||をしらべる。","危険||をさける。",
+  "検査||する。","現在||のじこくをみる。","故障||する。","個人||のいけんをきく。",
+  "保護||する。","効果||がある。","航空||をしらべる。","鉱山||へいく。",
+  "構造||をしらべる。","興味||がある。","講堂||へいく。","調査||する。",
+  "災害||にそなえる。","国際||くうこうへいく。","財布||をもつ。","雑誌||をよむ。",
+  "酸素||をすう。","賛成||する。","武士||がくる。","歴史||をまなぶ。",
+  "教師||がくる。","資料||をあつめる。","知識||をふやす。","校舎||をかたづける。",
+  "修理||する。","手術||する。","準備||する。","順序||をまもる。",
+  "証明||する。","条件||をきめる。","状態||をしらべる。","常識||をまなぶ。",
+  "情報||をあつめる。","職業||をしらべる。","制度||をまなぶ。","性格||があかるい。",
+  "政治||をまなぶ。","精神||をきたえる。","製品||をつくる。","税金||をはらう。",
+  "責任||をもつ。","成績||をあげる。","接続||する。","設備||をしらべる。",
+  "絶対||にかつ。","祖先||をしらべる。","素直||にあやまる。","総合||がくしゅうをする。",
+  "法則||をみつける。","所属||する。","確率||をもとめる。","団体||でうごく。",
+  "貯金||する。","停車||する。","提案||する。","程度||をしらべる。",
+  "適当||にわける。","統一||する。","食堂||へいく。","銅像||をみる。",
+  "能力||をのばす。","犯人||をさがす。","判断||する。","版画||をつくる。",
+  "肥料||をまく。","非常||ぐちをみる。","費用||をけいさんする。","評判||がよい。",
+  "婦人||ふくをみる。","復習||する。","複雑||なもんだいをとく。","弁当||をたべる。",
+  "保険||をしらべる。","報告||する。","貿易||する。","輸出||する。",
+  "内容||をはなす。","省略||する。","留守||ばんをする。","領土||をまもる。",
+  "地域||のまつりにいく。","宇宙||をしらべる。","恩人||がくる。","拡大||する。",
+  "革命||をまなぶ。","内閣||のしごとをしらべる。","看護||する。","簡単||です。",
+  "指揮||する。","貴重||なひんをまもる。","故郷||のやまをみる。","筋肉||をきたえる。",
+  "系統||をしらべる。","権利||をまもる。","憲法||をまなぶ。","資源||をまもる。",
+  "自己||しょうかいをする。","皇后||さまにあう。","孝行||する。","天皇||へいかにあう。",
+  "紅葉||をみる。","穀物||をそだてる。","対策||をたてる。","冊子||をよむ。",
+  "視力||をはかる。","歌詞||をよむ。","磁石||であそぶ。","尺度||ではかる。",
+  "樹木||をうえる。","宗教||をまなぶ。","就職||する。","観衆||のまえでうたう。",
+  "熟語||をかく。","単純||なかたちをかく。","処理||する。","消防署||へいく。",
+  "諸国||をたびする。","将来||のゆめをかく。","障害||ぶつをさける。","寸法||をはかる。",
+  "聖書||をよむ。","宣言||する。","専門||のほんをよむ。","金銭||をかぞえる。",
+  "装置||をしらべる。","地層||をしらべる。","心臓||のおとをきく。","存在||する。",
+  "誕生日||をいわう。","一段||あがる。","値段||をしらべる。","忠実||にまもる。",
+  "著者||のほんをよむ。","賃金||をはらう。","展示||する。","政党||をしらべる。",
+  "砂糖||をいれる。","立派||なすがたです。","背中||をみる。","今晩||のつきをみる。",
+  "否定||する。","批判||する。","秘密||をまもる。","陛下||にあう。",
+  "片方||のくつをはく。","一枚||のかみをおる。","同盟||をむすぶ。","郵便||をだす。",
+  "翌日||にでかける。","展覧会||へいく。","法律||をまもる。","議論||する。",
+  "悪夢||をみる。","安全||にあるく。","暗記||する。","医学||をしらべる。",
+  "意欲||をもつ。","育児||する。","飲料||をのむ。","運命||をかんじる。",
+  "水泳||する。","駅員||がくる。","横断||をする。","屋根||をみる。",
+  "温泉||にはいる。","化学||をしらべる。","荷台||をみる。","開会||する。",
+  "寒気||がする。","感動||をかんじる。","漢文||をよむ。","岸辺||をみる。",
+  "期間||をきめる。","客間||をかたづける。","急行||にのる。","学級||ではなす。",
+  "球技||をする。","去年||のはなしをきく。","陸橋||をわたる。","業務||する。",
+  "銀河||をみる。","苦労||する。","具体||てきにいう。","係長||とはなす。",
+  "軽食||をたべる。","血液||をしらべる。","決定||する。","県民||にきく。",
+  "車庫||へいく。","港町||へいく。","祭日||にでかける。","根元||をしらべる。",
+  "食器||をあらう。","使用||する。","始発||にのる。","指輪||をはめる。",
+  "歯科||へいく。","詩人||とあそぶ。","次回||もがんばる。","事故||をしらべる。",
+  "持参||する。","式場||へいく。","実物||をみる。","作者||とはなす。",
+  "主食||をたべる。","守備||する。","取得||する。","州都||へいく。",
+  "終点||でおりる。","学習||する。","集合||する。","住所||をかく。",
+  "重量||をはかる。","所得||をしらべる。","助手||にきく。","消火||する。",
+  "賞状||をもらう。","優勝||する。","乗車||する。","身体||をうごかす。",
+  "神話||をよむ。","真理||をしらべる。","深夜||にねる。","進学||する。",
+  "世代||をしらべる。","整理||する。","全員||があつまる。","送別||する。",
+  "休息||する。","速度||をはかる。","民族||をしらべる。","対話||をする。",
+  "代表||にきく。","題名||をかく。","談話||をする。","着席||する。",
+  "短所||をなおす。","炭素||をしらべる。","注文||する。","電柱||をみる。",
+  "帳面||にかく。","定員||をきめる。","庭園||へいく。","口笛||をふく。",
+  "転校||する。","都合||をきく。","度数||をしらべる。","投手||にきく。",
+  "島国||をしらべる。","登山||する。","湯気||をみる。","等級||をしらべる。",
+  "動作||をみる。","童話||をよむ。","農業||をまなぶ。","波風||がたつ。",
+  "配達||する。","倍数||をしらべる。","箱庭||をみる。","発明||する。",
+  "坂道||をあるく。","板書||をみる。","皮肉||をいう。","悲劇||をみる。",
+  "美術||をまなぶ。","鼻歌||をうたう。","筆記||する。","表情||をみる。",
+  "秒針||をみる。","病気||をなおす。","氷山||をみる。","負担||をへらす。",
+  "部長||にきく。","服装||をととのえる。","物語||をよむ。","平日||にまなぶ。",
+  "返事||をする。","放水||する。","味方||になる。","面接||する。",
+  "役所||へいく。","薬局||でかう。","遊園地||へいく。","油絵||をみる。",
+  "有効||につかう。","予報||をみる。","由来||をしらべる。","羊毛||をつかう。",
+  "洋食||をたべる。","葉書||をかく。","陽気||になる。","流星||をみる。",
+  "両親||とはなす。","緑色||をぬる。","列車||にのる。","路面||をみる。",
+  "和食||をたべる。","愛国||のこころをもつ。","案内||をする。","以後||きをつける。",
+  "衣食||をまもる。","位置||をしらべる。","印象||をきく。","英文||をよむ。",
+  "栄光||をかんじる。","塩分||をへらす。","加工||する。","果実||をたべる。",
+  "課長||とはなす。","発芽||をみる。","改善||する。","街路||をあるく。",
+  "各地||をたびする。","完成||する。","管理||する。","関心||をもつ。",
+  "観光||する。","願望||をもつ。","器械||をつかう。","機能||をしらべる。",
+  "議員||とはなす。","要求||する。","泣声||をきく。","給料||をもらう。",
+  "挙手||する。","漁業||をまなぶ。","共有||する。","鏡台||をみる。",
+  "競技||をする。","極地||をしらべる。","熊本||へいく。","訓練||する。",
+  "群衆||をみる。","風景||をみる。","芸能||をみる。","欠点||をなおす。",
+  "結果||をしらべる。","建設||する。","実験||する。","固有||のなまえです。",
+  "功績||をしらべる。","好物||をたべる。","香水||をつける。","候補||をえらぶ。",
+  "差別||をなくす。","菜園||へいく。","最初||になまえをかく。","昨夜||のゆめをみる。",
+  "産地||をしらべる。","残念||におもう。","鹿児島||へいく。","失礼||をあやまる。",
+  "周囲||をみる。","祝日||にでかける。","初級||をまなぶ。","松林||をあるく。",
+  "笑顔||をみる。","唱歌||をうたう。","焼肉||をたべる。","照明||をつける。",
+  "城下||をみる。","縄文||のくらしをしらべる。","井戸||をみる。","静止||する。",
+  "席順||をきめる。","積雪||をみる。","折紙||をおる。","節約||する。",
+  "選手||とはなす。","争点||をしらべる。","鳥巣||をみる。","花束||をもらう。",
+  "側面||をみる。","隊員||とあそぶ。","達人||がくる。","単独||でうごく。",
+  "沖合||をみる。","兆候||をしらべる。","低温||をしらべる。","底力||をだす。",
+  "的確||にこたえる。","典型||をしらべる。","伝統||をまもる。","灯台||をみる。",
+  "熱心||にまなぶ。","敗北||をみとめる。","梅雨||があける。","博士||とはなす。",
+  "飛行||する。","票数||をかぞえる。","標本||をみる。","不安||になる。",
+  "付近||をみる。","府県||をしらべる。","富山||へいく。","別名||をしらべる。",
+  "辺境||をしらべる。","変化||する。","便所||へいく。","包装||する。",
+  "望遠鏡||でみる。","満員||になる。","未知||をしらべる。","無事||にかえる。",
+  "勇者||にきく。","要点||をまとめる。","養育||する。","浴室||をかたづける。",
+  "陸地||をみる。","良好||なかんけいです。","量産||する。","車輪||をみる。",
+  "類別||する。","冷蔵庫||をあける。","例文||をよむ。","老化||をしらべる。",
+  "圧縮||する。","移動||する。","因果||をしらべる。","永遠||をかんじる。",
+  "衛星||をみる。","容易||です。","演劇||をみる。","応用||する。",
+  "往来||をみる。","桜色||をぬる。","仮定||する。","河川||をしらべる。",
+  "過去||をしらべる。","快晴||になる。","解決||する。","格差||をしらべる。",
+  "確認||する。","刊行||する。","幹線||をみる。","習慣||をまもる。",
+  "眼科||へいく。","紀元||をしらべる。","寄付||する。","規律||をまもる。",
+  "喜劇||をみる。","技師||にきく。","義務||をはたす。","逆転||する。",
+  "旧友||にあう。","救急||する。","居住||する。","許可||する。",
+  "境界||をしらべる。","句読点||をうつ。","型紙||をつかう。","経済||をまなぶ。",
+  "件名||をかく。","検定||する。","限定||する。","現金||をかぞえる。",
+  "減点||する。","個性||をのばす。","護衛||する。","効力||をしらべる。",
+  "耕地||をたがやす。","航路||をしらべる。","鉱物||をしらべる。","構成||をしらべる。",
+  "興奮||する。","講義||をきく。","混合||する。","再会||する。",
+  "災難||をさける。","採点||する。","在庫||をしらべる。","財産||をまもる。",
+  "雑草||をぬく。","酸性||をしらべる。","賛否||をきく。","史料||をしらべる。",
+  "志望||をかく。","枝葉||をみる。","師弟||がくる。","資格||をしらべる。",
+  "飼育||する。","指示||をする。","類似||をしらべる。","識別||をする。",
+  "謝罪||をする。","修学||する。","述語||をみる。","基準||をきめる。",
+  "招待||する。","証言||する。","賞品||をもらう。","条約||をしらべる。",
+  "常連||にきく。","感情||をあらわす。","組織||をしらべる。","職員||にきく。",
+  "性能||をしらべる。","勢力||をしらべる。","精密||にはかる。","製作||する。",
+  "税率||をしらべる。","実績||をしらべる。","設計||をしらべる。","祖父||にきく。",
+  "素材||をつかう。","創造||をする。","画像||をみる。","増加||をする。",
+  "測定||する。","率直||にいう。","損失||をへらす。","態度||をあらためる。",
+  "団地||にすむ。","断定||する。","建築||する。","貯蔵||する。",
+  "張力||をしらべる。","停止||する。","提出||する。","適度||にうごかす。",
+  "統計||する。","銅貨||をみる。","指導||する。","得意||になる。",
+  "毒物||をしらべる。","独立||する。","任命||する。","燃料||をつかう。",
+  "能率||をあげる。","犯罪||をふせぐ。","比例||をしらべる。","肥満||をふせぐ。",
+  "備品||をかたづける。","評価||をきく。","貧困||をなくす。","布団||をしく。",
+  "武道||をならう。","復活||する。","複数||をかぞえる。","仏教||をまなぶ。",
+  "粉末||をまぜる。","編集||する。","弁護||する。","保育||をする。",
+  "墓地||へいく。","報道||する。","豊富||なみずです。","防災||をまなぶ。",
+  "暴風||がふく。","任務||をはたす。","夢中||になる。","迷路||であそぶ。",
+  "綿花||をつかう。","輸入||をする。","余分||をへらす。","容器||をつかう。",
+  "略語||をしらべる。","留学||する。","胃腸||をいたわる。","異常||をしらべる。",
+  "遺産||をしらべる。","区域||をしらべる。","映像||をみる。","延期||をする。",
+  "沿岸||をあるく。","灰色||をぬる。","拡張||する。","革新||をする。",
+  "割合||をもとめる。","干潮||をしらべる。","看板||をみる。","危機||をこえる。",
+  "揮発||をしらべる。","疑問||をとく。","吸収||する。","供給||する。",
+  "郷土||をしらべる。","勤労||する。","筋力||をきたえる。","敬語||をつかう。",
+  "警告||する。","劇場||へいく。","激流||をみる。","穴場||へいく。",
+  "乗車券||をかう。","絹糸||をつかう。","権力||をしらべる。","源泉||をしらべる。",
+  "厳格||にまもる。","呼吸||する。","誤解||をとく。","皇室||をしらべる。",
+  "紅茶||をのむ。","降車||する。","鋼鉄||をしらべる。","時刻||をしらべる。",
+  "骨格||をしらべる。","困難||をのりこえる。","座席||にすわる。","救済||する。",
+  "裁判||をみる。","政策||をしらべる。","至急||でたのむ。","私立||のがっこうへいく。",
+  "姿勢||をなおす。","視線||をあわせる。","磁気||をしらべる。","若者||がくる。",
+  "樹林||をあるく。","就業||する。","衆議院||をみる。","縦横||をしらべる。",
+  "縮小||する。","熟練||する。","純情||なこころです。","処分||する。",
+  "署名||する。","諸島||をたびする。","除外||する。","承認||する。",
+  "将軍||にきく。","傷口||をてあてする。","蒸気||をみる。","針金||をつかう。",
+  "仁王||をみる。","垂直||をしらべる。","盛大||にいわう。","聖地||へいく。",
+  "誠意||をつたえる。","宣伝||する。","専用||につかう。","染色||する。",
+  "銭湯||へいく。","善意||をつたえる。","窓口||へいく。","創作||する。",
+  "装備||をつかう。","操作||する。","内臓||をしらべる。","尊敬||する。",
+  "退院||する。","宅地||をしらべる。","担当||する。","探検||する。",
+  "誕生||をいわう。","段階||をあがる。","忠告||する。","著書||をよむ。",
+  "庁舎||をみる。","頂上||にのぼる。","潮風||をかんじる。","敵対||する。",
+  "展開||する。","討議||する。","党員||とはなす。","糖分||をへらす。",
+  "難問||をとく。","乳児||をみる。","認識||する。","納入||する。",
+  "脳内||をしらべる。","派手||なふくをきる。","背景||をみる。","俳人||とはなす。",
+  "班長||にきく。","米俵||をはこぶ。","腹痛||のくすりをのむ。","奮起||する。",
+  "並行||する。","閉会||する。","片手||をつかう。","補助||する。",
+  "宝物||をまもる。","訪問||をする。","枚数||をかぞえる。","密接||なかんけいです。",
+  "模様||をみる。","通訳||する。","優等||になる。","預金||する。",
+  "幼児||とあそぶ。","欲求||をしらべる。","翌年||のよていをたてる。","乱暴||をしない。",
+  "卵黄||をみる。","観覧||する。","裏側||をみる。","臨時||にあける。",
+  "朗読||する。","論文||をよむ。"
+].forEach(line => {
+  const [word, before, after] = line.split("|");
+  SUMMARY_JUKUGO_EXAMPLES[word] = { before: before || "", after: after || "" };
+});
+let selected = ["貝", "森", "空", "山", "川", "田", "天"];
+let summaryShuffleNonce = 0;
+let manualOverrides = {};
+let toastTimer = null;
+let confirmCallback = null;
+let lastPickerIndex = null;
+
+function askConfirm(message, callback) {
+  $("confirmMsg").textContent = message;
+  confirmCallback = callback;
+  $("confirmOverlay").classList.remove("hidden");
+  $("confirmCancelBtn").focus();
+}
+function closeConfirm(run) {
+  $("confirmOverlay").classList.add("hidden");
+  const cb = confirmCallback;
+  confirmCallback = null;
+  if (run && cb) cb();
+}
+function ensurePeriod(text) {
+  const t = String(text || "");
+  if (!t || /[。！？]$/.test(t)) return t;
+  return t + "。";
+}
+
+const $ = id => document.getElementById(id);
+const radioVal = name => (document.querySelector(`input[name="${name}"]:checked`) || {}).value;
+
+function showToast(msg) {
+  const el = $("toastMsg");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add("hidden"), 3500);
+}
+
+function getGradeList() {
+  const g = Number($("gradeSelect").value);
+  if (KANJI_YOMI_DATA[g]) return Object.keys(KANJI_YOMI_DATA[g]);
+  const fallbackByGrade = {
+    3: Array.from("悪安暗医委意育員院飲運泳駅央横屋温化荷界開階寒感漢館岸起期客究急級宮球去橋業曲局銀区苦具君係軽血決研県庫湖向幸港号祭根皿仕死使始指歯詩次事持式実写者主守取受酒州拾終習集住重宿所暑助昭消商章勝乗植申身神真深進世整昔全相送想息速族他打対待代第題談着短炭注柱丁帳調追定庭笛鉄転都度投豆島登湯等動童農波配倍箱畑発反坂板皮悲美鼻筆品表秒病氷負部服福物平返勉放味命面問役薬遊油有予由羊洋葉陽様落流旅両緑礼列練路和"),
+    4: Array.from("愛案以衣位茨印英栄媛塩岡億加果貨課芽賀改械害街各覚潟完官管関観願岐希季旗器機議求泣給挙漁共協鏡競極熊訓軍郡群径景芸欠結建健験固功好香候康佐差菜最埼材崎昨札刷察参産散残氏司試児治滋辞鹿失借種周祝順初松笑唱焼照城縄臣信井成省清静席積折節説浅戦選然争倉巣束側続卒孫帯隊達単置仲沖兆低底的典伝徒努灯働特徳栃奈梨熱念敗梅博阪飯飛必票標不夫付府阜富副兵別辺変便包法望牧末満未民無約勇要養浴利陸良料量輪類令冷例連老労録"),
+    5: Array.from("圧囲移因永営衛易益液演応往桜可仮価河過快解格確額刊幹慣眼紀基寄規喜技義逆久旧救居許境均禁句型経潔件険検限現減故個護効厚耕航鉱構興講告混査再災妻採際在財罪殺雑酸賛士支史志枝師資飼示似識質舎謝授修述術準序招証象賞条状常情織職制性政勢精製税責績接設絶祖素総造像増則測属率損貸態団断築貯張停提程適統堂銅導得毒独任燃能破犯判版比肥非費備評貧布婦武復複仏粉編弁保墓報豊防貿暴脈務夢迷綿輸余容略留領歴"),
+    6: Array.from("胃異遺域宇映延沿恩我灰拡革閣割株干巻看簡危机揮貴疑吸供胸郷勤筋系敬警劇激穴券絹権憲源厳己呼誤后孝皇紅降鋼刻穀骨困砂座済裁策冊蚕至私姿視詞誌磁射捨尺若樹収宗就衆従縦縮熟純処署諸除承将傷障蒸針仁垂推寸盛聖誠舌宣専泉洗染銭善奏窓創装層操蔵臓存尊退宅担探誕段暖値宙忠著庁頂腸潮賃痛敵展討党糖届難乳認納脳派拝背肺俳班晩否批秘俵腹奮並陛閉片補暮宝訪亡忘棒枚幕密盟模訳郵優預幼欲翌乱卵覧裏律臨朗論")
+  };
+  return fallbackByGrade[g] || [];
+}
+
+function getAllReadingsForChar(ch) {
+  for (const g of Object.keys(KANJI_YOMI_DATA)) {
+    const rec = KANJI_YOMI_DATA[g][ch];
+    if (rec) return [...(rec.on || []), ...(rec.kun || [])];
+  }
+  if (EXTRA_YOMI_FALLBACK[ch]) {
+    return [...(EXTRA_YOMI_FALLBACK[ch].on || []), ...(EXTRA_YOMI_FALLBACK[ch].kun || [])];
+  }
+  return [];
+}
+
+function formatReadings(ch, style) {
+  const all = getAllReadingsForChar(ch);
+  if (!all.length) return "";
+  if (style === "first") return all[0].toLowerCase().replace(/-/g, "");
+  return all.map(x => x.toLowerCase()).join("・");
+}
+
+function renderPicker() {
+  const list = getGradeList();
+  const picker = $("picker");
+  const scrollTop = picker.scrollTop;
+  const plan = radioVal("format") === "summary" ? getSummaryPlan() : null;
+  const supplemented = new Set(plan ? plan.supplemented.map(e => e.text) : []);
+  const included = new Set(plan ? plan.entries.map(e => e.text) : []);
+  const omitted = new Set(plan
+    ? plan.omitted.map(e => e.text).filter(ch => !included.has(ch)) : []);
+  picker.innerHTML = "";
+  list.forEach((ch, idx) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "k-btn" + (selected.includes(ch) ? " sel" : "")
+      + (supplemented.has(ch) ? " supplement" : "")
+      + (omitted.has(ch) && selected.includes(ch) ? " omitted" : "");
+    b.textContent = ch;
+    b.title = supplemented.has(ch) ? ch + "（問題数に合わせて補充）"
+      : omitted.has(ch) && selected.includes(ch) ? ch + "（選択中・今回は出題されません）"
+      : plan && plan.isOverflow && selected.includes(ch) && included.has(ch) ? ch + "（選択中・出題されます）" : ch;
+    b.onclick = event => {
+      if (event.shiftKey && lastPickerIndex !== null) {
+        const [from, to] = [Math.min(lastPickerIndex, idx), Math.max(lastPickerIndex, idx)];
+        list.slice(from, to + 1).forEach(x => { if (!selected.includes(x)) selected.push(x); });
+      } else {
+        selected = selected.includes(ch) ? selected.filter(x => x !== ch) : [...selected, ch];
+      }
+      lastPickerIndex = idx;
+      renderPicker();
+      renderFineList();
+      renderPages();
+    };
+    picker.appendChild(b);
+  });
+  picker.scrollTop = scrollTop;
+  $("selCount").textContent = selected.length;
+  const rangeSelect = $("rangeSelect");
+  const previousRange = rangeSelect.value;
+  rangeSelect.innerHTML = "";
+  for (let i = 0; i < list.length; i += 10) {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = (i + 1) + "〜" + Math.min(i + 10, list.length) + "字目";
+    rangeSelect.appendChild(opt);
+  }
+  if ([...rangeSelect.options].some(o => o.value === previousRange)) rangeSelect.value = previousRange;
+  updateSelectionNote();
+}
+
+function updateSelectionNote(entries) {
+  const note = $("selectionNote");
+  if (!note) return;
+  const messages = [];
+  const gradeList = getGradeList();
+  const otherGrade = selected.filter(ch => !gradeList.includes(ch));
+  if (otherGrade.length) {
+    messages.push("他学年の選択が" + otherGrade.length + "字あります（" + otherGrade.join("・") + "）。");
+  }
+  getCustomWarnings().forEach(w => messages.push(w));
+  const fmt = radioVal("format");
+  const reshuffleBtn = $("reshuffleSummaryBtn");
+  if (reshuffleBtn) reshuffleBtn.classList.add("hidden");
+  if (fmt === "summary") {
+    const plan = getSummaryPlan();
+    if (reshuffleBtn && plan.isRandom) reshuffleBtn.classList.remove("hidden");
+    if (plan.supplemented.length) {
+      messages.push("問題数に合わせて" + plan.supplemented.length + "字を補充しています（漢字一覧の橙色の点線："
+        + plan.supplemented.map(e => e.text).join("・") + "）。");
+    }
+    if (plan.isRandom && plan.customCount > plan.count) {
+      messages.push("追加欄の" + plan.customCount + "字の中からランダムに" + plan.count + "字を出題しています"
+        + (plan.selectedCount ? "（選択した" + plan.selectedCount + "字は出題されません。漢字一覧では薄く表示しています）" : "")
+        + "。");
+    } else if (plan.isRandom && plan.customCount > 0) {
+      messages.push("追加欄の" + plan.customCount + "字を必ず含め、選択した" + plan.selectedCount
+        + "字の中からランダムに" + plan.chosenSelectedCount + "字を選んで、" + plan.count
+        + "字を出題しています（出題されない選択漢字は、漢字一覧で薄く表示しています）。");
+    } else if (plan.isRandom) {
+      messages.push("選択した" + plan.selectedCount + "字の中からランダムに" + plan.count
+        + "字を出題しています（出題されない選択漢字は、漢字一覧で薄く表示しています）。");
+    } else if (plan.isOverflow) {
+      messages.push("追加欄の" + plan.customCount + "字だけで問題数に達しているため、選択した"
+        + plan.selectedCount + "字は出題されません（漢字一覧では薄く表示しています）。");
+    }
+  }
+  const targetEntries = entries || getTargetEntries();
+  if (!targetEntries.length) {
+    messages.push("漢字を選んでください。");
+  } else {
+    const perPage = fmt === "summary" ? 25 : fmt === "test" ? 7 : 4;
+    if (targetEntries.length > perPage && targetEntries.length % perPage === 1) {
+      messages.push(targetEntries.length + "問目は" + Math.ceil(targetEntries.length / perPage)
+        + "ページ目に1問だけ出ます。");
+    }
+  }
+  note.textContent = messages.join("\n");
+}
+
+function getCustomTokens() {
+  return ($("customInput").value || "").trim().split(/[\s、,]+/).filter(Boolean);
+}
+
+function getCustomEntries() {
+  const customEntries = [];
+  getCustomTokens().forEach(tok => {
+    const kanjiOnly = Array.from(tok).filter(ch => /[\u4E00-\u9FFF]/.test(ch));
+    // 熟語として扱うのは、空白区切りで辞書にある語だけ。
+    // 「送直回分」のような連続入力は1字ずつに分ける。
+    if (kanjiOnly.length >= 2 && JUKUGO_YOMI[tok]) {
+      customEntries.push({ text: tok, chars: kanjiOnly, isCompound: true, source: "custom" });
+    } else {
+      kanjiOnly.forEach(ch => customEntries.push({ text: ch, chars: [ch], isCompound: false, source: "custom" }));
+    }
+  });
+  return customEntries;
+}
+
+function getCustomWarnings() {
+  return getCustomTokens()
+    .filter(tok => Array.from(tok).filter(ch => /[\u4E00-\u9FFF]/.test(ch)).length >= 2 && !JUKUGO_YOMI[tok])
+    .map(tok => "追加欄の「" + tok + "」は辞書にある熟語ではないため、1字ずつに分けました。熟語で出すときは、辞書にある語を空白で区切ってください。");
+}
+
+// 選択中の漢字同士で熟語が作れる組み合わせだけを熟語1問にする。
+// 各漢字は1回だけ使い、選択順の早い漢字から最初に見つかった組み合わせで確定する。
+function pairSelectedChars(chars) {
+  const jukugoEl = $("jukugoCheck");
+  const useJukugo = (!jukugoEl || jukugoEl.checked) && radioVal("format") !== "workbook";
+  if (!useJukugo) {
+    return chars.map(ch => ({ text: ch, chars: [ch], isCompound: false }));
+  }
+  const used = chars.map(() => false);
+  const entries = [];
+  chars.forEach((ch, i) => {
+    if (used[i]) return;
+    let partner = -1;
+    let word = "";
+    for (let j = i + 1; j < chars.length; j++) {
+      if (used[j]) continue;
+      if (JUKUGO_YOMI[ch + chars[j]]) { partner = j; word = ch + chars[j]; break; }
+      if (JUKUGO_YOMI[chars[j] + ch]) { partner = j; word = chars[j] + ch; break; }
+    }
+    used[i] = true;
+    if (partner >= 0) {
+      used[partner] = true;
+      entries.push({ text: word, chars: Array.from(word), isCompound: true, paired: true });
+    } else {
+      entries.push({ text: ch, chars: [ch], isCompound: false });
+    }
+  });
+  return entries;
+}
+
+// まとめ形式：選択した漢字同士で熟語が組める組み合わせを記録するだけ。
+// 問は漢字ごとに分け（例：活と動なら2問）、相方はひらがなで示す。
+function summaryPairWords(chars) {
+  const words = chars.map(() => "");
+  const jukugoEl = $("jukugoCheck");
+  if (jukugoEl && !jukugoEl.checked) return words;
+  const used = chars.map(() => false);
+  chars.forEach((ch, i) => {
+    if (used[i]) return;
+    for (let j = i + 1; j < chars.length; j++) {
+      if (used[j]) continue;
+      const word = JUKUGO_YOMI[ch + chars[j]] ? ch + chars[j]
+        : JUKUGO_YOMI[chars[j] + ch] ? chars[j] + ch : "";
+      if (!word) continue;
+      used[i] = true;
+      used[j] = true;
+      words[i] = word;
+      words[j] = word;
+      break;
+    }
+    used[i] = true;
+  });
+  return words;
+}
+
+// 選択内容・追加欄・問題数が同じ間は同じ組み合わせになる、種付きのシャッフル。
+// 「ランダムに選び直す」を押したときだけ summaryShuffleNonce が変わる。
+function seededShuffle(items, seedText) {
+  let state = 2166136261;
+  for (const ch of seedText) {
+    state ^= ch.codePointAt(0);
+    state = Math.imul(state, 16777619);
+  }
+  const rand = () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const shuffled = items.slice();
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function getSummaryPlan() {
+  const countEl = $("summaryCountSelect");
+  const count = countEl ? (Number(countEl.value) || 25) : 25;
+  const selectedChars = selected.map(ch => ({ ch, word: "", source: "selected" }));
+  const customChars = getCustomEntries().flatMap(e =>
+    e.chars.map(ch => ({ ch, word: e.isCompound ? e.text : "", source: "custom" })));
+  const base = [...selectedChars, ...customChars];
+  const planMeta = {
+    count,
+    selectedCount: selectedChars.length,
+    customCount: customChars.length,
+    chosenSelectedCount: 0,
+    isOverflow: base.length > count,
+    isRandom: false
+  };
+  if (!base.length) return { entries: [], supplemented: [], omitted: [], ...planMeta };
+
+  let includedBase;
+  let omittedBase = [];
+  if (base.length <= count) {
+    includedBase = base;
+  } else if (customChars.length > count) {
+    // 追加欄だけで問題数を超える場合は、追加欄の中からランダムに選ぶ。
+    planMeta.isRandom = true;
+    const seedText = JSON.stringify([count, selected, customChars.map(c => [c.ch, c.word]), summaryShuffleNonce]);
+    const chosen = new Set(seededShuffle(customChars, seedText).slice(0, count));
+    includedBase = customChars.filter(c => chosen.has(c));
+    omittedBase = [...selectedChars, ...customChars.filter(c => !chosen.has(c))];
+  } else {
+    // 追加欄は常に出題し、残りの枠を選択した漢字からランダムに選ぶ。
+    const slots = count - customChars.length;
+    planMeta.chosenSelectedCount = Math.min(slots, selectedChars.length);
+    planMeta.isRandom = slots > 0 && selectedChars.length > slots;
+    let chosenSelected = selectedChars.slice(0, slots);
+    omittedBase = selectedChars.slice(slots);
+    if (planMeta.isRandom) {
+      const seedText = JSON.stringify([count, selected, customChars.map(c => [c.ch, c.word]), summaryShuffleNonce]);
+      const chosen = new Set(seededShuffle(selectedChars, seedText).slice(0, slots));
+      chosenSelected = selectedChars.filter(c => chosen.has(c));
+      omittedBase = selectedChars.filter(c => !chosen.has(c));
+    }
+    includedBase = [...chosenSelected, ...customChars];
+  }
+  const omitted = omittedBase.map(c => ({ text: c.ch, source: c.source }));
+  const supplementedBase = [];
+  if (includedBase.length < count) {
+    const taken = new Set(base.map(c => c.ch));
+    const pool = getGradeList().filter(ch => !taken.has(ch));
+    for (const ch of pool) {
+      if (includedBase.length + supplementedBase.length >= count) break;
+      supplementedBase.push({ ch, word: "", source: "supplement" });
+    }
+  }
+  const allBase = [...includedBase, ...supplementedBase];
+  const words = summaryPairWords(allBase.map(c => c.ch));
+  const entries = allBase.map((c, i) => ({
+    text: c.ch,
+    chars: [c.ch],
+    isCompound: false,
+    summaryWord: c.word || words[i] || "",
+    source: c.source,
+    supplemented: c.source === "supplement"
+  }));
+  return {
+    entries,
+    supplemented: entries.filter(e => e.supplemented),
+    omitted,
+    ...planMeta
+  };
+}
+
+function getTargetEntries() {
+  const customEntries = getCustomEntries();
+  if (radioVal("format") === "summary") return getSummaryPlan().entries;
+  if (radioVal("format") === "workbook") {
+    // 練習帳は熟語も1字ずつのカードにする
+    const chars = [
+      ...selected.map(ch => ({ text: ch, chars: [ch], isCompound: false, source: "selected" })),
+      ...customEntries.flatMap(e => e.chars.map(ch => ({
+        text: ch, chars: [ch], isCompound: false, source: "custom",
+        workbookWord: e.isCompound ? e.text : ""
+      })))
+    ];
+    return chars;
+  }
+  const merged = [...pairSelectedChars(selected), ...customEntries];
+  return merged;
+}
+
+function getItemInfo(entry, yomiStyle) {
+  const key = entry.text;
+  const ov = manualOverrides[key] || (entry.summaryWord && manualOverrides[entry.summaryWord]) || {};
+  const allYomi = entry.chars.map(ch => formatReadings(ch, "all")).filter(Boolean).join(" / ");
+  const firstYomi = entry.chars.map(ch => formatReadings(ch, "first")).filter(Boolean).join("");
+  // 熟語は選択中の漢字同士の組み合わせ（pairSelectedChars）か、追加欄・微調整の指定だけ。
+  // 選んでいない漢字を持ち込んで熟語を作ることはしない。
+  const compoundParts = entry.isCompound ? JUKUGO_YOMI[entry.text] : null;
+  const compoundYomi = compoundParts ? compoundParts.join("") : "";
+  // 熟語の問になるのは、選択同士で組めた熟語・追加欄の熟語・
+  // 手動微調整で指定した語だけ。組めない漢字は単漢字の問に戻し、
+  // 回答欄は1マスにする。
+  const ovPhrase = ov.phrase !== undefined ? ov.phrase : null;
+  let phrase = "";
+  let phraseManual = false;
+  if (ovPhrase !== null) {
+    phrase = ovPhrase;
+    phraseManual = Array.from(ovPhrase).length >= 2;
+  } else if (entry.isCompound) {
+    phrase = entry.text;
+  }
+  // まとめ形式で組めた熟語・追加欄の熟語は、対象1字の問の言葉として使う
+  const summaryWord = entry.summaryWord || "";
+  if (summaryWord && !phrase && ovPhrase === null) phrase = summaryWord;
+  // 単漢字は、収録済みの短い例文をテスト形式でも自動で使う。
+  // 例文の後の文は送り仮名から始まる形で収録しているため、枠と二重に出さない。
+  const ex = !entry.isCompound ? SUMMARY_EXAMPLES[entry.text] : null;
+  const compoundWord = entry.isCompound ? entry.text
+    : (phraseManual && JUKUGO_YOMI[phrase] ? phrase : "");
+  const wordEx = summaryWord && phrase === summaryWord
+    ? (SUMMARY_JUKUGO_EXAMPLES[summaryWord] || null)
+    : (compoundWord ? (SUMMARY_JUKUGO_EXAMPLES[compoundWord] || null) : null);
+  const useEx = Boolean(ex) && !wordEx && !summaryWord;
+  const exAfter = useEx
+    ? (ex.okuri && ex.after.startsWith(ex.okuri) ? ex.after.slice(ex.okuri.length) : ex.after)
+    : "";
+  const baseYomi = yomiStyle === "all" ? allYomi : (compoundYomi || firstYomi);
+  const okurigana = ov.okurigana !== undefined ? ov.okurigana
+    : (summaryWord && phrase === summaryWord ? "" : (useEx ? ex.okuri : ""));
+  const yomi = ov.yomi !== undefined ? ov.yomi : baseYomi;
+  const summaryWordParts = summaryWord && phrase === summaryWord
+    ? (JUKUGO_YOMI[summaryWord] || null) : null;
+  const sideYomi = ov.sideYomi !== undefined ? ov.sideYomi
+    : ((compoundParts ? compoundParts.join("・") : "")
+      || (summaryWordParts ? summaryWordParts.join("・") : "")
+      || (useEx ? ex.reading : "")
+      || firstYomi || yomi);
+  const ruby = ov.ruby !== undefined ? ov.ruby
+    : ((summaryWordParts ? summaryWordParts.join("") : "")
+      || (useEx ? ex.reading : "") || yomi);
+  return {
+    boxType: ov.boxType || "auto",
+    yomi,
+    sideYomi,
+    phrase,
+    phraseManual,
+    ruby,
+    before: ov.before !== undefined ? ov.before
+      : (wordEx ? wordEx.before : (useEx ? ex.before : "")),
+    after: ov.after !== undefined ? ov.after
+      : ensurePeriod(wordEx ? wordEx.after
+        : (summaryWord && phrase === summaryWord ? "です。" : exAfter)),
+    okurigana,
+    autoJukugo: false,
+    sideExplicit: ov.sideYomi !== undefined
+      || Boolean(compoundParts || summaryWordParts || (useEx && ex.reading)),
+    hint: yomi
+  };
+}
+
+function renderFineList() {
+  const entries = getTargetEntries();
+  const yomiStyle = radioVal("yomiStyle") || "first";
+  const listEl = $("fineList");
+  listEl.innerHTML = "";
+  if (!entries.length) {
+    const empty = document.createElement("div");
+    empty.className = "status-note";
+    empty.textContent = "漢字を選ぶと、ここで1問ずつ微調整できます。";
+    listEl.appendChild(empty);
+    return;
+  }
+  const fmt = radioVal("format");
+  const mode = radioVal("mode");
+
+  entries.forEach(entry => {
+    const info = getItemInfo(entry, yomiStyle);
+    const card = document.createElement("div");
+    card.className = "fine-card";
+
+    const head = document.createElement("div");
+    head.className = "fine-head";
+    const headLabel = document.createElement("span");
+    headLabel.textContent = entry.text
+      + (entry.isCompound ? "（熟語）" : (entry.summaryWord ? "（" + entry.summaryWord + "）" : ""));
+    head.appendChild(headLabel);
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.className = "mini-btn";
+    resetBtn.textContent = "戻す";
+    resetBtn.onclick = () => {
+      delete manualOverrides[entry.text];
+      if (entry.summaryWord) delete manualOverrides[entry.summaryWord];
+      renderFineList();
+      renderPages();
+    };
+    head.appendChild(resetBtn);
+    card.appendChild(head);
+
+    const grid = document.createElement("div");
+    grid.className = "fine-grid";
+
+    const boxSel = document.createElement("select");
+    boxSel.innerHTML = `
+      <option value="auto"${info.boxType === "auto" ? " selected" : ""}>枠：自動</option>
+      <option value="split2"${info.boxType === "split2" ? " selected" : ""}>枠：2文字分割（点線）</option>
+      <option value="separate2"${info.boxType === "separate2" ? " selected" : ""}>枠：2文字別々</option>
+      <option value="rounded"${info.boxType === "rounded" ? " selected" : ""}>枠：丸付き1枠</option>
+    `;
+    boxSel.onchange = () => {
+      manualOverrides[entry.text] = { ...(manualOverrides[entry.text] || {}), boxType: boxSel.value };
+      renderPages();
+    };
+
+    const okuriInput = document.createElement("input");
+    okuriInput.type = "text";
+    okuriInput.placeholder = "送り仮名（例：る）";
+    okuriInput.value = info.okurigana;
+    okuriInput.oninput = () => {
+      manualOverrides[entry.text] = { ...(manualOverrides[entry.text] || {}), okurigana: okuriInput.value };
+      renderPages();
+    };
+
+    const sideYomiInput = document.createElement("input");
+    sideYomiInput.type = "text";
+    sideYomiInput.placeholder = "横の読み（熟語は て／がみ）";
+    sideYomiInput.value = info.sideYomi;
+    sideYomiInput.oninput = () => {
+      manualOverrides[entry.text] = { ...(manualOverrides[entry.text] || {}), sideYomi: sideYomiInput.value };
+      renderPages();
+    };
+
+    const phraseInput = document.createElement("input");
+    phraseInput.type = "text";
+    phraseInput.placeholder = "熟語・語（例：校庭）";
+    phraseInput.value = info.phrase;
+    phraseInput.oninput = () => {
+      manualOverrides[entry.text] = { ...(manualOverrides[entry.text] || {}), phrase: phraseInput.value };
+      renderPages();
+    };
+
+    const beforeInput = document.createElement("input");
+    beforeInput.type = "text";
+    beforeInput.placeholder = "前の文（例：うみで）";
+    beforeInput.value = info.before;
+    beforeInput.oninput = () => {
+      manualOverrides[entry.text] = { ...(manualOverrides[entry.text] || {}), before: beforeInput.value };
+      renderPages();
+    };
+
+    const afterInput = document.createElement("input");
+    afterInput.type = "text";
+    afterInput.placeholder = "後の文（例：をひろった。）";
+    afterInput.value = info.after;
+    afterInput.oninput = () => {
+      manualOverrides[entry.text] = { ...(manualOverrides[entry.text] || {}), after: afterInput.value };
+      renderPages();
+    };
+
+    boxSel.disabled = fmt === "workbook" || mode === "read";
+    okuriInput.disabled = fmt === "workbook";
+    sideYomiInput.disabled = fmt === "workbook" || mode === "read";
+    beforeInput.disabled = fmt === "workbook";
+    afterInput.disabled = fmt === "workbook";
+    const makeField = (label, control) => {
+      const field = document.createElement("label");
+      field.className = "fine-field";
+      const caption = document.createElement("span");
+      caption.textContent = label;
+      field.appendChild(caption);
+      field.appendChild(control);
+      return field;
+    };
+    grid.appendChild(makeField("枠の種類", boxSel));
+    grid.appendChild(makeField("送り仮名", okuriInput));
+    grid.appendChild(makeField("横の読み", sideYomiInput));
+    grid.appendChild(makeField("熟語・語", phraseInput));
+    grid.appendChild(makeField("前の文", beforeInput));
+    grid.appendChild(makeField("後の文", afterInput));
+    card.appendChild(grid);
+    listEl.appendChild(card);
+  });
+}
+
+function chunkArray(arr, size) {
+  const out = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+function circledNum(n) {
+  const map = ["①","②","③","④","⑤","⑥","⑦","⑧","⑨","⑩","⑪","⑫"];
+  return map[n] || `${n + 1}.`;
+}
+
+function appendBracketedReading(body, text, reading, showAns) {
+  const target = document.createElement("span");
+  target.className = "test-read-inline";
+  const kanjiEl = document.createElement("span");
+  kanjiEl.className = "test-read-kanji";
+  kanjiEl.textContent = text || "漢字";
+  target.appendChild(kanjiEl);
+  body.appendChild(target);
+  const parenEl = document.createElement("span");
+  parenEl.className = "test-text-seg";
+  const spaces = "　".repeat(Math.max(3, Array.from(reading || "").length));
+  parenEl.textContent = "（" + (showAns ? (reading || spaces) : spaces) + "）";
+  body.appendChild(parenEl);
+}
+
+function toHiragana(text) {
+  return String(text || "").replace(/[ァ-ヶ]/g, ch =>
+    String.fromCharCode(ch.charCodeAt(0) - 0x60));
+}
+
+function getKunReadings(ch) {
+  for (const g of Object.keys(KANJI_YOMI_DATA)) {
+    const rec = KANJI_YOMI_DATA[g][ch];
+    if (rec) return (rec.kun || []).map(x => toHiragana(x).replace(/-/g, ""));
+  }
+  if (EXTRA_YOMI_FALLBACK[ch]) {
+    return (EXTRA_YOMI_FALLBACK[ch].kun || []).map(x => toHiragana(x).replace(/-/g, ""));
+  }
+  return [];
+}
+
+function firstReadingHiragana(ch) {
+  return toHiragana(formatReadings(ch, "first")).replace(/-/g, "");
+}
+
+// 送り仮名のある言葉全体の読み（例：分かる→わかる）。読みと送り仮名を二重に出さない
+function wholeWordReading(entry, info) {
+  const okuri = (info.okurigana || "").trim();
+  const candidate = toHiragana((info.sideYomi || "").trim()).replace(/[・\/／]/g, "");
+  if (!okuri) return candidate;
+  if (info.sideExplicit) {
+    if (!candidate) return okuri;
+    return candidate.endsWith(okuri) ? candidate : candidate + okuri;
+  }
+  const kuns = entry.chars.flatMap(getKunReadings);
+  const exact = kuns.find(k => k.endsWith(okuri));
+  if (exact) return exact;
+  if (Array.from(okuri).length === 1) {
+    const stem = kuns.find(k => Array.from(k).length >= 2);
+    if (stem) return Array.from(stem).slice(0, -1).join("") + okuri;
+  }
+  return candidate + okuri;
+}
+
+function unvoiceKana(ch) {
+  const map = { "が":"か","ぎ":"き","ぐ":"く","げ":"け","ご":"こ","ざ":"さ","じ":"し","ず":"す","ぜ":"せ","ぞ":"そ",
+    "だ":"た","ぢ":"ち","づ":"つ","で":"て","ど":"と","ば":"は","び":"ひ","ぶ":"ふ","べ":"へ","ぼ":"ほ",
+    "ぱ":"は","ぴ":"ひ","ぷ":"ふ","ぺ":"へ","ぽ":"ほ" };
+  return map[ch] || ch;
+}
+
+// 熟語の読みを1字分ずつに分ける（例：手紙 てがみ→て／がみ、遠足 えんそく→えん／そく）
+// 横の読み欄に「て／がみ」のように区切って書いてもよい
+function splitSideReadings(boxChars, info) {
+  if (boxChars.length <= 1) return [toHiragana((info.sideYomi || "").trim())];
+  const raw = (info.sideYomi || "").trim();
+  const parts = raw.split(/[\/／・、\s]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    const out = parts.slice(0, boxChars.length).map(toHiragana);
+    if (parts.length > boxChars.length) {
+      out[boxChars.length - 1] += parts.slice(boxChars.length).map(toHiragana).join("");
+    }
+    while (out.length < boxChars.length) out.push("");
+    return out;
+  }
+  const whole = toHiragana(raw);
+  if (!info.sideExplicit || !whole) return boxChars.map(firstReadingHiragana);
+
+  // 収録済みの読みと照らして切り分ける（連濁 がみ←かみ も可）
+  const wholeChars = Array.from(whole);
+  const aligned = [];
+  let pos = 0;
+  let ok = true;
+  boxChars.forEach((ch, idx) => {
+    if (!ok) return;
+    const readings = [...new Set(getAllReadingsForChar(ch).map(x => toHiragana(x).replace(/-/g, "")))]
+      .sort((a, b) => Array.from(b).length - Array.from(a).length);
+    const restBoxes = boxChars.length - idx - 1;
+    const hit = readings.find(r => {
+      const rc = Array.from(r);
+      if (pos + rc.length > wholeChars.length - restBoxes) return false;
+      return rc.every((c, i) => i === 0
+        ? unvoiceKana(c) === unvoiceKana(wholeChars[pos])
+        : c === wholeChars[pos + i]);
+    });
+    if (!hit) { ok = false; return; }
+    aligned.push(wholeChars.slice(pos, pos + Array.from(hit).length).join(""));
+    pos += Array.from(hit).length;
+  });
+  if (ok && pos === wholeChars.length) return aligned;
+
+  const defaults = boxChars.map(firstReadingHiragana);
+  if (defaults.reduce((a, d) => a + Array.from(d).length, 0) === wholeChars.length) {
+    let p = 0;
+    return defaults.map(d => {
+      const len = Array.from(d).length;
+      const seg = wholeChars.slice(p, p + len).join("");
+      p += len;
+      return seg;
+    });
+  }
+  const per = Math.ceil(wholeChars.length / boxChars.length);
+  return boxChars.map((_, i) => wholeChars.slice(i * per, (i + 1) * per).join(""));
+}
+
+function splitKanaGroups(text) {
+  const groups = [];
+  Array.from(text || "").forEach(ch => {
+    if (/[ゃゅょぁぃぅぇぉ]/.test(ch) && groups.length) groups[groups.length - 1] += ch;
+    else groups.push(ch);
+  });
+  return groups;
+}
+
+function makeSideSeg(text, heightCss, marginTopCss, spread, baseHeightMm) {
+  const seg = document.createElement("div");
+  seg.className = "test-side-seg" + (spread ? " spread" : "");
+  if (baseHeightMm) seg.dataset.fitHeight = String(baseHeightMm);
+  seg.style.height = heightCss;
+  if (marginTopCss) seg.style.marginTop = marginTopCss;
+  splitKanaGroups(text).forEach(g => {
+    const span = document.createElement("span");
+    span.textContent = g;
+    seg.appendChild(span);
+  });
+  return seg;
+}
+
+function makeAnswerSpan(text, vertical) {
+  const span = document.createElement("span");
+  span.className = "answer-text" + (vertical ? " answer-vertical" : "");
+  span.textContent = text;
+  return span;
+}
+
+// 回答欄のマス数を決める。熟語の問でなければ必ず1マスにし、
+// 空の2マス目を作らない（枠の種類を分割にしていても同じ）。
+function resolveTarget(entry, info, okuri) {
+  const phraseChars = Array.from(info.phrase || "");
+  const usePhrase = phraseChars.length >= 2
+    && (entry.isCompound || info.phraseManual || !okuri
+      || (info.phrase || "").endsWith(okuri));
+  let boxChars = (usePhrase ? phraseChars : entry.chars)
+    .filter(ch => /[\u4E00-\u9FFF]/.test(ch));
+  if (!boxChars.length) boxChars = entry.chars;
+  if (info.boxType === "split2" || info.boxType === "separate2") {
+    if (boxChars.length >= 2) boxChars = boxChars.slice(0, 2);
+  }
+  if (!entry.isCompound && !info.phraseManual) {
+    boxChars = boxChars.slice(0, 1);
+  }
+  const wordChars = usePhrase
+    ? phraseChars
+    : [...entry.chars, ...Array.from(okuri || "")];
+  return { usePhrase, phraseChars, boxChars, wordChars };
+}
+
+function buildTestSheet(chunk, pageIdx, totalPages, title, mode, showAns, yomiStyle) {
+  const sheet = document.createElement("section");
+  sheet.className = "sheet";
+
+  const top = document.createElement("div");
+  top.className = "sheet-top";
+  const topLeft = document.createElement("span");
+  const titleEl = document.createElement("span");
+  titleEl.className = "sheet-title";
+  titleEl.textContent = title;
+  const noteEl = document.createElement("span");
+  noteEl.className = "sheet-note";
+  noteEl.textContent = mode === "write"
+    ? "□に言葉を書きましょう（送り仮名も書きます。右にひらがなの読み）。"
+    : "（ ）に読みを書きましょう。";
+  topLeft.appendChild(titleEl);
+  topLeft.appendChild(noteEl);
+  const topRight = document.createElement("span");
+  topRight.textContent = "（ ）年（ ）組 名前：＿＿＿＿＿＿　A4／"
+    + (mode === "write" ? "書き" : "読み") + "テスト（" + (pageIdx + 1) + "/" + totalPages + "）";
+  top.appendChild(topLeft);
+  top.appendChild(topRight);
+  sheet.appendChild(top);
+
+  const board = document.createElement("div");
+  board.className = "test-board";
+
+  chunk.forEach((entry, idx) => {
+    const globalIdx = pageIdx * 7 + idx;
+    const info = getItemInfo(entry, yomiStyle);
+    const col = document.createElement("div");
+    col.className = "test-col";
+
+    const num = document.createElement("div");
+    num.className = "test-num";
+    num.textContent = String(globalIdx + 1);
+    col.appendChild(num);
+
+    const body = document.createElement("div");
+    body.className = "test-body";
+
+    const hasOkuri = mode === "write" && Boolean((info.okurigana || "").trim());
+
+    if (info.before) {
+      const bSeg = document.createElement("span");
+      bSeg.className = "test-text-seg";
+      bSeg.textContent = info.before;
+      body.appendChild(bSeg);
+    }
+
+    if (mode === "write") {
+      const { boxChars, wordChars } = resolveTarget(
+        entry, info, (info.okurigana || "").trim());
+
+      const slotWrap = document.createElement("span");
+      slotWrap.className = "test-slot-wrap";
+      const boxCol = document.createElement("div");
+      boxCol.className = "test-box-col";
+      const stack = document.createElement("div");
+      stack.className = "test-boxes-stack";
+      const sideCol = document.createElement("div");
+      sideCol.className = "test-side-col";
+
+      const boxType = info.boxType;
+      if (boxType === "rounded" || (boxType === "auto" && hasOkuri)) {
+        // 送り仮名のある言葉：角丸の縦長枠1つ、高さは文字数に比例
+        const heightMm = wordChars.length <= 1 ? 34 : wordChars.length * 19;
+        const box = document.createElement("div");
+        box.className = "test-slot-box rounded-single";
+        box.style.height = heightMm + "mm";
+        if (showAns) box.appendChild(makeAnswerSpan(wordChars.join(""), wordChars.length > 1));
+        stack.appendChild(box);
+        sideCol.appendChild(makeSideSeg(
+          hasOkuri ? wholeWordReading(entry, info) : toHiragana((info.sideYomi || "").trim()),
+          heightMm + "mm", "", true));
+      } else {
+        // 漢字1字は四角1マス、熟語だけ四角を縦に積んで境目は点線
+        if (boxChars.length > 1 && boxType !== "separate2") stack.classList.add("stacked");
+        const sideTexts = splitSideReadings(boxChars.filter(Boolean), info);
+        boxChars.forEach((ch, cIdx) => {
+          const box = document.createElement("div");
+          box.className = "test-slot-box"
+            + (cIdx > 0 && boxType !== "separate2" ? " dashed-join" : "");
+          if (cIdx > 0 && boxType === "separate2") box.style.marginTop = "4mm";
+          if (showAns && ch) box.appendChild(makeAnswerSpan(ch, false));
+          stack.appendChild(box);
+          sideCol.appendChild(makeSideSeg(
+            sideTexts[cIdx] || "",
+            "22mm",
+            cIdx > 0 && boxType === "separate2" ? "4mm" : ""));
+        });
+      }
+      boxCol.appendChild(stack);
+      slotWrap.appendChild(boxCol);
+      slotWrap.appendChild(sideCol);
+      body.appendChild(slotWrap);
+    } else {
+      appendBracketedReading(body,
+        info.phrase || entry.text + (info.okurigana || "").trim(),
+        info.ruby || info.yomi || "", showAns);
+    }
+
+    if (info.after) {
+      const aSeg = document.createElement("span");
+      aSeg.className = "test-text-seg";
+      aSeg.textContent = info.after;
+      body.appendChild(aSeg);
+    }
+
+    col.appendChild(body);
+
+    const endCircle = document.createElement("div");
+    endCircle.className = "test-end-circle";
+    col.appendChild(endCircle);
+
+    board.appendChild(col);
+  });
+
+  sheet.appendChild(board);
+  return sheet;
+}
+
+// まとめ形式：文の長さ（字数上限。0は制限なし）
+function getSummaryLengthLimit() {
+  const el = $("summaryLengthSelect");
+  return el ? (Number(el.value) || 0) : 7;
+}
+
+function sentenceCharCount(text) {
+  return Array.from(text || "").filter(ch => !"。、・ 　".includes(ch)).length;
+}
+
+// 文の候補を長い順に返す。手動微調整の文はそのまま1候補だけ。
+// 短い候補は、述語を短くする／言葉の形で終える／対象の言葉だけ、の順で、
+// 文を途中でぶつ切りにしない。
+function summaryCandidates(before, after, okuri, manual, isCompound) {
+  if (manual) return [{ before, after }];
+  const list = [];
+  const add = (b, a) => {
+    if (!list.some(c => c.before === b && c.after === a)) list.push({ before: b, after: a });
+  };
+  add(before, after);
+  const mediumAfter = after
+    .replace(/べんきょうする/g, "する")
+    .replace(/のべんきょう/g, "をならう")
+    .replace(/をふくらます/g, "をふく")
+    .replace(/のことをいう/g, "をいう")
+    .replace(/でもがんばる/g, "でもいい")
+    .replace(/がはしる/g, "がくる")
+    .replace(/までかぞえる/g, "まで");
+  if (mediumAfter !== after) add(before, mediumAfter);
+  // 言葉の続き（校てい・貝がら等）のところで終える形
+  if (!after.startsWith("まで")) {
+    const chars = Array.from(after);
+    const idx = chars.findIndex((ch, i) => i >= 1 && "をがへにでとはも".includes(ch));
+    if (idx >= 1) {
+      const completion = chars.slice(0, idx).join("");
+      // 「竹とんぼ」「貝がら」のように言葉の続きが助詞の字で始まる場合も可。
+      // 「でも」のような助詞だけの続きや、動詞の途中で切れる形は言葉の形にしない。
+      if (!/^[をへにでとはも]/.test(completion)
+        && !/[をがへにでとはも]/.test(completion.slice(1))
+        && completion !== "とは"
+        && !/(して|し|て)$/.test(completion)
+        && !(chars[idx] === "と" && Array.from(completion).length < 2)) {
+        add(before, completion + "。");
+      }
+    }
+  }
+  // 場所への移動だけは最小限の形にできる（述語を別の動詞に置き換えない）
+  if (after.startsWith("へ") && after !== "へいく。") add(before, "へいく。");
+  // 名詞の言葉だけが残る場合は「です」で文にする形。
+  // 動詞の続き（する・して等）や、前の文が助詞で終わる場合は作らない。
+  const beforeEndsParticle = /[がにをへでとのはも]$/.test(before || "");
+  const afterNounLike = !after || /^[をがへにでとのはも]/.test(after) || after.startsWith("です");
+  if (!okuri && (isCompound || before) && !beforeEndsParticle && afterNounLike) {
+    add(before, "です。");
+  }
+  // 対象の言葉だけの形（送り仮名・言葉の前の続きは残す）。
+  // 前の文に文脈と語の前半が混ざる場合は、最後の助詞より後ろの語の前半だけ残す。
+  if (okuri) {
+    add("", "。");
+  } else if (before) {
+    const suffix = (before.split(/[がにをへでとのはも]/).pop() || "");
+    if (suffix && Array.from(suffix).length >= 2 && Array.from(suffix).length <= 4) add(suffix, "。");
+    else if (!/[がにをへでとのはも]/.test(before) && Array.from(before).length <= 4) add(before, "。");
+    else add("", "。");
+  } else {
+    add("", "。");
+  }
+  return list;
+}
+
+function setSummaryScale(q, scale) {
+  q.dataset.scale = String(scale);
+  q.style.setProperty("--sum-box", (Number(q.dataset.baseBoxMm) * scale) + "mm");
+  q.style.setProperty("--sum-font", (Number(q.dataset.baseFontPx) * scale) + "px");
+  q.style.setProperty("--sum-read", (Number(q.dataset.baseReadPx) * scale) + "px");
+  q.querySelectorAll("[data-fit-height]").forEach(el => {
+    el.style.height = (Number(el.dataset.fitHeight) * scale) + "mm";
+  });
+  q.querySelectorAll("[data-fit-margin]").forEach(el => {
+    el.style.marginTop = (Number(el.dataset.fitMargin) * scale) + "mm";
+  });
+}
+
+// 表示後に実測して、その問だけ文字・枠を縮めてセルに収める。
+// 見積もりが保守的だった問は、収まる範囲で元の大きさに戻す。
+function fitSummarySheets(root) {
+  root.querySelectorAll(".sum-q").forEach(q => {
+    const body = q.querySelector(".sum-body");
+    if (!body || !body.clientHeight) return;
+    const manual = q.dataset.manualSentence === "1";
+    const minScale = manual ? 0.38 : 0.58;
+    let scale = parseFloat(q.dataset.scale || "1") || 1;
+    const overflow = () => body.scrollHeight > body.clientHeight + 1
+      || body.scrollWidth > body.clientWidth + 1;
+    while (scale < 1 && !overflow()) {
+      const trial = Math.min(1, Math.round((scale + 0.05) * 100) / 100);
+      setSummaryScale(q, trial);
+      if (overflow()) {
+        setSummaryScale(q, scale);
+        break;
+      }
+      scale = trial;
+    }
+    while (overflow() && scale > minScale) {
+      scale = Math.max(minScale, Math.round((scale - 0.05) * 100) / 100);
+      setSummaryScale(q, scale);
+    }
+    // 最短の文でも収まらない場合だけ、下限よりさらに縮めてはみ出しを防ぐ
+    while (overflow() && scale > 0.4) {
+      scale = Math.max(0.4, Math.round((scale - 0.05) * 100) / 100);
+      setSummaryScale(q, scale);
+    }
+  });
+}
+
+// まとめ形式の熟語の読みを1字分ずつに分け、対象の読みと相方の読みを決める。
+// 横の読み欄に「かつ・どう」のような全体の読みがあっても、
+// 「どう」のような対象1字分の読みがあっても、相方の読みは辞書等から補う。
+function summaryWordReading(word, targetChar, sideRaw, explicitSide) {
+  const kanjiChars = Array.from(word).filter(ch => /[\u4E00-\u9FFF]/.test(ch));
+  const targetIdx = Math.max(0, kanjiChars.indexOf(targetChar));
+  const dictParts = JUKUGO_YOMI[word] || JUKUGO_YOMI[kanjiChars.join("")];
+  const fallback = dictParts && dictParts.length === kanjiChars.length
+    ? [...dictParts] : kanjiChars.map(firstReadingHiragana);
+  let parts = fallback;
+  let targetSide = fallback[targetIdx] || "";
+  const raw = toHiragana((sideRaw || "").trim());
+  if (explicitSide && raw) {
+    if (/[\/／・、\s]/.test(raw) || (raw !== fallback.join("") && raw !== fallback[targetIdx])) {
+      const split = splitSideReadings(kanjiChars, { sideYomi: raw, sideExplicit: true });
+      if (split.length === kanjiChars.length && split.every(Boolean)
+        && split.join("") === raw.replace(/[\/／・、\s]/g, "")) {
+        parts = split;
+        targetSide = split[targetIdx] || targetSide;
+      } else if (!/[\/／・、\s]/.test(raw)) {
+        // 全体の読みとして分けられない指定は、対象1字分の読みとして扱う
+        targetSide = raw;
+      }
+    }
+  }
+  return { kanjiChars, targetIdx, parts, targetSide };
+}
+
+function buildSummarySheet(chunk, pageIdx, totalPages, title, mode, showAns, yomiStyle, startIdx) {
+  const sheet = document.createElement("section");
+  sheet.className = "sheet";
+
+  const top = document.createElement("div");
+  top.className = "sheet-top";
+  const topLeft = document.createElement("span");
+  const titleEl = document.createElement("span");
+  titleEl.className = "sheet-title";
+  titleEl.textContent = title;
+  const noteEl = document.createElement("span");
+  noteEl.className = "sheet-note";
+  noteEl.textContent = mode === "write"
+    ? "□や［ ］に言葉を書きましょう（送り仮名も書きます。右にひらがなの読み）。"
+    : "（ ）に読みを書きましょう。";
+  topLeft.appendChild(titleEl);
+  topLeft.appendChild(noteEl);
+  const topRight = document.createElement("span");
+  topRight.textContent = "（ ）年（ ）組 名前：＿＿＿＿＿＿　A4／まとめ"
+    + (mode === "write" ? "書き" : "読み") + "テスト（" + (pageIdx + 1) + "/" + totalPages + "）";
+  top.appendChild(topLeft);
+  top.appendChild(topRight);
+  sheet.appendChild(top);
+
+  const bandSizes = chunk.length > 20 ? [6, 6, 6, chunk.length - 18]
+    : chunk.length > 15 ? [5, 5, 5, chunk.length - 15]
+    : chunk.length > 10 ? [5, 5, chunk.length - 10]
+    : chunk.length > 5 ? [5, chunk.length - 5]
+    : [chunk.length];
+  const bands = bandSizes.length;
+  const boxMm = [22, 18, 15, 12.5][bands - 1] || 12.5;
+  const fontPx = [21, 19, 16, 14][bands - 1] || 14;
+  const readPx = [12.5, 11.5, 10.5, 9.5][bands - 1] || 9.5;
+  const numPx = [24, 22, 19, 17][bands - 1] || 17;
+  const fontMm = fontPx * 1.22 / 3.7795;
+  // 1段の高さから番号と余白を引いた、文が使える高さの見積もり
+  const availMm = 182 / bands - (numPx + 3) / 3.7795 - 6 / 3.7795 - 1;
+  const lengthLimit = getSummaryLengthLimit();
+
+  const board = document.createElement("div");
+  board.className = "summary-board bands-" + bands;
+
+  let cursor = 0;
+  bandSizes.forEach(size => {
+    const band = document.createElement("div");
+    band.className = "sum-band";
+    chunk.slice(cursor, cursor + size).forEach((entry, idxInBand) => {
+      const globalIdx = startIdx + cursor + idxInBand;
+      const info = getItemInfo(entry, yomiStyle);
+      const ov = manualOverrides[entry.text]
+        || (entry.summaryWord && manualOverrides[entry.summaryWord]) || {};
+      // まとめ形式の回答欄は必ず漢字1字分。熟語の言葉では対象の1字だけを
+      // 四角にし、相方はひらがなで示す（例：かつ［動］、［活］どう）。
+      const targetChar = entry.chars[0] || entry.text;
+      const phraseKanji = Array.from(info.phrase || "")
+        .filter(ch => /[\u4E00-\u9FFF]/.test(ch));
+      let word = "";
+      if (phraseKanji.length >= 2 && phraseKanji.includes(targetChar)
+        && (info.phraseManual || entry.summaryWord === info.phrase)) {
+        word = info.phrase;
+      } else if (entry.isCompound) {
+        word = entry.text;
+      }
+      const singleEx = SUMMARY_EXAMPLES[targetChar] || null;
+      const wordEx = word
+        ? (SUMMARY_JUKUGO_EXAMPLES[word]
+          || SUMMARY_JUKUGO_EXAMPLES[phraseKanji.join("")] || null)
+        : null;
+      const before0 = ov.before !== undefined ? ov.before
+        : (wordEx ? wordEx.before
+          : (word ? "" : (singleEx ? singleEx.before : "")));
+      let okuri = word ? ""
+        : (ov.okurigana !== undefined ? ov.okurigana
+          : (info.okurigana
+            || (singleEx && singleEx.okuri ? singleEx.okuri : ""))).trim();
+      let after0 = ov.after !== undefined ? ov.after
+        : (wordEx ? wordEx.after
+          : (word ? "です。" : (singleEx ? singleEx.after : "")));
+      // 例文の後の文は送り仮名から始まる形で収録しているため、カギ括弧枠と二重に出さない
+      if (!word && ov.after === undefined && singleEx && okuri
+        && after0.startsWith(okuri)) {
+        after0 = after0.slice(okuri.length);
+      }
+      if (ov.after === undefined) after0 = ensurePeriod(after0);
+      // 送り仮名のある言葉（漢字1字＋仮名）が指定された場合はカギ括弧枠のまま
+      let bracketChars = [targetChar, ...Array.from(okuri)];
+      if (!word && phraseKanji.length === 1 && phraseKanji[0] === targetChar
+        && Array.from(info.phrase || "").length > 1
+        && info.phraseManual) {
+        bracketChars = Array.from(info.phrase);
+        if (!okuri) okuri = bracketChars.slice(1).join("");
+      }
+      const side = ov.sideYomi !== undefined ? ov.sideYomi : info.sideYomi;
+      const singleSide = /[\/／・]/.test(side || "")
+        ? ((singleEx && singleEx.reading) || firstReadingHiragana(targetChar))
+        : toHiragana((side || "").trim());
+      const explicitSide = ov.sideYomi !== undefined;
+      const wordReading = word
+        ? summaryWordReading(word, targetChar, side, explicitSide) : null;
+      // 相方のひらがな（対象より前／後）と、言葉全体の読み
+      let wordBeforeText = "";
+      let wordAfterText = "";
+      let reading = "";
+      if (word) {
+        let kIdx = 0;
+        let seenTarget = false;
+        Array.from(word).forEach(ch => {
+          if (/[\u4E00-\u9FFF]/.test(ch)) {
+            const part = wordReading.parts[kIdx] || "";
+            reading += kIdx === wordReading.targetIdx ? wordReading.targetSide : part;
+            if (kIdx === wordReading.targetIdx) seenTarget = true;
+            else if (seenTarget) wordAfterText += part;
+            else wordBeforeText += part;
+            kIdx += 1;
+          } else {
+            reading += ch;
+            if (seenTarget) wordAfterText += ch;
+            else wordBeforeText += ch;
+          }
+        });
+      }
+      const sideInfo = {
+        ...info,
+        sideYomi: word ? wordReading.targetSide : singleSide,
+        okurigana: okuri,
+        sideExplicit: info.sideExplicit
+          || Boolean(singleEx && singleEx.reading && !word)
+      };
+      if (!word) {
+        reading = wholeWordReading({ text: targetChar, chars: [targetChar] }, sideInfo);
+      }
+      const manualSentence = ov.before !== undefined || ov.after !== undefined;
+      const isBracket = mode === "write" && !word
+        && (info.boxType === "rounded" || (info.boxType === "auto" && okuri));
+      const bracketHeightMm = Math.max(boxMm, bracketChars.length * boxMm * 0.7);
+      const partnerLen = Array.from(wordBeforeText).length
+        + Array.from(wordAfterText).length;
+      const targetWordLen = mode !== "write"
+        ? Array.from(word || bracketChars.join("")).length
+        : (word ? partnerLen + 1 : bracketChars.length);
+      const slotHeightMm = mode !== "write"
+        ? targetWordLen * fontMm * 1.25 + (showAns ? Array.from(reading).length + 2 : 4) * fontMm
+        : isBracket
+          ? bracketHeightMm
+          : boxMm + partnerLen * fontMm;
+      const sentenceLen = c => sentenceCharCount(c.before) + targetWordLen + sentenceCharCount(c.after);
+      const estHeight = c => (Array.from(c.before).length + Array.from(c.after).length) * fontMm
+        + slotHeightMm + 1.2;
+      const minScale = manualSentence ? 0.38 : 0.58;
+      const candidates = summaryCandidates(before0, after0, okuri, manualSentence, Boolean(word));
+      let chosen = null;
+      let scale = 1;
+      if (lengthLimit > 0) {
+        // 上限の中で一番長い（意味の残る）候補を選ぶ。
+        // 大きく縮めるくらいなら、その範囲で短い文に切り替える。
+        const eligible = candidates
+          .filter(c => sentenceLen(c) <= lengthLimit)
+          .sort((a, b) => sentenceLen(b) - sentenceLen(a));
+        if (eligible.length) {
+          chosen = eligible.find(c => availMm / estHeight(c) >= 0.75) || eligible[eligible.length - 1];
+        } else {
+          chosen = candidates.reduce((best, c) =>
+            sentenceLen(c) < sentenceLen(best) ? c : best, candidates[0]);
+        }
+      } else {
+        // 制限なしは元の文のまま、収まるよう縮める
+        chosen = candidates[0];
+      }
+      scale = Math.min(1, Math.max(minScale, availMm / estHeight(chosen)));
+      const before = chosen.before;
+      const after = chosen.after;
+
+      const q = document.createElement("div");
+      q.className = "sum-q";
+      q.dataset.baseBoxMm = String(boxMm);
+      q.dataset.baseFontPx = String(fontPx);
+      q.dataset.baseReadPx = String(readPx);
+      q.dataset.manualSentence = manualSentence ? "1" : "0";
+      q.dataset.target = targetChar;
+      if (word) q.dataset.word = word;
+      setSummaryScale(q, scale);
+      const num = document.createElement("div");
+      num.className = "sum-num";
+      num.textContent = String(globalIdx + 1);
+      q.appendChild(num);
+
+      const body = document.createElement("div");
+      body.className = "sum-body";
+      if (before) {
+        const bSeg = document.createElement("span");
+        bSeg.className = "sum-text";
+        bSeg.textContent = before;
+        body.appendChild(bSeg);
+      }
+
+      if (mode !== "write") {
+        const target = document.createElement("span");
+        target.className = "sum-target-text";
+        target.textContent = word || bracketChars.join("");
+        body.appendChild(target);
+        const paren = document.createElement("span");
+        paren.className = "sum-text";
+        paren.textContent = "（" + (showAns ? reading : "　".repeat(Math.max(3, Array.from(reading || "").length))) + "）";
+        body.appendChild(paren);
+      } else if (isBracket) {
+        const slotWrap = document.createElement("span");
+        slotWrap.className = "sum-slot-wrap";
+        const bracket = document.createElement("div");
+        bracket.className = "sum-bracket";
+        bracket.dataset.fitHeight = String(bracketHeightMm);
+        bracket.style.height = (bracketHeightMm * scale) + "mm";
+        if (showAns) {
+          bracket.appendChild(makeAnswerSpan(bracketChars.join(""), bracketChars.length > 1));
+        }
+        slotWrap.appendChild(bracket);
+        const sideCol = document.createElement("div");
+        sideCol.className = "sum-side-col";
+        sideCol.appendChild(makeSideSeg(
+          okuri
+            ? wholeWordReading({ text: targetChar, chars: [targetChar] }, sideInfo)
+            : singleSide,
+          (bracketHeightMm * scale) + "mm", "", true, bracketHeightMm));
+        slotWrap.appendChild(sideCol);
+        body.appendChild(slotWrap);
+      } else {
+        // 相方はひらがな、四角は対象の漢字1字分だけ（点線で積まない）
+        if (wordBeforeText) {
+          const wSeg = document.createElement("span");
+          wSeg.className = "sum-text";
+          wSeg.textContent = wordBeforeText;
+          body.appendChild(wSeg);
+        }
+        const slotWrap = document.createElement("span");
+        slotWrap.className = "sum-slot-wrap";
+        const stack = document.createElement("div");
+        stack.className = "sum-boxes";
+        const box = document.createElement("div");
+        box.className = "sum-box";
+        if (showAns) box.appendChild(makeAnswerSpan(targetChar, false));
+        stack.appendChild(box);
+        const sideCol = document.createElement("div");
+        sideCol.className = "sum-side-col";
+        sideCol.appendChild(makeSideSeg(
+          word ? wordReading.targetSide : singleSide,
+          (boxMm * scale) + "mm", "", false, boxMm));
+        slotWrap.appendChild(stack);
+        slotWrap.appendChild(sideCol);
+        body.appendChild(slotWrap);
+        if (wordAfterText) {
+          const wSeg = document.createElement("span");
+          wSeg.className = "sum-text";
+          wSeg.textContent = wordAfterText;
+          body.appendChild(wSeg);
+        }
+      }
+
+      if (after) {
+        const aSeg = document.createElement("span");
+        aSeg.className = "sum-text";
+        aSeg.textContent = after;
+        body.appendChild(aSeg);
+      }
+      q.appendChild(body);
+      band.appendChild(q);
+    });
+    cursor += size;
+    board.appendChild(band);
+  });
+
+  sheet.appendChild(board);
+  return sheet;
+}
+
+function workbookReading(entry, info, yomiStyle) {
+  const ch = entry.chars[0] || entry.text;
+  let rec = null;
+  for (const g of Object.keys(KANJI_YOMI_DATA)) {
+    if (KANJI_YOMI_DATA[g][ch]) { rec = KANJI_YOMI_DATA[g][ch]; break; }
+  }
+  if (!rec && EXTRA_YOMI_FALLBACK[ch]) rec = EXTRA_YOMI_FALLBACK[ch];
+  if (!rec) return toHiragana(info.yomi || "");
+  const kun = (rec.kun || []).map(x => toHiragana(x).replace(/-/g, ""));
+  const on = rec.on || [];
+  if (yomiStyle === "all") {
+    return [...on, ...kun].join("・");
+  }
+  // ひらがな読み：代表的な読み（例文の読み）を優先し、なければ訓読み、
+  // それもなければ音読みをひらがなで出す（音読みカタカナは出さない）
+  const ex = SUMMARY_EXAMPLES[ch];
+  if (ex && ex.reading) return ex.reading;
+  if (kun.length) return kun[0];
+  return on.length ? toHiragana(on[0]).replace(/-/g, "") : "";
+}
+
+function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, showAns, yomiStyle) {
+  const sheet = document.createElement("section");
+  sheet.className = "sheet";
+
+  const top = document.createElement("div");
+  top.className = "sheet-top";
+  const wbTitle = document.createElement("span");
+  wbTitle.textContent = title + "（" + (pageIdx + 1) + "/" + totalPages + "）";
+  const wbName = document.createElement("span");
+  wbName.textContent = "A4／（ ）年（ ）組 名前：＿＿＿＿＿＿";
+  top.appendChild(wbTitle);
+  top.appendChild(wbName);
+  sheet.appendChild(top);
+
+  const board = document.createElement("div");
+  board.className = "wb-board";
+
+  const prepared = chunk.map(entry => {
+    const info = getItemInfo(entry, yomiStyle);
+    const phraseChars = Array.from(info.phrase || "")
+      .filter(ch => /[\u4E00-\u9FFF]/.test(ch));
+    const hasPhrase = phraseChars.length >= 2;
+    return { entry, info, phraseChars, hasPhrase };
+  });
+  // 印刷可能領域（A4横・余白8mm）でも収まるよう、セル寸法をマス数から逆算する
+  const cardInnerMm = 63 - 1.1;
+  const cellHeightMm = 132 / boxCount;
+  const cellFontPx = Math.max(18, Math.round(cellHeightMm * 2.25));
+
+  prepared.forEach(({ entry, info, phraseChars, hasPhrase }) => {
+    const ch = entry.chars[0] || "";
+    const card = document.createElement("div");
+    card.className = "wb-card";
+    card.dataset.boxCount = String(boxCount);
+    card.dataset.cellMm = String(Math.round(cellHeightMm * 10) / 10);
+
+    const head = document.createElement("div");
+    head.className = "wb-head";
+    const wbBig = document.createElement("div");
+    wbBig.className = "wb-big";
+    wbBig.textContent = entry.text;
+    const wbYomi = document.createElement("div");
+    wbYomi.className = "wb-yomi";
+    wbYomi.textContent = workbookReading(entry, info, yomiStyle);
+    if (yomiStyle === "all") wbYomi.style.fontSize = "10px";
+    head.appendChild(wbBig);
+    head.appendChild(wbYomi);
+    card.appendChild(head);
+
+    const gridWrap = document.createElement("div");
+    gridWrap.className = "wb-grid-wrap";
+    const cellWidthMm = hasPhrase ? (cardInnerMm - 1.4) / 2 : cardInnerMm;
+    gridWrap.style.gridTemplateColumns = hasPhrase
+      ? cellWidthMm + "mm 5px " + cellWidthMm + "mm"
+      : cellWidthMm + "mm";
+
+    const makeCell = (text, light, answer) => {
+      const cell = document.createElement("div");
+      cell.className = "wb-cell";
+      cell.style.width = cellWidthMm + "mm";
+      cell.style.height = cellHeightMm + "mm";
+      cell.style.fontSize = cellFontPx + "px";
+      if (text) {
+        const sp = document.createElement("span");
+        if (answer) sp.className = "answer-text";
+        else if (light) sp.className = "trace-light";
+        sp.textContent = text;
+        cell.appendChild(sp);
+      }
+      return cell;
+    };
+
+    const rightCol = document.createElement("div");
+    rightCol.className = "wb-col";
+    for (let i = 0; i < boxCount; i++) {
+      let text = "";
+      let light = false;
+      let answer = false;
+      if (i === 0 && trace !== "none") {
+        text = ch;
+        light = trace === "trace";
+      } else if (i === 1 && trace === "trace") {
+        text = ch;
+        light = true;
+      } else if (showAns && i === boxCount - 1) {
+        text = ch;
+        answer = true;
+      }
+      rightCol.appendChild(makeCell(text, light, answer));
+    }
+
+    if (hasPhrase) {
+      const leftCol = document.createElement("div");
+      leftCol.className = "wb-col";
+      for (let i = 0; i < boxCount; i++) {
+        const pChar = phraseChars[i] || "";
+        let text = "";
+        let light = false;
+        let answer = false;
+        if (pChar && trace !== "none") {
+          text = pChar;
+          light = trace === "trace";
+        } else if (showAns && i === boxCount - 1 && info.ruby) {
+          text = info.ruby;
+          answer = true;
+        }
+        leftCol.appendChild(makeCell(text, light, answer));
+      }
+      const gutter = document.createElement("div");
+      gutter.className = "wb-gutter";
+      gridWrap.appendChild(leftCol);
+      gridWrap.appendChild(gutter);
+    }
+    gridWrap.appendChild(rightCol);
+    card.appendChild(gridWrap);
+    board.appendChild(card);
+  });
+
+  sheet.appendChild(board);
+  return sheet;
+}
+
+function updateControlStates(entries) {
+  const fmt = radioVal("format");
+  const mode = radioVal("mode");
+  $("wbOptions").style.display = fmt === "workbook" ? "flex" : "none";
+  $("summaryOptions").style.display = fmt === "summary" ? "flex" : "none";
+  $("jukugoCheck").disabled = fmt === "workbook";
+  document.querySelectorAll('input[name="mode"]').forEach(el => {
+    el.disabled = fmt === "workbook";
+  });
+  const boxCount = Number($("boxCountSelect").value) || 6;
+  $("wbCountNote").textContent = "語がある漢字は2列×" + boxCount + "段、語がない漢字は1列×" + boxCount + "段です。";
+  $("printBtn").disabled = !entries.length;
+  $("printBtn").textContent = entries.length ? "A4印刷" : "漢字を選んでください";
+}
+
+function renderPages() {
+  const mode = radioVal("mode");
+  const fmt = radioVal("format");
+  const yomiStyle = radioVal("yomiStyle") || "first";
+  const trace = radioVal("trace");
+  const boxCount = Number($("boxCountSelect").value) || 6;
+  const showAns = $("showAnswerCheck").checked;
+  const printAnswer = $("printAnswerCheck").checked;
+  const title = ($("titleInput").value || "かん字を書きましょう").trim();
+  const entries = getTargetEntries();
+  updateControlStates(entries);
+
+  const perPage = fmt === "summary" ? 25 : fmt === "test" ? 7 : 4;
+  const chunks = chunkArray(entries, perPage);
+  const wrap = $("pagesWrap");
+  wrap.innerHTML = "";
+
+  const buildSheet = (chunk, i, total, answerSheet) => {
+    const sheetTitle = answerSheet ? title + "（解答）" : title;
+    const sheetShowAns = answerSheet ? true : showAns;
+    const sheet = fmt === "summary"
+      ? buildSummarySheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle, i * perPage)
+      : fmt === "test"
+        ? buildTestSheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle)
+        : buildWorkbookSheet(chunk, i, total, sheetTitle, boxCount, trace, sheetShowAns, yomiStyle);
+    if (answerSheet) sheet.dataset.answerSheet = "1";
+    return sheet;
+  };
+
+  if (!entries.length) {
+    const sheet = document.createElement("section");
+    sheet.className = "sheet empty-print-sheet";
+    const empty = document.createElement("div");
+    empty.className = "empty-sheet";
+    const strong = document.createElement("strong");
+    strong.textContent = "漢字を選んでください";
+    const sub = document.createElement("span");
+    sub.textContent = "左の漢字一覧から選ぶか、追加欄に入力するとプリントが表示されます。";
+    empty.appendChild(strong);
+    empty.appendChild(sub);
+    sheet.appendChild(empty);
+    wrap.appendChild(sheet);
+  } else {
+    chunks.forEach((chunk, i) => wrap.appendChild(buildSheet(chunk, i, chunks.length, false)));
+    if (printAnswer) {
+      chunks.forEach((chunk, i) => wrap.appendChild(buildSheet(chunk, i, chunks.length, true)));
+    }
+  }
+
+  if (fmt === "summary" && entries.length) fitSummarySheets(wrap);
+  const totalPages = entries.length ? chunks.length * (printAnswer ? 2 : 1) : 0;
+  $("infoText").textContent = entries.length
+    ? "A4固定／" + entries.length + "問・字／" + totalPages + "ページ"
+      + (printAnswer ? "（問題" + chunks.length + "ページ＋解答" + chunks.length + "ページ）" : "")
+    : "漢字を選んでください";
+  updateSelectionNote(entries);
+  applyZoom(Number($("zoomRange").value) || 65);
+  saveLocal();
+}
+
+function collectSettings() {
+  return {
+    version: 2,
+    grade: $("gradeSelect").value,
+    mode: radioVal("mode"),
+    format: radioVal("format"),
+    yomiStyle: radioVal("yomiStyle"),
+    jukugo: $("jukugoCheck").checked,
+    summaryCount: $("summaryCountSelect").value,
+    summaryLength: $("summaryLengthSelect").value,
+    summaryShuffleNonce,
+    trace: radioVal("trace"),
+    boxCount: $("boxCountSelect").value,
+    title: $("titleInput").value,
+    showAnswer: $("showAnswerCheck").checked,
+    printAnswer: $("printAnswerCheck").checked,
+    zoom: $("zoomRange").value,
+    selected: [...selected],
+    custom: $("customInput").value,
+    manualOverrides
+  };
+}
+
+function applySettings(d) {
+  if (!d || typeof d !== "object") return;
+  const setSelect = (id, value) => {
+    if (value === undefined || value === null) return;
+    const el = $(id);
+    if ([...el.options].some(o => o.value === String(value))) el.value = String(value);
+  };
+  setSelect("gradeSelect", d.grade);
+  setSelect("boxCountSelect", d.boxCount);
+  setSelect("summaryCountSelect", d.summaryCount);
+  setSelect("summaryLengthSelect", d.summaryLength);
+  summaryShuffleNonce = Number.isFinite(d.summaryShuffleNonce) ? d.summaryShuffleNonce : 0;
+  if (typeof d.jukugo === "boolean") $("jukugoCheck").checked = d.jukugo;
+  if (typeof d.title === "string") $("titleInput").value = d.title;
+  if (typeof d.showAnswer === "boolean") $("showAnswerCheck").checked = d.showAnswer;
+  if (typeof d.printAnswer === "boolean") $("printAnswerCheck").checked = d.printAnswer;
+  if (d.zoom !== undefined && Number(d.zoom) >= 25 && Number(d.zoom) <= 100) {
+    $("zoomRange").value = String(Number(d.zoom));
+  }
+  if (Array.isArray(d.selected)) {
+    selected = d.selected.filter(x => typeof x === "string" && Array.from(x).length === 1);
+  }
+  if (typeof d.custom === "string") $("customInput").value = d.custom;
+  if (d.manualOverrides && typeof d.manualOverrides === "object") manualOverrides = d.manualOverrides;
+  ["mode", "format", "yomiStyle", "trace"].forEach(name => {
+    if (d[name]) {
+      const el = document.querySelector('input[name="' + name + '"][value="' + d[name] + '"]');
+      if (el) el.checked = true;
+    }
+  });
+}
+
+function saveLocal() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(collectSettings()));
+  } catch (e) {}
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    applySettings(JSON.parse(raw));
+  } catch (e) {}
+}
+
+function applyZoom(v) {
+  const wrap = $("pagesWrap");
+  const sheets = wrap.querySelectorAll(".sheet");
+  wrap.style.transform = `scale(${v / 100})`;
+  $("zoomLabel").textContent = `${v}%`;
+  if (sheets.length) {
+    const contentH = [...sheets].reduce((a, sh) => a + sh.offsetHeight, 0)
+      + 14 * (sheets.length - 1);
+    wrap.style.width = (sheets[0].offsetWidth * v / 100) + "px";
+    wrap.style.height = (contentH * v / 100) + "px";
+  }
+}
+function refreshAll() {
+  renderPicker();
+  renderFineList();
+  renderPages();
+}
+$("zoomRange").addEventListener("input", e => { applyZoom(Number(e.target.value)); saveLocal(); });
+$("gradeSelect").onchange = () => { lastPickerIndex = null; refreshAll(); };
+$("first7Btn").onclick = () => { selected = getGradeList().slice(0, 7); refreshAll(); };
+$("first8Btn").onclick = () => { selected = getGradeList().slice(0, 8); refreshAll(); };
+$("allSelectBtn").onclick = () => { selected = getGradeList().slice(); refreshAll(); };
+$("rangeSelectBtn").onclick = () => {
+  const start = Number($("rangeSelect").value) || 0;
+  const chunk = getGradeList().slice(start, start + 10);
+  chunk.forEach(ch => { if (!selected.includes(ch)) selected.push(ch); });
+  refreshAll();
+  showToast((start + 1) + "〜" + (start + chunk.length) + "字目の" + chunk.length + "字を選びました。");
+};
+$("clearBtn").onclick = () => {
+  if (!selected.length) { showToast("選択されている漢字はありません。"); return; }
+  askConfirm("選択中の漢字" + selected.length + "字を解除しますか？\n追加欄の入力は残ります。", () => {
+    selected = [];
+    refreshAll();
+    showToast("漢字の選択を解除しました。");
+  });
+};
+$("clearOverridesBtn").onclick = () => {
+  if (!Object.keys(manualOverrides).length) { showToast("手動微調整はありません。"); return; }
+  askConfirm("手動微調整をすべてリセットしますか？", () => {
+    manualOverrides = {};
+    renderFineList();
+    renderPages();
+    showToast("手動微調整をリセットしました。");
+  });
+};
+$("confirmCancelBtn").onclick = () => closeConfirm(false);
+$("confirmOkBtn").onclick = () => closeConfirm(true);
+$("confirmOverlay").addEventListener("click", e => {
+  if (e.target === $("confirmOverlay")) closeConfirm(false);
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && !$("confirmOverlay").classList.contains("hidden")) closeConfirm(false);
+});
+$("printBtn").onclick = () => {
+  if (!getTargetEntries().length) { showToast("漢字を選んでください。"); return; }
+  renderPages();
+  window.print();
+};
+document.querySelectorAll('input[name="mode"], input[name="format"], input[name="yomiStyle"], input[name="trace"]').forEach(el => {
+  el.onchange = refreshAll;
+});
+$("boxCountSelect").onchange = renderPages;
+$("summaryCountSelect").onchange = refreshAll;
+$("summaryLengthSelect").onchange = () => { renderPages(); };
+$("reshuffleSummaryBtn").onclick = () => {
+  const signature = () => getSummaryPlan().entries
+    .map(e => e.source + ":" + e.text + ":" + (e.summaryWord || "")).join("|");
+  const before = signature();
+  for (let i = 0; i < 20; i++) {
+    summaryShuffleNonce++;
+    if (signature() !== before) break;
+  }
+  refreshAll();
+  showToast("ランダムに選び直しました。");
+};
+$("jukugoCheck").onchange = refreshAll;
+$("showAnswerCheck").onchange = renderPages;
+$("printAnswerCheck").onchange = renderPages;
+$("titleInput").oninput = renderPages;
+$("customInput").oninput = refreshAll;
+
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify(collectSettings(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kanji_print_v21.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$("importBtn").onclick = () => {
+  $("importFile").value = "";
+  $("importFile").click();
+};
+$("importFile").onchange = e => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      applySettings(JSON.parse(r.result));
+      refreshAll();
+      showToast("ファイルを読み込みました。");
+    } catch (err) {
+      showToast("読み込めませんでした。");
+    }
+  };
+  r.onerror = () => showToast("読み込めませんでした。");
+  r.readAsText(f);
+};
+$("resetBtn").onclick = () => {
+  askConfirm("すべての設定・入力内容・漢字の選択・手動微調整を消去して、初期状態に戻しますか？", () => {
+    localStorage.removeItem(STORAGE_KEY);
+    applySettings({
+      grade: "1", mode: "write", format: "test", yomiStyle: "first",
+      jukugo: true, summaryCount: "25", summaryLength: "7", summaryShuffleNonce: 0,
+      trace: "trace", boxCount: "6", title: "かん字を書きましょう",
+      showAnswer: false, printAnswer: false, zoom: "65",
+      selected: [], custom: "", manualOverrides: {}
+    });
+    refreshAll();
+    showToast("すべての設定と入力を消去しました。漢字を選んでください。");
+  });
+};
+
+loadLocal();
+renderPicker();
+renderFineList();
+renderPages();
+if (window.innerWidth <= 900) {
+  const stage = document.querySelector(".preview-stage");
+  const sheet = document.querySelector(".sheet");
+  if (stage && sheet && sheet.offsetWidth) {
+    const fit = Math.max(25, Math.min(65,
+      Math.floor((stage.clientWidth - 24) / sheet.offsetWidth * 100)));
+    $("zoomRange").value = fit;
+    applyZoom(fit);
+  }
+}
+</script>
+</body>
+</html>
