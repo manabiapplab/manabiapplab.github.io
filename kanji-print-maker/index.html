@@ -596,18 +596,42 @@
   }
   .summary-board .test-side-seg { font-size: var(--sum-read); }
 
-  /* 練習帳：右→左 漢字カード列 */
+  /* 練習帳：右→左 漢字カード列
+     画面でも印刷でも中身の寸法が同じになるよう、画面側は
+     A4（297×210mm）から印刷余白8mm＋シート余白（上下5mm・左右7mm）を
+     引いた分を余白にし、内容領域をどちらも267×184mmにそろえる */
+  .sheet.wb-sheet {
+    height: 210mm;
+    padding: 13mm 15mm;
+  }
+  .wb-sheet .sheet-top {
+    height: 6.5mm;
+    margin-bottom: 2.5mm;
+    padding-bottom: 1.5mm;
+    flex-wrap: nowrap;
+  }
+  .wb-sheet .sheet-top > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wb-sheet .sheet-top > span:last-child { flex-shrink: 0; white-space: nowrap; }
   .wb-board {
+    flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: row-reverse;
-    justify-content: flex-start;
-    align-items: flex-start;
-    gap: 4mm;
+    /* 余った横幅はカードの左右・間へ均等に配る */
+    justify-content: space-evenly;
+    /* 余った高さは上下へ均等に配る */
+    align-items: center;
+    gap: 0;
   }
   .wb-card {
-    flex: 0 0 63mm;
-    width: 63mm;
-    max-width: 63mm;
+    flex: 0 0 auto;
+    width: auto;
+    max-width: none;
     border: 2px solid #111;
     display: flex;
     flex-direction: column;
@@ -622,11 +646,13 @@
     gap: 6px;
     padding: 3px;
     flex-shrink: 0;
+    overflow: hidden;
   }
   .wb-big {
     font-family: "Yu Mincho", "Hiragino Mincho ProN", serif;
     font-size: 64px;
     line-height: 1;
+    flex-shrink: 0;
   }
   .wb-yomi {
     writing-mode: vertical-rl;
@@ -655,7 +681,9 @@
     background: #fafafa;
   }
   .wb-cell {
+    /* 書くマスは必ず正方形（幅・高さはJSで同じmm値を指定する） */
     aspect-ratio: 1 / 1;
+    flex: 0 0 auto;
     border-bottom: 1.5px solid #111;
     position: relative;
     display: flex;
@@ -705,6 +733,8 @@
     .pages-wrap { transform: none !important; gap: 0; width: auto !important; height: auto !important; }
     .confirm-overlay { display: none !important; }
     .sheet { border: none; box-shadow: none; padding: 5mm 7mm; width: 281mm; min-height: 0; height: 194mm; overflow: hidden; }
+    /* 練習帳は画面と同じ内容領域（267×184mm）になる余白にする */
+    .sheet.wb-sheet { width: 281mm; height: 194mm; padding: 5mm 7mm; }
     .test-board, .summary-board { min-height: 0; flex: 1; }
     .test-col { height: auto; align-self: stretch; }
     .wb-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -3545,7 +3575,7 @@ function workbookReading(entry, info, yomiStyle) {
 
 function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, showAns, yomiStyle) {
   const sheet = document.createElement("section");
-  sheet.className = "sheet";
+  sheet.className = "sheet wb-sheet";
 
   const top = document.createElement("div");
   top.className = "sheet-top";
@@ -3567,43 +3597,86 @@ function buildWorkbookSheet(chunk, pageIdx, totalPages, title, boxCount, trace, 
     const hasPhrase = phraseChars.length >= 2;
     return { entry, info, phraseChars, hasPhrase };
   });
-  // 印刷可能領域（A4横・余白8mm）でも収まるよう、セル寸法をマス数から逆算する
-  const cardInnerMm = 63 - 1.1;
-  const cellHeightMm = 132 / boxCount;
-  const cellFontPx = Math.max(18, Math.round(cellHeightMm * 2.25));
+  // 書くマスは必ず正方形にする。A4横の内容領域（267×184mm、画面・印刷共通）から
+  // マスの一辺を逆算し、マス数が多いほど小さく、少ないほど大きくする。
+  // 余った幅・高さはカード間隔と上下左右の余白へ均等に配る（.wb-board側）。
+  const contentWidthMm = 267;
+  const boardHeightMm = 172; // 内容高184 − 見出し行9 − 安全側の余り3
+  const borderMm = 1.06; // カード枠2px×2
+  const gutterMm = 1.4; // 2列のときの列間
+  const minGapMm = 4; // カード間・両端に最低限あける間隔
+  const cardCount = Math.max(1, prepared.length);
+  const maxCols = prepared.some(p => p.hasPhrase) ? 2 : 1;
+  // 見出し（大きな漢字＋読み）の高さもマス数に合わせて調整する
+  const baseHeadMm = { 4: 34, 6: 29, 8: 25, 10: 22 }[boxCount]
+    || Math.max(20, 34 - (boxCount - 4) * 2);
+  const cellByHeightMm = (boardHeightMm - baseHeadMm - borderMm) / boxCount;
+  const cellByWidthMm = (contentWidthMm - (cardCount + 1) * minGapMm
+    - cardCount * ((maxCols - 1) * gutterMm + borderMm)) / (cardCount * maxCols);
+  // 切り捨てて、丸めで内容領域を超えないようにする
+  const cellMm = Math.floor(Math.min(cellByHeightMm, cellByWidthMm) * 10) / 10;
+  // カード幅は列数に合わせてマスをぴったり包む幅にする。
+  // 音・訓すべての読みを出すときだけ、見出しが収まる最低幅を保つ
+  // 高さに余りがあるとき（4マス・2列など）は見出しを少し広げ、残りは上下余白へ
+  const headMm = Math.max(18, Math.min(baseHeadMm + 6,
+    Math.floor((boardHeightMm - boxCount * cellMm - borderMm) * 10) / 10));
+  const cellFontPx = Math.min(76, Math.max(20, Math.round(cellMm * 3.7795 * 0.6)));
 
   prepared.forEach(({ entry, info, phraseChars, hasPhrase }) => {
     const ch = entry.chars[0] || "";
     const card = document.createElement("div");
     card.className = "wb-card";
     card.dataset.boxCount = String(boxCount);
-    card.dataset.cellMm = String(Math.round(cellHeightMm * 10) / 10);
+    card.dataset.cellMm = String(cellMm);
+    const cols = hasPhrase ? 2 : 1;
+    const cardWidthMm = Math.max(
+      cols * cellMm + (cols - 1) * gutterMm + borderMm,
+      yomiStyle === "all" ? 32 : 0);
+    card.style.width = cardWidthMm + "mm";
 
     const head = document.createElement("div");
     head.className = "wb-head";
+    head.style.height = headMm + "mm";
     const wbBig = document.createElement("div");
     wbBig.className = "wb-big";
     wbBig.textContent = entry.text;
     const wbYomi = document.createElement("div");
     wbYomi.className = "wb-yomi";
-    wbYomi.textContent = workbookReading(entry, info, yomiStyle);
-    if (yomiStyle === "all") wbYomi.style.fontSize = "10px";
+    const reading = workbookReading(entry, info, yomiStyle);
+    wbYomi.textContent = reading;
+    // 読みの列数を見積もり、大きな漢字と読みがカード幅に収まる文字サイズにする
+    const cardInnerMm = cardWidthMm - borderMm;
+    let yomiFontPx = yomiStyle === "all" ? 10 : 12;
+    let bigFontPx = 24;
+    for (const candPx of [yomiFontPx, 10, 9, 8.5].filter((v, i, a) => v <= yomiFontPx && a.indexOf(v) === i)) {
+      const charMm = candPx * 1.12 / 3.7795;
+      const perCol = Math.max(1, Math.floor((headMm - 3) / charMm));
+      const cols = Math.max(1, Math.ceil(Array.from(reading).length / perCol));
+      const yomiWidthMm = cols * charMm;
+      const bigByWidthPx = (cardInnerMm - yomiWidthMm - 3.2) * 3.7795;
+      yomiFontPx = candPx;
+      bigFontPx = Math.floor(Math.min(72, headMm * 3.7795 * 0.52, bigByWidthPx));
+      if (bigFontPx >= 30) break;
+    }
+    wbBig.style.fontSize = Math.max(20, bigFontPx) + "px";
+    wbYomi.style.fontSize = yomiFontPx + "px";
+    wbYomi.style.maxHeight = (headMm - 3) + "mm";
     head.appendChild(wbBig);
     head.appendChild(wbYomi);
     card.appendChild(head);
 
     const gridWrap = document.createElement("div");
     gridWrap.className = "wb-grid-wrap";
-    const cellWidthMm = hasPhrase ? (cardInnerMm - 1.4) / 2 : cardInnerMm;
     gridWrap.style.gridTemplateColumns = hasPhrase
-      ? cellWidthMm + "mm 5px " + cellWidthMm + "mm"
-      : cellWidthMm + "mm";
+      ? cellMm + "mm " + gutterMm + "mm " + cellMm + "mm"
+      : cellMm + "mm";
 
     const makeCell = (text, light, answer) => {
       const cell = document.createElement("div");
       cell.className = "wb-cell";
-      cell.style.width = cellWidthMm + "mm";
-      cell.style.height = cellHeightMm + "mm";
+      // 幅と高さに同じ値を指定して必ず正方形にする
+      cell.style.width = cellMm + "mm";
+      cell.style.height = cellMm + "mm";
       cell.style.fontSize = cellFontPx + "px";
       if (text) {
         const sp = document.createElement("span");
