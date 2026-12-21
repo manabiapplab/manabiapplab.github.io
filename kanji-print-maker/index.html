@@ -285,44 +285,58 @@
     margin-left: 10px;
   }
   .sheet-top { flex-wrap: wrap; gap: 4px 12px; }
+  /* テスト：7問×2段（1枚14問）。枠・文字はまとめ形式の2段と同じ水準 */
   .test-board {
     flex: 1;
-    min-height: 184mm;
+    min-height: 182mm;
+    display: flex;
+    flex-direction: column;
+    border-top: 1.5px dotted #555;
+  }
+  .test-band {
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     flex-direction: row-reverse;
-    justify-content: flex-start;
-    align-items: flex-start;
     gap: 5mm;
+    border-bottom: 1.5px dotted #555;
   }
   .test-col {
+    --test-box: 18mm;
+    --test-font: 19px;
+    --test-read: 11.5px;
+    --test-num: 22px;
     flex: 1 1 0;
     min-width: 0;
-    height: 182mm;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 4px;
+    padding: 4px 2px 2px;
+    overflow: hidden;
     font-family: "Yu Mincho", "Hiragino Mincho ProN", "MS PMincho", serif;
   }
   .test-num {
-    width: 24px;
-    height: 24px;
+    width: var(--test-num);
+    height: var(--test-num);
     border: 1.3px solid #111;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 13px;
+    font-size: calc(var(--test-num) * 0.62);
     font-weight: 700;
     line-height: 1;
     flex-shrink: 0;
   }
   .test-body {
     writing-mode: horizontal-tb;
-    font-size: 21px;
+    font-size: var(--test-font);
     line-height: 1.25;
     letter-spacing: 0.05em;
     flex: 1;
+    min-height: 0;
     width: 100%;
     display: flex;
     flex-direction: column;
@@ -331,22 +345,24 @@
     gap: 3px;
   }
   .test-text-seg {
+    flex-shrink: 0;
     writing-mode: vertical-rl;
     text-orientation: upright;
     white-space: nowrap;
   }
   .test-read-inline {
+    flex-shrink: 0;
     writing-mode: vertical-rl;
     display: inline-flex;
     align-items: center;
     gap: 1px;
   }
   .test-read-kanji {
-    font-size: 22px;
+    font-size: calc(var(--test-font) * 1.05);
     font-weight: 700;
   }
   .test-read-paren {
-    font-size: 13px;
+    font-size: calc(var(--test-font) * 0.62);
     color: #111;
   }
   /* 枠＋右横の読み。読みの分だけ右へ寄せ、文と枠の中心線をそろえる */
@@ -354,8 +370,8 @@
     display: flex;
     flex-direction: row;
     align-items: flex-start;
-    gap: 3.5px;
-    margin: 2px 0 2px 21.5px;
+    gap: 3px;
+    margin: 2px 0 2px 18px;
     flex-shrink: 0;
   }
   .test-box-col {
@@ -370,15 +386,15 @@
     gap: 0;
   }
   .test-slot-box {
-    width: 22mm;
-    height: 22mm;
+    width: var(--test-box);
+    height: var(--test-box);
     border: 1.8px solid #111;
     border-radius: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: "Yu Mincho", serif;
-    font-size: 22px;
+    font-size: calc(var(--test-box) * 0.27);
     font-weight: 700;
     background: #fff;
     margin-top: -1.8px;
@@ -398,14 +414,14 @@
   .test-boxes-stack.stacked .test-slot-box {
     border: none;
     margin-top: 0;
-    width: calc(22mm - 3.6px);
-    height: calc(22mm - 1.8px);
+    width: calc(var(--test-box) - 3.6px);
+    height: calc(var(--test-box) - 1.8px);
   }
   .test-boxes-stack.stacked .test-slot-box.dashed-join {
     border-top: 1.8px dashed #111;
   }
   .test-slot-box.rounded-single {
-    border-radius: 13px;
+    border-radius: calc(var(--test-box) * 0.59);
     margin-top: 0;
   }
   .answer-vertical {
@@ -418,7 +434,7 @@
   .test-side-col {
     display: flex;
     flex-direction: column;
-    width: 18px;
+    width: 15px;
     flex-shrink: 0;
   }
   .test-side-seg {
@@ -427,7 +443,7 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    font-size: 12.5px;
+    font-size: var(--test-read, 12.5px);
     line-height: 1;
     color: #111827;
     font-weight: 600;
@@ -736,7 +752,7 @@
     /* 練習帳は画面と同じ内容領域（267×184mm）になる余白にする */
     .sheet.wb-sheet { width: 281mm; height: 194mm; padding: 5mm 7mm; }
     .test-board, .summary-board { min-height: 0; flex: 1; }
-    .test-col { height: auto; align-self: stretch; }
+    .test-col { align-self: stretch; }
     .wb-cell { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     @page { size: A4 landscape; margin: 8mm; }
   }
@@ -2977,7 +2993,10 @@ function makeSideSeg(text, heightCss, marginTopCss, spread, baseHeightMm) {
   seg.className = "test-side-seg" + (spread ? " spread" : "");
   if (baseHeightMm) seg.dataset.fitHeight = String(baseHeightMm);
   seg.style.height = heightCss;
-  if (marginTopCss) seg.style.marginTop = marginTopCss;
+  if (marginTopCss) {
+    seg.style.marginTop = marginTopCss;
+    if (marginTopCss.endsWith("mm")) seg.dataset.fitMargin = String(parseFloat(marginTopCss));
+  }
   splitKanaGroups(text).forEach(g => {
     const span = document.createElement("span");
     span.textContent = g;
@@ -3015,7 +3034,7 @@ function resolveTarget(entry, info, okuri) {
   return { usePhrase, phraseChars, boxChars, wordChars };
 }
 
-function buildTestSheet(chunk, pageIdx, totalPages, title, mode, showAns, yomiStyle) {
+function buildTestSheet(chunk, pageIdx, totalPages, title, mode, showAns, yomiStyle, startIdx) {
   const sheet = document.createElement("section");
   sheet.className = "sheet";
 
@@ -3039,98 +3058,149 @@ function buildTestSheet(chunk, pageIdx, totalPages, title, mode, showAns, yomiSt
   top.appendChild(topRight);
   sheet.appendChild(top);
 
+  // 7問×2段＝1枚14問。番号は上段を右→左に1〜7、下段を右→左に8〜14。
+  // 枠18mm・本文19px・横読み11.5px・番号22px（まとめ形式の2段と同じ水準）。
+  const boxMm = 18;
+  const fontPx = 19;
+  const readPx = 11.5;
+  const fontMm = fontPx * 1.16 / 3.7795;
+  const readMm = (readPx + 2) / 3.7795;
+  // 印刷時の1段の高さから番号・丸・余白を引いた、文が使える高さの見積もり
+  const availMm = 74;
+
   const board = document.createElement("div");
   board.className = "test-board";
 
-  chunk.forEach((entry, idx) => {
-    const globalIdx = pageIdx * 7 + idx;
-    const info = getItemInfo(entry, yomiStyle);
-    const col = document.createElement("div");
-    col.className = "test-col";
+  [chunk.slice(0, 7), chunk.slice(7, 14)].forEach((bandEntries, bandIdx) => {
+    const band = document.createElement("div");
+    band.className = "test-band";
+    bandEntries.forEach((entry, idxInBand) => {
+      const idx = bandIdx * 7 + idxInBand;
+      const globalIdx = (startIdx || 0) + idx;
+      const info = getItemInfo(entry, yomiStyle);
+      const ov = manualOverrides[entry.text]
+        || (entry.summaryWord && manualOverrides[entry.summaryWord]) || {};
+      const manualSentence = ov.before !== undefined || ov.after !== undefined
+        || ov.phrase !== undefined || ov.okurigana !== undefined
+        || ov.sideYomi !== undefined;
+      const col = document.createElement("div");
+      col.className = "test-col";
+      col.dataset.baseBoxMm = String(boxMm);
+      col.dataset.baseFontPx = String(fontPx);
+      col.dataset.baseReadPx = String(readPx);
+      col.dataset.manualSentence = manualSentence ? "1" : "0";
+      col.dataset.target = entry.text;
 
-    const num = document.createElement("div");
-    num.className = "test-num";
-    num.textContent = String(globalIdx + 1);
-    col.appendChild(num);
+      const num = document.createElement("div");
+      num.className = "test-num";
+      num.textContent = String(globalIdx + 1);
+      col.appendChild(num);
 
-    const body = document.createElement("div");
-    body.className = "test-body";
+      const body = document.createElement("div");
+      body.className = "test-body";
 
-    const hasOkuri = mode === "write" && Boolean((info.okurigana || "").trim());
+      const hasOkuri = mode === "write" && Boolean((info.okurigana || "").trim());
+      let slotHeightMm = 0;
 
-    if (info.before) {
-      const bSeg = document.createElement("span");
-      bSeg.className = "test-text-seg";
-      bSeg.textContent = info.before;
-      body.appendChild(bSeg);
-    }
+      if (info.before) {
+        const bSeg = document.createElement("span");
+        bSeg.className = "test-text-seg";
+        bSeg.textContent = info.before;
+        body.appendChild(bSeg);
+      }
 
-    if (mode === "write") {
-      const { boxChars, wordChars } = resolveTarget(
-        entry, info, (info.okurigana || "").trim());
+      if (mode === "write") {
+        const { boxChars, wordChars } = resolveTarget(
+          entry, info, (info.okurigana || "").trim());
 
-      const slotWrap = document.createElement("span");
-      slotWrap.className = "test-slot-wrap";
-      const boxCol = document.createElement("div");
-      boxCol.className = "test-box-col";
-      const stack = document.createElement("div");
-      stack.className = "test-boxes-stack";
-      const sideCol = document.createElement("div");
-      sideCol.className = "test-side-col";
+        const slotWrap = document.createElement("span");
+        slotWrap.className = "test-slot-wrap";
+        const boxCol = document.createElement("div");
+        boxCol.className = "test-box-col";
+        const stack = document.createElement("div");
+        stack.className = "test-boxes-stack";
+        const sideCol = document.createElement("div");
+        sideCol.className = "test-side-col";
 
-      const boxType = info.boxType;
-      if (boxType === "rounded" || (boxType === "auto" && hasOkuri)) {
-        // 送り仮名のある言葉：角丸の縦長枠1つ、高さは文字数に比例
-        const heightMm = wordChars.length <= 1 ? 34 : wordChars.length * 19;
-        const box = document.createElement("div");
-        box.className = "test-slot-box rounded-single";
-        box.style.height = heightMm + "mm";
-        if (showAns) box.appendChild(makeAnswerSpan(wordChars.join(""), wordChars.length > 1));
-        stack.appendChild(box);
-        sideCol.appendChild(makeSideSeg(
-          hasOkuri ? wholeWordReading(entry, info) : toHiragana((info.sideYomi || "").trim()),
-          heightMm + "mm", "", true));
-      } else {
-        // 漢字1字は四角1マス、熟語だけ四角を縦に積んで境目は点線
-        if (boxChars.length > 1 && boxType !== "separate2") stack.classList.add("stacked");
-        const sideTexts = splitSideReadings(boxChars.filter(Boolean), info);
-        boxChars.forEach((ch, cIdx) => {
+        const boxType = info.boxType;
+        if (boxType === "rounded" || (boxType === "auto" && hasOkuri)) {
+          // 送り仮名のある言葉：角丸の縦長枠1つ、高さは文字数と枠サイズに比例
+          const heightMm = (wordChars.length <= 1 ? 34 : wordChars.length * 19)
+            * boxMm / 22;
+          const sideText = hasOkuri
+            ? wholeWordReading(entry, info)
+            : toHiragana((info.sideYomi || "").trim());
+          slotHeightMm = Math.max(heightMm,
+            splitKanaGroups(sideText).length * readMm);
           const box = document.createElement("div");
-          box.className = "test-slot-box"
-            + (cIdx > 0 && boxType !== "separate2" ? " dashed-join" : "");
-          if (cIdx > 0 && boxType === "separate2") box.style.marginTop = "4mm";
-          if (showAns && ch) box.appendChild(makeAnswerSpan(ch, false));
+          box.className = "test-slot-box rounded-single";
+          box.dataset.fitHeight = String(heightMm);
+          box.style.height = heightMm + "mm";
+          if (showAns) box.appendChild(makeAnswerSpan(wordChars.join(""), wordChars.length > 1));
           stack.appendChild(box);
           sideCol.appendChild(makeSideSeg(
-            sideTexts[cIdx] || "",
-            "22mm",
-            cIdx > 0 && boxType === "separate2" ? "4mm" : ""));
-        });
+            sideText, heightMm + "mm", "", true, heightMm));
+        } else {
+          // 漢字1字は四角1マス、熟語だけ四角を縦に積んで境目は点線
+          if (boxChars.length > 1 && boxType !== "separate2") stack.classList.add("stacked");
+          const sideTexts = splitSideReadings(boxChars.filter(Boolean), info);
+          boxChars.forEach((ch, cIdx) => {
+            const gapMm = cIdx > 0 && boxType === "separate2" ? 4 : 0;
+            slotHeightMm += gapMm + Math.max(boxMm,
+              splitKanaGroups(sideTexts[cIdx] || "").length * readMm);
+            const box = document.createElement("div");
+            box.className = "test-slot-box"
+              + (cIdx > 0 && boxType !== "separate2" ? " dashed-join" : "");
+            if (gapMm) {
+              box.style.marginTop = gapMm + "mm";
+              box.dataset.fitMargin = String(gapMm);
+            }
+            if (showAns && ch) box.appendChild(makeAnswerSpan(ch, false));
+            stack.appendChild(box);
+            sideCol.appendChild(makeSideSeg(
+              sideTexts[cIdx] || "",
+              boxMm + "mm",
+              gapMm ? gapMm + "mm" : "", false, boxMm));
+          });
+        }
+        boxCol.appendChild(stack);
+        slotWrap.appendChild(boxCol);
+        slotWrap.appendChild(sideCol);
+        body.appendChild(slotWrap);
+      } else {
+        const reading = info.ruby || info.yomi || "";
+        const targetText = info.phrase || entry.text + (info.okurigana || "").trim();
+        slotHeightMm = Array.from(targetText).length * fontMm * 1.1
+          + (Math.max(3, Array.from(reading).length) + 2) * fontMm;
+        appendBracketedReading(body, targetText, reading, showAns);
       }
-      boxCol.appendChild(stack);
-      slotWrap.appendChild(boxCol);
-      slotWrap.appendChild(sideCol);
-      body.appendChild(slotWrap);
-    } else {
-      appendBracketedReading(body,
-        info.phrase || entry.text + (info.okurigana || "").trim(),
-        info.ruby || info.yomi || "", showAns);
-    }
 
-    if (info.after) {
-      const aSeg = document.createElement("span");
-      aSeg.className = "test-text-seg";
-      aSeg.textContent = info.after;
-      body.appendChild(aSeg);
-    }
+      if (info.after) {
+        const aSeg = document.createElement("span");
+        aSeg.className = "test-text-seg";
+        aSeg.textContent = info.after;
+        body.appendChild(aSeg);
+      }
 
-    col.appendChild(body);
+      col.appendChild(body);
 
-    const endCircle = document.createElement("div");
-    endCircle.className = "test-end-circle";
-    col.appendChild(endCircle);
+      const endCircle = document.createElement("div");
+      endCircle.className = "test-end-circle";
+      col.appendChild(endCircle);
 
-    board.appendChild(col);
+      // 長い文・長い読みの問は、その問だけ縮めて段の中に収める。
+      // 見積もりは印刷時の高さ基準で保守的にし、実測フィットでも
+      // この上限より大きく戻さない（印刷で見切れないように）。
+      const estHeightMm = (Array.from(info.before || "").length
+        + Array.from(info.after || "").length) * fontMm
+        + slotHeightMm + 2.6;
+      const scale = Math.min(1, Math.max(0.22, availMm / estHeightMm));
+      col.dataset.maxScale = String(scale);
+      setFitScale(col, scale);
+
+      band.appendChild(col);
+    });
+    board.appendChild(band);
   });
 
   sheet.appendChild(board);
@@ -3207,11 +3277,14 @@ function summaryCandidates(before, after, okuri, manual, isCompound) {
   return list;
 }
 
-function setSummaryScale(q, scale) {
+function setFitScale(q, scale) {
   q.dataset.scale = String(scale);
   q.style.setProperty("--sum-box", (Number(q.dataset.baseBoxMm) * scale) + "mm");
   q.style.setProperty("--sum-font", (Number(q.dataset.baseFontPx) * scale) + "px");
   q.style.setProperty("--sum-read", (Number(q.dataset.baseReadPx) * scale) + "px");
+  q.style.setProperty("--test-box", (Number(q.dataset.baseBoxMm) * scale) + "mm");
+  q.style.setProperty("--test-font", (Number(q.dataset.baseFontPx) * scale) + "px");
+  q.style.setProperty("--test-read", (Number(q.dataset.baseReadPx) * scale) + "px");
   q.querySelectorAll("[data-fit-height]").forEach(el => {
     el.style.height = (Number(el.dataset.fitHeight) * scale) + "mm";
   });
@@ -3222,32 +3295,36 @@ function setSummaryScale(q, scale) {
 
 // 表示後に実測して、その問だけ文字・枠を縮めてセルに収める。
 // 見積もりが保守的だった問は、収まる範囲で元の大きさに戻す。
-function fitSummarySheets(root) {
-  root.querySelectorAll(".sum-q").forEach(q => {
-    const body = q.querySelector(".sum-body");
+function fitSheets(root) {
+  root.querySelectorAll(".sum-q, .test-col").forEach(q => {
+    const body = q.querySelector(".sum-body, .test-body");
     if (!body || !body.clientHeight) return;
     const manual = q.dataset.manualSentence === "1";
-    const minScale = manual ? 0.38 : 0.58;
+    const isTest = q.classList.contains("test-col");
+    const minScale = isTest ? 0.22 : (manual ? 0.38 : 0.58);
+    const floorScale = isTest ? 0.22 : 0.4;
+    // テストは印刷時の高さで見積もった上限より大きく戻さない
+    const maxScale = Math.min(1, parseFloat(q.dataset.maxScale || "1") || 1);
     let scale = parseFloat(q.dataset.scale || "1") || 1;
     const overflow = () => body.scrollHeight > body.clientHeight + 1
       || body.scrollWidth > body.clientWidth + 1;
-    while (scale < 1 && !overflow()) {
-      const trial = Math.min(1, Math.round((scale + 0.05) * 100) / 100);
-      setSummaryScale(q, trial);
+    while (scale < maxScale && !overflow()) {
+      const trial = Math.min(maxScale, Math.round((scale + 0.05) * 100) / 100);
+      setFitScale(q, trial);
       if (overflow()) {
-        setSummaryScale(q, scale);
+        setFitScale(q, scale);
         break;
       }
       scale = trial;
     }
     while (overflow() && scale > minScale) {
       scale = Math.max(minScale, Math.round((scale - 0.05) * 100) / 100);
-      setSummaryScale(q, scale);
+      setFitScale(q, scale);
     }
     // 最短の文でも収まらない場合だけ、下限よりさらに縮めてはみ出しを防ぐ
-    while (overflow() && scale > 0.4) {
-      scale = Math.max(0.4, Math.round((scale - 0.05) * 100) / 100);
-      setSummaryScale(q, scale);
+    while (overflow() && scale > floorScale) {
+      scale = Math.max(floorScale, Math.round((scale - 0.05) * 100) / 100);
+      setFitScale(q, scale);
     }
   });
 }
@@ -3460,7 +3537,7 @@ function buildSummarySheet(chunk, pageIdx, totalPages, title, mode, showAns, yom
       q.dataset.manualSentence = manualSentence ? "1" : "0";
       q.dataset.target = targetChar;
       if (word) q.dataset.word = word;
-      setSummaryScale(q, scale);
+      setFitScale(q, scale);
       const num = document.createElement("div");
       num.className = "sum-num";
       num.textContent = String(globalIdx + 1);
@@ -3652,10 +3729,10 @@ function chunkWorkbookEntries(entries, boxCount, yomiStyle) {
   return chunks;
 }
 
-// テスト7問・まとめ25問は従来どおり。練習帳だけ実用案の字数で分ける。
+// テスト14問（7問×2段）・まとめ25問。練習帳だけ実用案の字数で分ける。
 function chunkEntriesForFormat(entries, fmt, boxCount, yomiStyle) {
   if (fmt === "summary") return chunkArray(entries, 25);
-  if (fmt === "test") return chunkArray(entries, 7);
+  if (fmt === "test") return chunkArray(entries, 14);
   const bc = boxCount || Number($("boxCountSelect").value) || 6;
   const ys = yomiStyle || radioVal("yomiStyle") || "first";
   return chunkWorkbookEntries(entries, bc, ys);
@@ -3880,7 +3957,7 @@ function renderPages() {
     const sheet = fmt === "summary"
       ? buildSummarySheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle, chunkOffsets[i])
       : fmt === "test"
-        ? buildTestSheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle)
+        ? buildTestSheet(chunk, i, total, sheetTitle, mode, sheetShowAns, yomiStyle, chunkOffsets[i])
         : buildWorkbookSheet(chunk, i, total, sheetTitle, boxCount, trace, sheetShowAns, yomiStyle);
     if (answerSheet) sheet.dataset.answerSheet = "1";
     return sheet;
@@ -3906,7 +3983,7 @@ function renderPages() {
     }
   }
 
-  if (fmt === "summary" && entries.length) fitSummarySheets(wrap);
+  if ((fmt === "summary" || fmt === "test") && entries.length) fitSheets(wrap);
   const totalPages = entries.length ? chunks.length * (printAnswer ? 2 : 1) : 0;
   $("infoText").textContent = entries.length
     ? "A4固定／" + entries.length + "問・字／" + totalPages + "ページ"
