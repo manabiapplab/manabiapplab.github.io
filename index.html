@@ -18,9 +18,27 @@
     --orange-strong:#B45309; --teal-strong:#177A6E;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
-  body{background:var(--bg); color:var(--navy);
+  /* 投稿スライドと同じ配色の丸模様（黄・うすミント・うすピーチを四隅と両脇に） */
+  body{background-color:var(--bg); color:var(--navy);
+    background-image:
+      radial-gradient(circle 210px at -105px -105px, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 280px at calc(100% + 110px) -90px, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 240px at -150px 34%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 200px at calc(100% + 130px) 58%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 170px at -110px 80%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 260px at calc(100% + 100px) calc(100% + 100px), #F8C942 99%, transparent 100%);
+    background-repeat:no-repeat;
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
-    line-height:1.7; padding-bottom:56px;}
+    line-height:1.7; padding-bottom:56px; min-height:100svh;}
+  @media (max-width:640px){
+    body{background-image:
+      radial-gradient(circle 150px at -85px -85px, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 190px at calc(100% + 85px) -70px, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 170px at -115px 34%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 150px at calc(100% + 100px) 58%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 130px at -85px 80%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 180px at calc(100% + 80px) calc(100% + 80px), #F8C942 99%, transparent 100%);}
+  }
   header{text-align:center; padding:48px 20px 8px;}
   .label{display:inline-block; background:var(--teal-strong); color:#fff; font-weight:700;
     font-size:14px; padding:6px 18px; border-radius:999px; margin-bottom:18px;}
