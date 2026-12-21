@@ -18,26 +18,40 @@
     --orange-strong:#B45309; --teal-strong:#177A6E;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
-  /* 投稿スライドと同じ配色の丸模様（黄・うすミント・うすピーチを四隅と両脇に） */
+  /* 投稿スライドと同じ配色の丸模様（黄・うすミント・うすピーチを四隅と両脇に大小散らす） */
   body{background-color:var(--bg); color:var(--navy);
     background-image:
-      radial-gradient(circle 210px at -105px -105px, #F8C942 99%, transparent 100%),
-      radial-gradient(circle 280px at calc(100% + 110px) -90px, #D0EEEB 99%, transparent 100%),
-      radial-gradient(circle 240px at -150px 34%, #FCE5D8 99%, transparent 100%),
-      radial-gradient(circle 200px at calc(100% + 130px) 58%, #D0EEEB 99%, transparent 100%),
-      radial-gradient(circle 170px at -110px 80%, #FCE5D8 99%, transparent 100%),
-      radial-gradient(circle 260px at calc(100% + 100px) calc(100% + 100px), #F8C942 99%, transparent 100%);
+      radial-gradient(circle 230px at -100px -100px, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 300px at calc(100% + 100px) -80px, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 46px at 6% 16%, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 34px at 94% 24%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 260px at -120px 34%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 52px at 95% 42%, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 30px at 4% 50%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 220px at calc(100% + 100px) 58%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 44px at 5% 68%, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 190px at -90px 80%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 36px at 94% 76%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 40px at 8% 92%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 280px at calc(100% + 90px) calc(100% + 90px), #F8C942 99%, transparent 100%);
     background-repeat:no-repeat;
     font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
     line-height:1.7; padding-bottom:56px; min-height:100svh;}
   @media (max-width:640px){
     body{background-image:
-      radial-gradient(circle 150px at -85px -85px, #F8C942 99%, transparent 100%),
-      radial-gradient(circle 190px at calc(100% + 85px) -70px, #D0EEEB 99%, transparent 100%),
-      radial-gradient(circle 170px at -115px 34%, #FCE5D8 99%, transparent 100%),
-      radial-gradient(circle 150px at calc(100% + 100px) 58%, #D0EEEB 99%, transparent 100%),
-      radial-gradient(circle 130px at -85px 80%, #FCE5D8 99%, transparent 100%),
-      radial-gradient(circle 180px at calc(100% + 80px) calc(100% + 80px), #F8C942 99%, transparent 100%);}
+      radial-gradient(circle 170px at -80px -80px, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 210px at calc(100% + 75px) -60px, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 28px at 0% 26%, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 22px at 100% 36%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 190px at -100px 34%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 30px at 100% 50%, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 20px at 0% 60%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 170px at calc(100% + 85px) 58%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 26px at 0% 72%, #F8C942 99%, transparent 100%),
+      radial-gradient(circle 150px at -75px 80%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 24px at 100% 84%, #FCE5D8 99%, transparent 100%),
+      radial-gradient(circle 22px at 4% 94%, #D0EEEB 99%, transparent 100%),
+      radial-gradient(circle 200px at calc(100% + 70px) calc(100% + 70px), #F8C942 99%, transparent 100%);}
   }
   header{text-align:center; padding:48px 20px 8px;}
   .label{display:inline-block; background:var(--teal-strong); color:#fff; font-weight:700;
