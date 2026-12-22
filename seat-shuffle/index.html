@@ -122,15 +122,17 @@
   .seats{display:grid;gap:10px}
   .seat{
     position:relative;border:2.5px solid var(--navy);border-radius:14px;background:#fff;
-    min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;
     cursor:pointer;user-select:none;transition:transform .1s, background .15s;
-    padding:6px 2px;
+    padding:16px 4px 6px;overflow:hidden;
   }
   .seat:hover{transform:translateY(-2px)}
   .seat.block-alt{background:#F2FAF9}
-  .seat .num{font-size:27px;font-weight:900;color:var(--navy);line-height:1.1;font-variant-numeric:tabular-nums}
-  .seat .tags{display:flex;gap:4px;margin-top:3px;min-height:14px}
-  .tag{font-size:10px;font-weight:900;border:1.5px solid var(--navy);border-radius:999px;padding:0 6px;line-height:1.5}
+  .seat-main{display:flex;flex-direction:row;align-items:baseline;justify-content:center;gap:7px;max-width:100%;min-width:0}
+  .seat .num{font-size:27px;font-weight:900;color:var(--navy);line-height:1.05;font-variant-numeric:tabular-nums;flex:none}
+  .seat .tags{display:flex;flex-direction:row;flex-wrap:nowrap;justify-content:center;gap:4px;max-width:100%}
+  .seat .tags:empty{display:none}
+  .tag{font-size:10px;font-weight:900;border:1.5px solid var(--navy);border-radius:999px;padding:0 5px;line-height:1.45;white-space:nowrap;flex:none}
   .tag-front{background:var(--yellow);color:var(--navy)}
   .tag-a{background:var(--mint);color:var(--teal-dark)}
   .tag-m{background:#D8EBFB;color:#17507E}
@@ -162,8 +164,8 @@
   .btn-row .btn{padding:8px 4px;font-size:13px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   select{width:100%;margin-top:4px;border:2.5px solid var(--navy);border-radius:10px;padding:6px 8px;font-size:14px;font-family:inherit;font-weight:700;color:var(--ink);background:#FFFDF7}
-  .seat .name{font-size:13px;font-weight:800;color:var(--muted);line-height:1.2;min-height:0}
-  .group-badge{position:absolute;top:4px;left:6px;font-size:10.5px;font-weight:900;color:var(--teal-dark);background:var(--mint);border:1.5px solid var(--navy);border-radius:999px;padding:0 6px;line-height:1.5}
+  .seat .name{font-size:13.5px;font-weight:800;color:var(--muted);line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .group-badge{font-size:10px;font-weight:900;color:var(--teal-dark);background:var(--mint);border:1.5px solid var(--navy);border-radius:999px;padding:0 5px;line-height:1.45;white-space:nowrap;flex:none}
   .tag-pref{background:var(--peach);color:#8A4A12}
   .chip.pref-front{background:#FFF3D6}.chip.pref-back{background:#E4E0F5}
   .chip.pref-noedge{background:var(--mint)}.chip.pref-center{background:var(--peach)}
@@ -184,18 +186,18 @@
   .reveal-seat.pop{animation:pop .45s ease-out}
   .reveal-actions{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:14px;flex-wrap:wrap}
   .reveal-count{font-weight:900;color:var(--navy);font-size:16px}
-  .seat.empty{border-style:dashed;background:#FAF6EC;cursor:pointer}
+  .seat.empty{border-style:dashed;background:#FAF6EC;cursor:pointer;justify-content:center;padding-top:4px}
   .seat.empty .num{font-size:13px;color:#64788F;font-weight:800}
   .seat.selected{background:var(--peach);box-shadow:0 0 0 3px var(--orange) inset}
   .seat.locked{background:#FFF3D6}
   .lock-btn{
-    position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:8px;
+    position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:7px;
     border:2px solid transparent;background:transparent;display:grid;place-items:center;padding:0;
     opacity:.35;
   }
   .lock-btn:hover{opacity:1;border-color:var(--navy);background:#fff}
   .seat.locked .lock-btn{opacity:1;background:var(--yellow);border-color:var(--navy)}
-  .lock-btn svg{width:15px;height:15px}
+  .lock-btn svg{width:11px;height:11px}
   .seat.pop{animation:pop .35s ease-out}
   @keyframes pop{0%{transform:scale(.82)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
   .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;font-weight:700;color:var(--muted)}
@@ -226,7 +228,7 @@
   .status{padding:6px 14px;font-size:14px}
   .blackboard{padding:7px 0;margin-bottom:10px;font-size:16px}
   .seats{flex:1;min-height:0;gap:8px}
-  .seat{min-height:0;padding:2px}
+  .seat{min-height:0;padding:14px 4px 3px}
   .seat .num{font-size:clamp(18px,3.2vh,27px)}
   .legend{margin-top:9px}
   .howto{display:none}
@@ -263,6 +265,7 @@
     header,.panel,.toolbar,.violations,.legend,.howto,.print-title,
     .tags,.lock-btn,.group-badge,.reveal{display:none !important}
     .seat .name{display:none;font-size:20px;color:#000;font-weight:900}
+    .seat-main{gap:10px}
     body[data-print-mode="name"] .seat .num{display:none}
     body[data-print-mode="name"] .seat .name{display:block}
     body[data-print-mode="both"] .seat .name{display:block;font-size:16px}
@@ -276,7 +279,7 @@
     }
     .seats{height:calc(100vh - 78px);gap:8px}
     .seat{
-      min-height:0;background:#fff !important;border:2px solid #000;
+      min-height:0;padding:6px 4px;justify-content:center;background:#fff !important;border:2px solid #000;
       border-radius:10px;box-shadow:none !important;transform:none !important;
       break-inside:avoid;
     }
@@ -757,27 +760,29 @@ function render(pop=false){
     seat.setAttribute("aria-label", v>0 ? v+"番の席" : "空席");
     if(pop && v>0) seat.style.animationDelay = (Math.random()*0.18)+"s";
 
+    const main = document.createElement("div");
+    main.className = "seat-main";
     const num = document.createElement("div");
     num.className = "num";
     num.textContent = v>0 ? v : "空席";
-    seat.appendChild(num);
+    main.appendChild(num);
     if(v>0 && names[v]){
       const nm = document.createElement("div");
       nm.className = "name";
       nm.textContent = names[v];
-      seat.appendChild(nm);
+      main.appendChild(nm);
     }
+    seat.appendChild(main);
+    const tags = document.createElement("div");
+    tags.className = "tags";
     const blockList = blocks(cols, rows, shape);
     const blockIdx = blockList.findIndex(cells=>cells[0]===i);
     if(blockIdx>=0){
       const badge = document.createElement("span");
       badge.className = "group-badge";
       badge.textContent = (blockIdx+1)+"班";
-      seat.appendChild(badge);
+      tags.appendChild(badge);
     }
-
-    const tags = document.createElement("div");
-    tags.className = "tags";
     if(v>0 && cond.front.has(v)){
       const t=document.createElement("span"); t.className="tag tag-front"; t.textContent="前"; tags.appendChild(t);
     }
