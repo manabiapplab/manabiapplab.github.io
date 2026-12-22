@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>席替えシャッフル！</title>
+<style>
+  :root{
+    --cream:#FFF7E6; --navy:#1E3A5F; --teal:#0E9594; --teal-dark:#0B7372;
+    --orange:#F2762E; --yellow:#F8C942; --mint:#D0EEEB; --peach:#FCE5D8;
+    --ink:#22344A; --muted:#5A6B7F; --card:#FFFFFF; --line:#1E3A5F;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:var(--cream); color:var(--ink); min-height:100vh;
+    background-image:
+      radial-gradient(circle at 4% 8%, rgba(248,201,66,.55) 0 46px, transparent 47px),
+      radial-gradient(circle at 96% 12%, rgba(208,238,235,.9) 0 58px, transparent 59px),
+      radial-gradient(circle at 2% 88%, rgba(252,229,216,.95) 0 52px, transparent 53px),
+      radial-gradient(circle at 98% 92%, rgba(248,201,66,.45) 0 40px, transparent 41px);
+  }
+  button{font-family:inherit;cursor:pointer}
+  :focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+
+  header{
+    display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+    padding:16px 22px 6px;max-width:1440px;margin:0 auto;
+  }
+  .logo{
+    width:52px;height:52px;flex:none;border:3px solid var(--navy);border-radius:14px;
+    background:var(--mint);display:grid;place-items:center;
+  }
+  .logo svg{width:34px;height:34px}
+  h1{font-size:26px;margin:0;color:var(--navy);letter-spacing:.02em}
+  h1 .accent{color:#C24E12}
+  .subtitle{margin:2px 0 0;font-size:13.5px;color:var(--muted);font-weight:600}
+  .proto-badge{
+    background:var(--yellow);border:2.5px solid var(--navy);border-radius:999px;
+    padding:3px 12px;font-size:12.5px;font-weight:800;color:var(--navy);
+  }
+  .header-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+  .btn{
+    border:2.5px solid var(--navy);border-radius:12px;background:var(--card);
+    color:var(--navy);font-weight:800;font-size:14px;padding:9px 16px;
+    box-shadow:0 3px 0 var(--navy);transition:transform .08s, box-shadow .08s;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--navy)}
+  .btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--navy)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+  .btn-teal{background:var(--teal-dark);color:#fff}
+  .btn-small{padding:6px 12px;font-size:13px;border-radius:10px}
+
+  main{
+    max-width:1440px;margin:0 auto;padding:14px 22px 30px;
+    display:grid;grid-template-columns:348px 1fr;gap:20px;align-items:start;
+  }
+  .panel{
+    background:var(--card);border:3px solid var(--navy);border-radius:20px;
+    padding:18px 18px 14px;box-shadow:0 5px 0 rgba(30,58,95,.18);
+  }
+  .panel h2{
+    font-size:16px;color:var(--navy);margin:14px 0 10px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .panel h2:first-child{margin-top:0}
+  .panel h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--orange);border:2px solid var(--navy);flex:none}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  label.field{display:block;font-size:12.5px;font-weight:800;color:var(--muted);margin-bottom:12px}
+  label.field .hint{display:block;font-weight:600;font-size:11.5px;margin-top:3px;color:#5A6B7F}
+  input[type=number],input[type=text],textarea{
+    width:100%;margin-top:5px;border:2.5px solid var(--navy);border-radius:10px;
+    padding:8px 10px;font-size:15px;font-family:inherit;font-weight:700;color:var(--ink);
+    background:#FFFDF7;
+  }
+  textarea{resize:vertical;min-height:44px;line-height:1.5}
+  input::placeholder,textarea::placeholder{color:#64788F;font-weight:600}
+  .check-row{display:flex;align-items:center;gap:9px;font-size:13.5px;font-weight:800;color:var(--navy);margin:2px 0 12px;cursor:pointer}
+  .check-row input{width:20px;height:20px;accent-color:var(--teal)}
+  .panel-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .privacy{
+    margin-top:14px;background:var(--mint);border:2.5px solid var(--navy);border-radius:12px;
+    padding:10px 12px;font-size:12.5px;font-weight:700;color:var(--navy);line-height:1.6;
+  }
+  .error{
+    display:none;margin-top:12px;background:#FDECEA;border:2.5px solid #C0392B;border-radius:12px;
+    padding:10px 12px;font-size:13px;font-weight:700;color:#8E2418;line-height:1.6;
+  }
+  .error.show{display:block}
+
+  .stage{
+    background:var(--card);border:3px solid var(--navy);border-radius:20px;
+    padding:18px 20px 16px;box-shadow:0 5px 0 rgba(30,58,95,.18);
+  }
+  .toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .btn-shuffle{
+    background:var(--orange);color:#fff;font-size:19px;padding:13px 30px;border-radius:16px;
+    border:3px solid var(--navy);box-shadow:0 5px 0 var(--navy);font-weight:900;letter-spacing:.03em;
+  }
+  .btn-shuffle:hover{transform:translateY(-1px);box-shadow:0 6px 0 var(--navy)}
+  .btn-shuffle:active{transform:translateY(3px);box-shadow:0 2px 0 var(--navy)}
+  .status{
+    display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;color:var(--navy);
+    background:var(--cream);border:2.5px solid var(--navy);border-radius:999px;padding:8px 16px;
+  }
+  .status .dot{width:12px;height:12px;border-radius:50%;background:var(--teal);border:2px solid var(--navy);flex:none}
+  .status.warn .dot{background:var(--yellow)}
+  .toolbar .spacer{flex:1}
+  .violations{margin:0 0 12px;padding:0;list-style:none;display:none}
+  .violations.show{display:block}
+  .violations li{
+    background:#FFF3D6;border:2px solid var(--navy);border-radius:10px;
+    padding:7px 12px;font-size:13.5px;font-weight:700;color:var(--navy);margin-bottom:6px;
+  }
+  .blackboard{
+    background:#2F5D50;color:#fff;border:3px solid var(--navy);border-radius:12px;
+    text-align:center;font-weight:900;letter-spacing:.6em;text-indent:.6em;
+    padding:10px 0;font-size:17px;margin-bottom:16px;
+  }
+  .seats{display:grid;gap:10px}
+  .seat{
+    position:relative;border:2.5px solid var(--navy);border-radius:14px;background:#fff;
+    min-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    cursor:pointer;user-select:none;transition:transform .1s, background .15s;
+    padding:6px 2px;
+  }
+  .seat:hover{transform:translateY(-2px)}
+  .seat.block-alt{background:#F2FAF9}
+  .seat .num{font-size:27px;font-weight:900;color:var(--navy);line-height:1.1;font-variant-numeric:tabular-nums}
+  .seat .tags{display:flex;gap:4px;margin-top:3px;min-height:14px}
+  .tag{font-size:10px;font-weight:900;border:1.5px solid var(--navy);border-radius:999px;padding:0 6px;line-height:1.5}
+  .tag-front{background:var(--yellow);color:var(--navy)}
+  .tag-a{background:var(--mint);color:var(--teal-dark)}
+  .tag-m{background:#D8EBFB;color:#17507E}
+  .tag-f{background:#FBDCE8;color:#8E2A52}
+  .gender-btn{width:100%;text-align:center;margin-bottom:8px}
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(30,58,95,.45);display:none;
+    align-items:center;justify-content:center;z-index:50;padding:16px;
+  }
+  .modal-backdrop.open{display:flex}
+  .modal{
+    background:var(--cream);border:3px solid var(--navy);border-radius:20px;
+    padding:20px;max-width:640px;width:100%;max-height:92dvh;overflow-y:auto;
+    box-shadow:0 8px 0 rgba(30,58,95,.25);
+  }
+  .modal h2{margin:0 0 6px;color:var(--navy);font-size:20px}
+  .modal p{margin:0 0 14px;font-size:13.5px;font-weight:700;color:var(--muted);line-height:1.6}
+  .chips{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;margin-bottom:14px}
+  .chip{
+    border:2.5px solid var(--navy);border-radius:12px;background:#fff;
+    padding:8px 0 6px;font-weight:900;color:var(--navy);font-size:16px;line-height:1.15;
+  }
+  .chip small{display:block;font-size:10.5px;font-weight:900}
+  .chip.m{background:#D8EBFB}
+  .chip.f{background:#FBDCE8}
+  .modal-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .modal-count{font-weight:900;color:var(--navy);font-size:14px;margin-right:auto}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .btn-row .btn{padding:8px 4px;font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  select{width:100%;margin-top:4px;border:2.5px solid var(--navy);border-radius:10px;padding:6px 8px;font-size:14px;font-family:inherit;font-weight:700;color:var(--ink);background:#FFFDF7}
+  .seat .name{font-size:13px;font-weight:800;color:var(--muted);line-height:1.2;min-height:0}
+  .group-badge{position:absolute;top:4px;left:6px;font-size:10.5px;font-weight:900;color:var(--teal-dark);background:var(--mint);border:1.5px solid var(--navy);border-radius:999px;padding:0 6px;line-height:1.5}
+  .tag-pref{background:var(--peach);color:#8A4A12}
+  .chip.pref-front{background:#FFF3D6}.chip.pref-back{background:#E4E0F5}
+  .chip.pref-noedge{background:var(--mint)}.chip.pref-center{background:var(--peach)}
+  .reveal{
+    position:fixed;inset:0;z-index:60;background:var(--cream);display:none;
+    flex-direction:column;padding:18px 26px;
+    background-image:radial-gradient(circle at 4% 8%, rgba(248,201,66,.55) 0 46px, transparent 47px),radial-gradient(circle at 96% 12%, rgba(208,238,235,.9) 0 58px, transparent 59px);
+  }
+  .reveal.open{display:flex}
+  .reveal h2{text-align:center;color:var(--navy);margin:0 0 10px;font-size:28px}
+  .reveal .blackboard{margin-bottom:12px}
+  .reveal-seats{flex:1;min-height:0;display:grid;gap:10px}
+  .reveal-seat{border:3px solid var(--navy);border-radius:16px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0}
+  .reveal-seat.hidden-seat{background:var(--mint);color:var(--teal-dark);font-size:30px;font-weight:900}
+  .reveal-seat .num{font-size:clamp(22px,4.5vh,38px);font-weight:900;color:var(--navy);line-height:1.1}
+  .reveal-seat .name{font-size:clamp(14px,2.4vh,20px);font-weight:800;color:var(--muted)}
+  .reveal-seat.empty{border-style:dashed;background:#FAF6EC}
+  .reveal-seat.pop{animation:pop .45s ease-out}
+  .reveal-actions{display:flex;gap:12px;justify-content:center;align-items:center;margin-top:14px;flex-wrap:wrap}
+  .reveal-count{font-weight:900;color:var(--navy);font-size:16px}
+  .seat.empty{border-style:dashed;background:#FAF6EC;cursor:pointer}
+  .seat.empty .num{font-size:13px;color:#64788F;font-weight:800}
+  .seat.selected{background:var(--peach);box-shadow:0 0 0 3px var(--orange) inset}
+  .seat.locked{background:#FFF3D6}
+  .lock-btn{
+    position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:8px;
+    border:2px solid transparent;background:transparent;display:grid;place-items:center;padding:0;
+    opacity:.35;
+  }
+  .lock-btn:hover{opacity:1;border-color:var(--navy);background:#fff}
+  .seat.locked .lock-btn{opacity:1;background:var(--yellow);border-color:var(--navy)}
+  .lock-btn svg{width:15px;height:15px}
+  .seat.pop{animation:pop .35s ease-out}
+  @keyframes pop{0%{transform:scale(.82)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:14px;font-size:12.5px;font-weight:700;color:var(--muted)}
+  .legend .tag{vertical-align:1px;margin-right:4px}
+  .howto{margin-top:8px;font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.7}
+  .print-title{display:none}
+
+
+  /* ひと画面に収める */
+  html,body{height:100dvh;overflow:hidden}
+  body{display:flex;flex-direction:column}
+  header{padding:10px 18px 2px;width:100%}
+  .logo{width:44px;height:44px;border-radius:12px}
+  .logo svg{width:29px;height:29px}
+  h1{font-size:22px}
+  .subtitle{font-size:12.5px}
+  main{flex:1;min-height:0;width:100%;padding:8px 18px 12px;gap:16px;align-items:stretch}
+  .panel{padding:12px 16px 8px;overflow-y:auto;min-height:0}
+  .panel h2{margin:8px 0 6px;font-size:15px}
+  label.field{margin-bottom:6px}
+  input[type=number],input[type=text],textarea{padding:6px 9px;font-size:14px;margin-top:4px}
+  textarea{min-height:36px}
+  .check-row{margin-bottom:8px;font-size:13px}
+  .privacy{margin-top:8px;padding:7px 10px;font-size:11.5px;line-height:1.45}
+  .stage{display:flex;flex-direction:column;min-height:0;padding:14px 16px 10px}
+  .toolbar{margin-bottom:10px;gap:10px}
+  .btn-shuffle{font-size:17px;padding:10px 24px}
+  .status{padding:6px 14px;font-size:14px}
+  .blackboard{padding:7px 0;margin-bottom:10px;font-size:16px}
+  .seats{flex:1;min-height:0;gap:8px}
+  .seat{min-height:0;padding:2px}
+  .seat .num{font-size:clamp(18px,3.2vh,27px)}
+  .legend{margin-top:9px}
+  .howto{display:none}
+
+  @media (max-height:780px) and (min-width:901px){
+    .privacy{display:none}
+    label.field .hint{display:none}
+    textarea{min-height:30px;height:44px}
+    label.field{margin-bottom:4px}
+    .check-row{font-size:12.5px;margin-bottom:5px}
+    .check-row input{width:17px;height:17px}
+    .btn-row{margin-bottom:6px}
+    .btn-row .btn{padding:6px 4px}
+    select{padding:4px 8px}
+    .panel h2{margin:6px 0 5px}
+  }
+  @media (max-width:900px){
+    html,body{overflow:auto;height:auto}
+    body{display:block}
+    main{grid-template-columns:1fr}
+    .panel{overflow:visible}
+    .seats{min-height:420px}
+  }
+  @media (max-width:900px){
+    main{grid-template-columns:1fr}
+    h1{font-size:22px}
+    .seat{min-height:62px}
+    .seat .num{font-size:22px}
+  }
+  @media print{
+    @page{size:A4 landscape;margin:10mm}
+    html,body{height:auto;overflow:visible;background:#fff}
+    body{display:block;background-image:none}
+    header,.panel,.toolbar,.violations,.legend,.howto,.print-title,
+    .tags,.lock-btn,.group-badge,.reveal{display:none !important}
+    .seat .name{display:none;font-size:20px;color:#000;font-weight:900}
+    body[data-print-mode="name"] .seat .num{display:none}
+    body[data-print-mode="name"] .seat .name{display:block}
+    body[data-print-mode="both"] .seat .name{display:block;font-size:16px}
+    body[data-print-mode="name"] .seat.empty .num{display:block}
+    main{display:block;padding:0;max-width:none}
+    .stage{border:none;box-shadow:none;padding:0;display:block}
+    .blackboard{
+      background:#fff;color:#000;border:2.5px solid #000;border-radius:8px;
+      padding:8px 0;margin-bottom:12px;font-size:18px;
+      -webkit-print-color-adjust:exact;print-color-adjust:exact;
+    }
+    .seats{height:calc(100vh - 78px);gap:8px}
+    .seat{
+      min-height:0;background:#fff !important;border:2px solid #000;
+      border-radius:10px;box-shadow:none !important;transform:none !important;
+      break-inside:avoid;
+    }
+    .seat .num{font-size:26px;color:#000}
+    .seat.empty{border-style:dashed;background:#fff !important}
+    .seat.empty .num{visibility:hidden}
+  }
+</style>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAADAFBMVEXV6drm+ecqOlYFEjYAAADc8eFqeIdWZ3mVpanN1tWPmKZQfIXb8N92hpO5xselqbiGY1K1ucXR6uQAfHLo6O0IFzykt7UaKUqGlpvcXgzHydIYKklWaIhPcn6FfHwMGz4OHUEAVVVNVm9XWohga4JsdHx+kZqFiY+GjaHlZA8zOHA6S2dsWFRoanUAAFUAAH8RIUEAWVsKaGsCiHo2Z3RbPmBLTGiMdS2esbCuRgmvwr290cjVdpfJpToJFzwOHUASJD8QIUIER1YUXmcQjYAiM1UjRYIiV2lNSlVeV1xcmPVqOSh0Y11+iaKGPxyETjqeUCWGaWCGf4CacuiJgH+/v7/Y2eDiXgrpcB4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB2ckhCAAABAHRSTlP+/vwwAP7////+/v/+/v////////+x/+r///8V////lE0D//////7/////////AwJI/////////////////8KKHD3///8P////////////////////BP///wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQ+nUOgAAAg5JREFUeNqNU+l6mzAQXGHdRiJgwMSG2vEZJ3baJM3VJL3v+27f/0m6wheu+6Mj0H6D5lsJzS5QSo8obde20Kb0Li4CvvRe0vS20Ey6tBQc0UeesbAFO/I6TrBHO4eKMPfJZ/Ml5pczUYcdugf0iacIkBLLwMrgE/C6uEViCFwbkxluiTZZZjJ2zc0IKRCdUHjRtISIYN8bByIVYe88HKQcqQkEY6rZhpqHe4q4OL0fcynt7W0YZDz6MtmJZ8DAq5UCJmJx7ATaXlyEUvJodjWNxVrg8xbXvGWkDswHKaUpKa9mCBRRAZc8JCTEIB1dZwAiRS6EkFDgnAtIxQCHJLDMsPj/FSS4KyPgrwQsFUV9jWd1KC9zLSDi5GmjcdpY4PkxJ38JUiGK4tUyw0k9cjdeEYDzYfzp650S318Px8OhrZ7BHcl8/L072S0xmfx6dzVlmwJfvf+8s8abaVYVoLeMwDhiEYJFDB88xUrgzshxXAIXw2LGYU4rF8WE0gf7SkiueufKSN5C+rNX8YKr/G2u0O705iYIpFH9b321YVacv+w7u1tnZxbtjgcH/ardwEOtdIh2S2u1lqakiwztpsUMOlRW81QELRXkl7ykwseSe4xFOyJgucMDkrkwYgvKiH6IVd3Fsvc3y34e2LzsK40z93gZcL2XuMahtONptd16SnvJj/9q3rLL/93+Dn8A3qYvD8SfASIAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAADAFBMVEXZ7d0ZKEkAAAD1/PYmM1ALGj3kbR4OjIAOHkBKV280Q13G19Cnurfe8uEgLk0APj4ZKkYbKkqDlZsNkoPzchvb3eIPin5XY3lmdYSLm6K3ycN4hJTm5+saOFIXSFq+0chlQzmlqrfvi6n3yEJZi9qKbdA4SGSXpaoAAFXb8N7FydEaKUqzuMMAVVUaKUoaKUkaKUoVVmKwwr0AAH8aKUuqWSqCi5zPZiNhbIKScdkRd3T9krD+00FKSGpdkuSDSzLe4eQTaW2esK8wOWZFO1AWUF9JSE6UUjA3V41QOjwADTJoWKd9kJjgbCAAf39VVEhfaYB4YrtgluuvlUTKepkWM0xOSIdEaqpcj+BuZkeNe0aGjqCpa4rKqEMAAD8dHVoyToA+Yp1dQDtKc7diXUd8VnWRYH+wURu9YSezcI8AAP8fHz8AKiobMEsAM2YA/wAkJEgiM0RsT29+ZsFgcX99l6KKXXyTgUahTyG+oETXsUPkukMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACl1VLQAAABAHRSTlP//gD///////////////8EHGz/////////////////////////////A///lP8D0060//8CMP////////////////////////////////8C////////Ev//////////BAj/////////////AQgGJQUBBw//////////////AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAENpD+wAAEBlJREFUeNrtnQl32jgXhq1YbmyMDQGCzRKytDWEEEICTcjaNEmXmem0nZnOvu/z7fv+5z/JtrxgSWCwAz1n7mnPScwNfixf7XolYekNNOFX6Jmsnyz0bm63dRvYrVYu108CukW+Jp++OTfK7c4G3c/ZuHsrvV4XpG7dXm9nb4CRx7xYHjT+y9xgpwdu1bq9vb/gG08F3UJhMdjpgnlYbw8nd3xolMx7PTA3667knVcdAzo3X2QH+0MWtcBI5sFO+CskKX1MWZLD2HuMxBbokbESAgZQMc2rbNpWMw0IQuA7eWqGFGihkd8JEiuFrCCIt2NCtWnAAHZ3MFlK55YGgSIDPq9qoqgJt2TbCFxtKsDnXqFU70KUec8PMiWLkli4ZdNErWr62DvRsk9gM0tW9vaJHUPJbQaoW3xoj1kHoCDMCdnBzloSizoMveuls2QdzBHZxhYM2aPus6FbfmwYwpyZcWwX/AjJsaB3lwYknWvitjB/Ew/o1KGUznc9ZmEhzKfeC5YhQjAT7iwYc5A6/ycadM6ruxeHGVNDt7W69FUUur+Ud9PZWCBmRH0lkapxNwK9S4LDEraFhaKuudT5SEr7pd3BQiU0KvkEZbQ+92PaafNLhQVjRkmtusk5IHWMMJLQlrB4JtbkcFK70C/chJaz4uJBa0KGRPWLUHi4RYdCYd7WmDaaZdme2tSeOKkLkluA5ALQXr0STWhNFFSmCaHuAd8z+M2ixvZUo+3hbTepu78PhUfOqcAzkeIONWwzAOpUgyBj+u0qTahZbE9oVn0WsaLoLAPQiKac6LauB05UC8GWkvRcjDBDbjdcyqiiVzLxPYFHLZpcT1luRjCqoXaTEIqO6oi3pqI04t0AJbaqOW9QkXSep+7VAGOYsWeEWnPK6u7Xfnjs5pyyQ4lkF5x6ocEIPUSGPpKcvItIRpjDnpgTCpodG6PMUc9I6pGsOAjEdJ5esThvZdhW1VVk6mq93u502vX6qvO72jbIDTQBvxCl6nqq9bra6VR9T7WGH9FOQDvRYCfk2bl0PdGFCnoKebTNJq6TFmrOhfY6Wdno8+kg449KdAwLVT9Gx78CgW4/qpjF7+PSu94eWij7KU3fU0EopujWb7L/FaqpQAiViu9ZQzeNvHPBctt6LReaNErhaNmBoCFq9JGvJzlNUlRyzZChD+09Xn3ojqJJVttHgT40qJPLh8D1hJvkUpYG7WaEbp9At9zqUKEU6lBWSOL5wS3rhFoJQkPCnJFQsECI8xSqYmnQq+ShcU5wYloiib1JhXar8vxSGFoyRRq04UcCaJyUyycN4MeMQktpBTG//OB/d7/8NMBHhUYXAXx6dHT0UEdx1uFBH4AwdP/P3fHQuHR4VCwuLxeLj9ANamzoTUTy2dnZ3btnZ19C3DJgQrfR42/cKZXQvyPovSk6dBb4xYcQaHhccaAv0ef7xXJ5eblcLu6jV1pnQqMq91OEjO3sA/RnbSa0IYOb0h3bSkc6CRAqtFM8uc2PIHSWA92RwBoidqy8Btx3SYFeRd/037uunT0hKDRoxPHAhb5T2gDSkA0tuM2PWNAoOhpFl7pcbJD4oEA3JfDkrgf9LxIfFOg2emFHdwj0AxIfiULv+9D7OsoAbOiXZx70B3xoeMeDPkoDGkyV0p/NM6XjxfSXMWL63fRiuq6HSw/ILj1QhfvDhKWHhOKj5EWH1EwY2m4RoHIaGy6nD8eU03cx9tl/IPD/PgqNf/wOFdIlp5zOiElD4wQEjcbaWqOBO+28GhHVzfLLH548eWnXiJecGvEQ8cGNm5ubDfQi5Wry0GqwBazyoOsZ4LeQO9y2h+J56oDb9pgOWlWCLXVDZUPXzaDneZuX0sFuUWYzaWi7jSdBu/Um4e6FyoKuO59nXE8gbTKhFccThYg9d+hmlMSg66ijLcNKXayjf4foRzeqKdAGbpeaKvKs15sZGRGtMqA/x57Dtu3ZUdAXyO1EoYeoNzD0Wu71V+hXkw5dwU3wVa8bcoh+PadDd3Au9DoJ4iZwC9KkoPGNjOB0MO4cqjToOko8qy4GO09QylKhUSaBqwHPTQDtAEkKuolepBqEbqMbbNKgyQee1SHuplKgyQe+WU6VnxS0IkmZ8Mw7lOzOYwS69rYM6iFPQ5IgDTr7NpDaIc/Dt+3OYxLQ+OErhnEYhj40jAoNelMxzLBn07kSgW4rQyP8eFXllVFPtnKhmg8NAMjwPMPQlxzPWaFxx1PhQgNKb5xqpv38ZNhF5Xg2EbQ1A3TTucxOFNK1tMei5EO2Zxs3LmpkLEoesj1XEZ1MmWGbFNrtTSpMA/4IHa4cgMX1BOuiN+qXYXriW0pX00OjpJadwVe6AW+AjoxL8DzdiWA8EsvxtOtzgzIdMDG0Qw2Z5jG71DrH05u8tse8uZ6Gtj0LNKKGQGIagP5IsniQ4XjK0B8IxS1GjicwafMucaAFUbgqMC0bXBUiClm2ZzPoqYlVtmdFpU+wxYFGd+DY9sgaHrZpgYeb1HN66KRnMteb091mrtAqmI56ztDyVNRzhgagoGlvFLSmNtbwQpjt24BOaAWsJqr7J0Cfgjo+tKgdPC8U1hMwNfu4eAKmSOvY0OKVFVmSPbU9Lhb3wRqqq7VUoaOTrLOsR39ctIcw46Z1TGixIjvjeNhprTGjrSFoQi2mBm23JRsnxeLyI4TdKM5oJ/aMAqaWlXUxLWh7srmMkqeMcxA4WS7PYi50udgAazKMQR0zpRV7PB3PACw3yI9TmwttTyegpvrk1DGhLZS8DjR+qQlBo/82taqlBv3IhX6cHHTxES5KzLRi2pTxzBay5TIg/LNCO8xx1mnHhM7aqNhQSK/NhEygUb4G7phCWuU0Xp7UODnBJR6KjhGKcjk+NGJei9tCiwmtCZZfI67NbLhGjM8cvxoXFFlOsBpfnoI5foNJE68M2hhFBs/TwViWgQh6CuZp2tOMZoKBUi7e4uXt6j7Oz/F7HFP1XLTtsGmChpftwYcIWpvYUHdrf3+qXlIy3S17oaZ+9PPzWH+m4T4ipI8LialDa/ZCzQelBzATz/Dw+zntA6XCkzElAe0wPy3hdRpTFCH0RbSQI0hIAJow48UlcFYLrDVlU88OLRJmBP2QrDOZ1o4w9MaDBxv2xIaWFjTW+ejgYemOAz0bcwnBwiN70YdOWRyYFDSeYdHBW6U7iUDj9SlP8dt6t/SUzIYkD61l8QTEW2TB1IzQ9oqrIz9QWFE9I7Sz0MBdBpgMNPkFpgbtLKXXf0kmPEq/4JVuJbL6KrJIPamY1rZt6iOSEWcsPVDybpRIlrRSKz00wSRRjaFnNJT9wEO8uPch0KWKmF7lIhZk3aZG1fjGjPadPYe6sYHX6iupVuOEerpqnCWGUQQt1QaTS50YNJ5rNNnMCTVNbeqN0r9rajUBa9ZqTZU3oJDQ9IVN/fTnf4haUtMEtzHnYut83rolrWhiE0UiqtDlNw1aENeh9MZB42nB2iJCa9ycIx4E5l8nz2Pxc2Mc6LFyVe8u2zxPdRa5auxFKqrJUVFCUw3LVdmeRlCuWlA4ngr9jcdYDjROrgonl6seTC9XjbfwSoVgjAjVnX9AzLI+pqKeUK4K6MsUJobW7FXNoZcHJ5WrwpBrQK5aGGUOe8qA3hOYeDGhvW7NdISkl6uXRK6KfnS0pcMRuWp71TUiV62TCyNy1Uwn5NkJeFLlqkKstaYhueomXumXUQJLIjMhuaq/3rWKha0hESqWq/7dk6tWA3JV2/OwHpKrWrMtkJ1KrvrKnfyXMtUxctVaVK6a1FJkorRyRagyaPPkqpdQ0kn0eyvAGZIRyV6CCHwZQ7JLkfE3P/v+3r3vv8Flxji56vkXW1uvf5xErnr9zv377300Tq46HTQupz6+uLh37+LiY75cFa/F/+n0dGvr9PT1GLkqKiU/un98jP9d8+WqU0Fj7du379+z7f1nXlQy5Kp/RcjYTn/jZTqGXPX6+L5tx38DXLnqVNBZCcB7nkEiV6dAY6jXW66djpP2veNC3z/+iKyqTlBEKYNnF4T54hvAVX4+2fKgfxojorxP7PidFJSfIehnfOjzUw/6izFyVR/6vVSgLR/aAjJTrropgRs/pf85z5TGclU/psEYueprktSnNxPH9DmQzRTkqs8CpQdfrkriA0cHR646lFF8HHvRkbxc9dAupz/55JOLi29ROf05u5zGu0b8uHVql3j6WLnqNSqkUUH9HvTkpEnLVS3r+tqyxslVX6G73pzf3JyfA++V0GvEz7FQ7vz6+hp7krZBWnJVyJWrinHkqr6lLldVeHLVYdDTqvLaHsHWP0xLrorSMAPtzXfaY+SqFpxUroo9M7Kzoik9uWrFlqvWOXJVvbZqe25auOPIkqse+sJW0ZGrdhKXqwYke8MxctV6QK6qO7mWJleFfuZwdGB6snJVXY4hVxVvRa5qb/8S7U0mIVcVJ5ernnPkqmSjLnur0Mk22okjV5UmlKtuUuSqMlOuSvasCewO5KS0wZOrViaUqxrDEbkqukJN6bZhDsOPh66YTOjmyEY7ZD806uZRCyJXJZtH5fse9B59E7f5yFUrtHEPdxs3f5uuJbJd3ugQmniFL2+OkatmJ5Kr4s/xEi17l0F5RMccNJUmV3WVl+6Gig707+hB7cpVz1nK0nM/qOLKVSHTEzdbpMjWbM3g1oShTf4iK7BJ+PPMlatWx89uErlqBowZX43KVUUjsLUYgd5jDLHaT6gztKX2RmaeXLWKGiQ6w1UPy1UzEt/TYCiUQa+fC2xc+SGgb004Vq7qy47FqsX1LMSQq15Gp1kDe/x5W4T26OWHI0KtMGxErqodsD1H5aoVpjUpclXS7s4HtwglexPKtLVa3BMUJvbUpvQMVodk31tvg2F3Z3J1Abe9dYsmb1tTbzNWd0dF2VxAaJLQ3RejWzl/DRZ1h+Ftt+hA2bAVht4lO6ov2kbf/vaPXcpG8O5++wu2pToODok08Fqj0C1ysoG8WHt9i6oeOd8guOV+bwF3Vfd2VAf5r35LOdzgBTmQYYGo8UTwSC4MQ/tHXywMtT/hHjr8Qggd5rKyWNSix9xjH9jhHXCAG0LaAuRBEhvdPOcQmr5HLdXmfaCLJmZJsxsx9znH/bR8akWd65kuokCOj8DMLe7BSj41ACix54Utilnv+K0Ic/QIKz+ugQwLwjzOg9IQsj+wHGWmHBbWD6S1lDHXtdvlxrcrBE4L6+XHn7vl9Ai6oVPZ1oWxC0ETigl0FzV8LtvO0iQnnDmHyfVCK3kyZu0gm34iV7NNU4EhueYe9dg+YWmCY/vso/Ti6sriG4qJ8PImxqF9rEMd+6GT++ZjPdbxiMzjM9ET/mFn3si52AeVojw7WOnOCXlnwDtCmHMkLN6SPzeP81V7e3nu4ar8w3ftQag/DvZ6t3Zmabe3MsjbBx7PcsxxK+eecTxYSd328h/2nfNDZj9Qup/bnfyA6pnPlM5NcHT1xEd393Op2+6kp3f/ekj6bdn/AbO8pV8GGAmSAAAAAElFTkSuQmCC">
+</head>
+<body>
+
+<header>
+  <div class="logo" aria-hidden="true">
+    <svg viewBox="0 0 48 48" fill="none" stroke="#1E3A5F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="6" y="6" width="15" height="15" rx="4" fill="#F8C942"/>
+      <rect x="27" y="6" width="15" height="15" rx="4" fill="#fff"/>
+      <rect x="6" y="27" width="15" height="15" rx="4" fill="#fff"/>
+      <rect x="27" y="27" width="15" height="15" rx="4" fill="#F2762E"/>
+      <path d="M21 13.5h6M13.5 21v6M34.5 21v6M21 34.5h6"/>
+    </svg>
+  </div>
+  <div>
+    <h1>席替え<span class="accent">シャッフル！</span></h1>
+    <p class="subtitle">番号だけでOK。前列・離したいペア・男女バランスを守って席替え案を作ります</p>
+  </div>
+  <span class="proto-badge">試作版</span>
+  <div class="header-actions">
+    <button class="btn" id="copyBtn" type="button">座席表をコピー</button>
+    <button class="btn btn-teal" id="printBtn" type="button">印刷する</button>
+  </div>
+</header>
+
+<main>
+  <aside class="panel" aria-label="設定">
+    <h2>クラスの形</h2>
+    <div class="grid3">
+      <label class="field">人数
+        <input type="number" id="count" min="1" max="48" value="32">
+      </label>
+      <label class="field">横の列
+        <input type="number" id="cols" min="2" max="8" value="6">
+      </label>
+      <label class="field">縦の行
+        <input type="number" id="rows" min="2" max="8" value="6">
+      </label>
+    </div>
+
+    <h2>条件</h2>
+    <label class="field">前2列にしたい番号
+      <input type="text" id="front" placeholder="例：3, 7, 14" autocomplete="off">
+      <span class="hint">カンマやスペースで区切って入力</span>
+    </label>
+    <label class="field">離したいペア（周り8方向に置かない）
+      <textarea id="avoid" placeholder="例：4-9&#10;12-18"></textarea>
+      <span class="hint">1行に1ペア、「番号-番号」で入力</span>
+    </label>
+    <label class="field">隣同士にしたいペア
+      <textarea id="together" placeholder="例：5-10"></textarea>
+      <span class="hint">前後左右のどこかで隣り合います</span>
+    </label>
+    <div class="btn-row">
+      <button class="btn" id="genderBtn" type="button">男女を設定（未設定）</button>
+      <button class="btn" id="prefBtn" type="button">場所の希望（未設定）</button>
+    </div>
+    <label class="check-row">
+      <input type="checkbox" id="balance" checked>
+      班で男女バランスを均等にする
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="alternate" checked>
+      隣同士は男女交互を優先する
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="prevNeighbor" checked>
+      前回と同じ隣同士にならない
+    </label>
+    <label class="check-row">
+      <input type="checkbox" id="prevSeat" checked>
+      前回と同じ席にならない
+    </label>
+    <div class="btn-row">
+      <button class="btn" id="savePrevBtn" type="button">今の席を前回として保存</button>
+      <button class="btn" id="namesBtn" type="button">名前を入力（任意）</button>
+    </div>
+    <div class="grid2">
+      <label class="field">班の形
+        <select id="groupShape">
+          <option value="4" selected>4人班（2×2）</option>
+          <option value="6">6人班（2×3）</option>
+          <option value="2">2人ペア（横2）</option>
+        </select>
+      </label>
+      <label class="field">印刷する表示
+        <select id="printMode">
+          <option value="number" selected>番号だけ</option>
+          <option value="name">名前だけ</option>
+          <option value="both">番号と名前</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="panel-actions">
+      <button class="btn btn-small" id="sampleBtn" type="button">サンプル条件で試す</button>
+      <button class="btn btn-small" id="clearBtn" type="button">条件を消す</button>
+    </div>
+
+    <div class="error" id="error" role="alert"></div>
+
+    <div class="privacy">
+      入力した番号・名前・条件は、この端末の中だけに保存されます。どこにも送信されません。名前は入力しなくて大丈夫です。
+    </div>
+  </aside>
+
+  <section class="stage" aria-label="座席表">
+    <div class="print-title">座席表</div>
+    <div class="toolbar">
+      <button class="btn-shuffle" id="shuffleBtn" type="button">シャッフル！</button>
+      <div class="status" id="status"><span class="dot"></span><span id="statusText">条件を入れてシャッフルしてみよう</span></div>
+      <div class="spacer"></div>
+      <button class="btn btn-small" id="revealBtn" type="button">くじ引き発表</button>
+      <button class="btn btn-small" id="undoBtn" type="button" disabled>前の案に戻す</button>
+      <button class="btn btn-small" id="resetBtn" type="button">番号順に戻す</button>
+    </div>
+    <ul class="violations" id="violations"></ul>
+    <div class="blackboard">黒　板</div>
+    <div class="seats" id="seats"></div>
+    <div class="legend">
+      <span><span class="tag tag-front">前</span>前2列にしたい子</span>
+      <span><span class="tag tag-m">男</span><span class="tag tag-f">女</span>男女の設定</span>
+      <span>黄色い席＝固定中（シャッフルで動きません）</span>
+    </div>
+    <p class="howto">
+      使い方：条件を入れて「シャッフル！」を押すだけ。気に入らなければ何度でも押し直せます。
+      席を2つタップすると入れ替え、席の右上の鍵を押すとその席を固定できます。空席はタップで移動できます。
+    </p>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="genderModal" role="dialog" aria-modal="true" aria-labelledby="genderTitle">
+  <div class="modal">
+    <h2 id="genderTitle">男女を設定する</h2>
+    <p>番号をタップするたびに、未設定 → 男 → 女 → 未設定 と切り替わります。設定しなくても席替えは使えます。入力はこの端末の中だけに保存されます。</p>
+    <div class="chips" id="genderChips"></div>
+    <div class="modal-actions">
+      <span class="modal-count" id="genderCount"></span>
+      <button class="btn btn-small" id="genderSample" type="button">奇数＝男・偶数＝女</button>
+      <button class="btn btn-small" id="genderClear" type="button">全て未設定</button>
+      <button class="btn btn-teal" id="genderClose" type="button">決定</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="prefModal" role="dialog" aria-modal="true" aria-labelledby="prefTitle">
+  <div class="modal">
+    <h2 id="prefTitle">場所の希望を設定する</h2>
+    <p>番号をタップするたびに、未設定 → 前 → 後ろ → 端を避ける → 真ん中 → 未設定 と切り替わります。配慮が必要な子だけ設定すれば大丈夫です。</p>
+    <div class="chips" id="prefChips"></div>
+    <div class="modal-actions">
+      <span class="modal-count" id="prefCount"></span>
+      <button class="btn btn-small" id="prefClear" type="button">全て未設定</button>
+      <button class="btn btn-teal" id="prefClose" type="button">決定</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="namesModal" role="dialog" aria-modal="true" aria-labelledby="namesTitle">
+  <div class="modal">
+    <h2 id="namesTitle">名前を入力する（任意）</h2>
+    <p>1行に1人、番号順に入力してください。「1 たなか」のように番号を付けても大丈夫です。名前はこの端末の中だけに保存され、どこにも送信されません。</p>
+    <textarea id="namesText" rows="10" placeholder="たなか&#10;すずき&#10;さとう" style="width:100%"></textarea>
+    <div class="modal-actions" style="margin-top:12px">
+      <span class="modal-count" id="namesCount"></span>
+      <button class="btn btn-small" id="namesClear" type="button">全て消す</button>
+      <button class="btn btn-teal" id="namesClose" type="button">決定</button>
+    </div>
+  </div>
+</div>
+
+<div class="reveal" id="reveal" role="dialog" aria-modal="true" aria-label="くじ引き発表モード">
+  <h2>席替え くじ引き発表！</h2>
+  <div class="blackboard">黒　板</div>
+  <div class="reveal-seats" id="revealSeats"></div>
+  <div class="reveal-actions">
+    <span class="reveal-count" id="revealCount"></span>
+    <button class="btn-shuffle" id="revealNext" type="button">次の席を発表！</button>
+    <button class="btn" id="revealAuto" type="button">自動で発表</button>
+    <button class="btn" id="revealAll" type="button">全員発表</button>
+    <button class="btn" id="revealClose" type="button">閉じる</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const els = {
+  count:$("count"), cols:$("cols"), rows:$("rows"),
+  front:$("front"), avoid:$("avoid"), together:$("together"),
+  balance:$("balance"), alternate:$("alternate"), genderBtn:$("genderBtn"),
+  prefBtn:$("prefBtn"), prevNeighbor:$("prevNeighbor"), prevSeat:$("prevSeat"),
+  groupShape:$("groupShape"), printMode:$("printMode"), seats:$("seats"), status:$("status"), statusText:$("statusText"),
+  violations:$("violations"), error:$("error"), undo:$("undoBtn")
+};
+const STORE_KEY = "seat-shuffle-prototype-v1";
+let arrangement = [];   // seat index -> student number or 0 (empty)
+let locked = new Set(); // seat indexes fixed during shuffle
+let selected = -1;
+let history = [];
+let gender = {}; // student number -> "m" | "f"
+let prefs = {};  // student number -> "front" | "back" | "noedge" | "center"
+let names = {};  // student number -> name
+let prevArrangement = null; // previous seating, same shape
+const PREF_LABEL = {front:"前", back:"後ろ", noedge:"端を避ける", center:"真ん中"};
+const PREF_TAG = {front:"前", back:"後", noedge:"端×", center:"中"};
+
+function dims(){
+  return {
+    n: clamp(parseInt(els.count.value,10)||0, 1, 48),
+    cols: clamp(parseInt(els.cols.value,10)||0, 2, 8),
+    rows: clamp(parseInt(els.rows.value,10)||0, 2, 8)
+  };
+}
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+function parseNumbers(text, n){
+  const out = new Set(); const bad = [];
+  for(const tok of String(text).split(/[\s,、]+/)){
+    if(!tok) continue;
+    const v = parseInt(tok,10);
+    if(!Number.isInteger(v) || String(v)!==tok.replace(/^0+(?=\d)/,"")) bad.push(tok);
+    else if(v<1 || v>n) bad.push(tok);
+    else out.add(v);
+  }
+  return { values:[...out], bad };
+}
+function parsePairs(text, n){
+  const out = []; const bad = []; const seen = new Set();
+  for(const line of String(text).split(/\n+/)){
+    const t = line.trim(); if(!t) continue;
+    const m = t.match(/^(\d+)\s*[-–—~〜・]\s*(\d+)$/);
+    if(!m){ bad.push(t); continue; }
+    const a=+m[1], b=+m[2];
+    if(a<1||a>n||b<1||b>n||a===b){ bad.push(t); continue; }
+    const key = Math.min(a,b)+"-"+Math.max(a,b);
+    if(!seen.has(key)){ seen.add(key); out.push([a,b]); }
+  }
+  return { values:out, bad };
+}
+function readConditions(){
+  const {n} = dims();
+  const front = parseNumbers(els.front.value, n);
+  const avoid = parsePairs(els.avoid.value, n);
+  const together = parsePairs(els.together.value, n);
+  const errors = [];
+  if(front.bad.length) errors.push("「前2列」の入力を確認してください：" + front.bad.join(", "));
+  if(avoid.bad.length) errors.push("「離したいペア」は1行に「番号-番号」で入力してください：" + avoid.bad.join(" / "));
+  if(together.bad.length) errors.push("「隣同士にしたいペア」は1行に「番号-番号」で入力してください：" + together.bad.join(" / "));
+  const females = new Set(Object.keys(gender).filter(k=>gender[k]==="f" && +k<=n).map(Number));
+  const males = new Set(Object.keys(gender).filter(k=>gender[k]==="m" && +k<=n).map(Number));
+  return {
+    front:new Set(front.values), groupA:females, males, females,
+    avoid:avoid.values, together:together.values,
+    balance: els.balance.checked && females.size>0 && males.size>0,
+    alternate: els.alternate.checked && females.size>0 && males.size>0,
+    prefs, groupShape: parseInt(els.groupShape.value,10)||4,
+    prevNeighbor: els.prevNeighbor.checked && Array.isArray(prevArrangement),
+    prevSeat: els.prevSeat.checked && Array.isArray(prevArrangement),
+    errors
+  };
+}
+
+function posOf(arr){
+  const pos = new Map();
+  arr.forEach((v,i)=>{ if(v>0) pos.set(v,i); });
+  return pos;
+}
+function rc(i, cols){ return [Math.floor(i/cols), i%cols]; }
+function chebyshev(a,b,cols){
+  const [ra,ca]=rc(a,cols), [rb,cb]=rc(b,cols);
+  return Math.max(Math.abs(ra-rb), Math.abs(ca-cb));
+}
+function manhattan(a,b,cols){
+  const [ra,ca]=rc(a,cols), [rb,cb]=rc(b,cols);
+  return Math.abs(ra-rb)+Math.abs(ca-cb);
+}
+function blocks(cols, rows, shape=4){
+  const bh = shape===6 ? 3 : shape===2 ? 1 : 2;
+  const bw = 2;
+  const out=[];
+  for(let r=0;r<rows;r+=bh) for(let c=0;c<cols;c+=bw){
+    const cells=[];
+    for(let dr=0;dr<bh;dr++) for(let dc=0;dc<bw;dc++){
+      if(r+dr<rows && c+dc<cols) cells.push((r+dr)*cols+(c+dc));
+    }
+    out.push(cells);
+  }
+  return out;
+}
+
+let prevPairsCache = {src:null, key:"", pairs:null};
+function previousPairs(cols, rows){
+  const key = cols+"x"+rows;
+  if(prevPairsCache.src===prevArrangement && prevPairsCache.key===key) return prevPairsCache.pairs;
+  const pairs = new Set();
+  prevArrangement.forEach((v,i)=>{
+    if(v<=0) return;
+    const [r,c] = rc(i, cols);
+    const right = c+1<cols ? prevArrangement[i+1] : 0;
+    const down = r+1<rows ? prevArrangement[i+cols] : 0;
+    if(right>0) pairs.add(Math.min(v,right)+"-"+Math.max(v,right));
+    if(down>0) pairs.add(Math.min(v,down)+"-"+Math.max(v,down));
+  });
+  prevPairsCache = {src:prevArrangement, key, pairs};
+  return pairs;
+}
+
+function evaluate(arr, cond){
+  const {cols, rows} = dims();
+  const pos = posOf(arr);
+  let penalty = 0; const problems = [];
+  let total = 0, ok = 0;
+
+  for(const v of cond.front){
+    total++;
+    const [r] = rc(pos.get(v), cols);
+    if(r<2) ok++;
+    else { penalty += 120 + (r-1)*10; problems.push(v+"番が前2列に入っていません"); }
+  }
+  for(const [a,b] of cond.avoid){
+    total++;
+    const d = chebyshev(pos.get(a), pos.get(b), cols);
+    if(d>1) ok++;
+    else { penalty += 140; problems.push(a+"番と"+b+"番が近すぎます"); }
+  }
+  for(const [a,b] of cond.together){
+    total++;
+    const d = manhattan(pos.get(a), pos.get(b), cols);
+    if(d===1) ok++;
+    else { penalty += 60 + d*8; problems.push(a+"番と"+b+"番が隣同士になっていません"); }
+  }
+  if(cond.balance){
+    total++;
+    const counts = blocks(cols,rows,cond.groupShape).map(cells =>
+      cells.filter(i => arr[i]>0 && cond.groupA.has(arr[i])).length);
+    const sizes = blocks(cols,rows,cond.groupShape).map(cells => cells.filter(i=>arr[i]>0).length);
+    const totalA = cond.groupA.size;
+    const totalStudents = arr.filter(v=>v>0).length;
+    let dev = 0;
+    counts.forEach((c,i)=>{
+      const expected = totalStudents ? totalA * sizes[i] / totalStudents : 0;
+      dev += Math.abs(c-expected);
+    });
+    penalty += dev * 22;
+    const occupied = counts.filter((c,i)=>sizes[i]>0);
+    const spread = Math.max(...occupied) - Math.min(...occupied);
+    if(spread<=1) ok++;
+    else problems.push("班ごとの女子が "+Math.min(...occupied)+"〜"+Math.max(...occupied)+"人で偏っています");
+  }
+  if(cond.alternate){
+    total++;
+    let same = 0;
+    arr.forEach((v,i)=>{
+      if(v<=0 || !gender[v]) return;
+      const [r,c] = rc(i, cols);
+      const right = c+1<cols ? arr[i+1] : 0;
+      const down = r+1<rows ? arr[i+cols] : 0;
+      if(right>0 && gender[right]===gender[v]) same++;
+      if(down>0 && gender[down]===gender[v]) same++;
+    });
+    penalty += same * 26;
+    if(same===0) ok++;
+    else problems.push("同じ性別が隣同士になっている場所が"+same+"か所あります");
+  }
+  for(const [num, pref] of Object.entries(cond.prefs||{})){
+    const v = +num;
+    if(v<1 || !pos.has(v)) continue;
+    total++;
+    const [r,c] = rc(pos.get(v), cols);
+    let okPref = false;
+    if(pref==="front") okPref = r<2;
+    else if(pref==="back") okPref = r>=rows-2;
+    else if(pref==="noedge") okPref = c>0 && c<cols-1;
+    else if(pref==="center") okPref = c>=Math.floor(cols/4) && c<Math.ceil(cols*3/4) && r>0 && r<rows-1;
+    if(okPref) ok++;
+    else { penalty += 90; problems.push(v+"番の場所の希望（"+PREF_LABEL[pref]+"）が叶っていません"); }
+  }
+  if((cond.prevNeighbor || cond.prevSeat) && Array.isArray(prevArrangement)
+     && prevArrangement.length===arr.length){
+    if(cond.prevSeat){
+      total++;
+      let same = 0;
+      arr.forEach((v,i)=>{ if(v>0 && prevArrangement[i]===v) same++; });
+      penalty += same * 80;
+      if(same===0) ok++;
+      else problems.push("前回と同じ席の子が"+same+"人います");
+    }
+    if(cond.prevNeighbor){
+      total++;
+      const prevPairs = previousPairs(cols, rows);
+      let same = 0;
+      arr.forEach((v,i)=>{
+        if(v<=0) return;
+        const [r,c] = rc(i, cols);
+        const right = c+1<cols ? arr[i+1] : 0;
+        const down = r+1<rows ? arr[i+cols] : 0;
+        if(right>0 && prevPairs.has(Math.min(v,right)+"-"+Math.max(v,right))) same++;
+        if(down>0 && prevPairs.has(Math.min(v,down)+"-"+Math.max(v,down))) same++;
+      });
+      penalty += same * 100;
+      if(same===0) ok++;
+      else problems.push("前回と同じ隣同士が"+same+"組あります");
+    }
+  }
+  return { penalty, problems, total, ok };
+}
+
+function shuffleOnce(cond){
+  const movable = arrangement.map((v,i)=>i).filter(i=>arrangement[i]>0 && !locked.has(i));
+  if(movable.length<2) return arrangement.slice();
+  let best = null, bestScore = Infinity;
+
+  for(let restart=0; restart<6; restart++){
+    const arr = arrangement.slice();
+    const values = movable.map(i=>arr[i]);
+    for(let i=values.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [values[i],values[j]]=[values[j],values[i]];
+    }
+    movable.forEach((seat,i)=>arr[seat]=values[i]);
+    let score = evaluate(arr, cond).penalty;
+
+    const iterations = 26000;
+    for(let step=0; step<iterations && score>0; step++){
+      const a = movable[Math.floor(Math.random()*movable.length)];
+      const b = movable[Math.floor(Math.random()*movable.length)];
+      if(a===b) continue;
+      [arr[a],arr[b]]=[arr[b],arr[a]];
+      const next = evaluate(arr, cond).penalty;
+      const temp = 14 * (1 - step/iterations) + 0.4;
+      if(next<=score || Math.random() < Math.exp((score-next)/temp)){
+        score = next;
+      }else{
+        [arr[a],arr[b]]=[arr[b],arr[a]];
+      }
+    }
+    if(score<bestScore){ bestScore=score; best=arr; }
+    if(bestScore===0) break;
+  }
+  return best;
+}
+
+function lockSvg(){
+  return '<svg viewBox="0 0 24 24" fill="none" stroke="#1E3A5F" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="#fff"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>';
+}
+
+function render(pop=false){
+  const {cols, rows} = dims();
+  const cond = readConditions();
+  const tracks=[];
+  for(let c=0;c<cols;c++){ tracks.push("1fr"); if(c%2===1 && c<cols-1) tracks.push("16px"); }
+  els.seats.style.gridTemplateColumns = tracks.join(" ");
+  els.seats.style.gridTemplateRows = "repeat("+rows+", 1fr)";
+  els.seats.innerHTML = "";
+  arrangement.forEach((v,i)=>{
+    const [r,c] = rc(i, cols);
+    const seat = document.createElement("div");
+    const shape = parseInt(els.groupShape.value,10)||4;
+    const bh = shape===6 ? 3 : shape===2 ? 1 : 2;
+    seat.className = "seat"
+      + (((Math.floor(r/bh)+Math.floor(c/2))%2===1) ? " block-alt" : "")
+      + (v===0 ? " empty" : "")
+      + (i===selected ? " selected" : "")
+      + (locked.has(i) ? " locked" : "")
+      + (pop && v>0 ? " pop" : "");
+    seat.style.gridColumn = String(c + 1 + Math.floor(c/2));
+    seat.tabIndex = 0;
+    seat.setAttribute("role","button");
+    seat.setAttribute("aria-label", v>0 ? v+"番の席" : "空席");
+    if(pop && v>0) seat.style.animationDelay = (Math.random()*0.18)+"s";
+
+    const num = document.createElement("div");
+    num.className = "num";
+    num.textContent = v>0 ? v : "空席";
+    seat.appendChild(num);
+    if(v>0 && names[v]){
+      const nm = document.createElement("div");
+      nm.className = "name";
+      nm.textContent = names[v];
+      seat.appendChild(nm);
+    }
+    const blockList = blocks(cols, rows, shape);
+    const blockIdx = blockList.findIndex(cells=>cells[0]===i);
+    if(blockIdx>=0){
+      const badge = document.createElement("span");
+      badge.className = "group-badge";
+      badge.textContent = (blockIdx+1)+"班";
+      seat.appendChild(badge);
+    }
+
+    const tags = document.createElement("div");
+    tags.className = "tags";
+    if(v>0 && cond.front.has(v)){
+      const t=document.createElement("span"); t.className="tag tag-front"; t.textContent="前"; tags.appendChild(t);
+    }
+    if(v>0 && prefs[v] && !(prefs[v]==="front" && cond.front.has(v))){
+      const t=document.createElement("span");
+      t.className = "tag tag-pref";
+      t.textContent = PREF_TAG[prefs[v]];
+      tags.appendChild(t);
+    }
+    if(v>0 && gender[v]){
+      const t=document.createElement("span");
+      t.className = "tag " + (gender[v]==="m" ? "tag-m" : "tag-f");
+      t.textContent = gender[v]==="m" ? "男" : "女";
+      tags.appendChild(t);
+    }
+    seat.appendChild(tags);
+
+    if(v>0){
+      const lock = document.createElement("button");
+      lock.type = "button";
+      lock.className = "lock-btn";
+      lock.innerHTML = lockSvg();
+      lock.title = locked.has(i) ? "固定を外す" : "この席を固定する";
+      lock.setAttribute("aria-label", lock.title);
+      lock.addEventListener("click", ev=>{
+        ev.stopPropagation();
+        locked.has(i) ? locked.delete(i) : locked.add(i);
+        render(); save();
+      });
+      seat.appendChild(lock);
+    }
+
+    const activate = ()=>{
+      if(selected===-1){ selected=i; }
+      else if(selected===i){ selected=-1; }
+      else{
+        history.push(arrangement.slice());
+        [arrangement[selected], arrangement[i]] = [arrangement[i], arrangement[selected]];
+        const wasLockedA = locked.has(selected), wasLockedB = locked.has(i);
+        locked.delete(selected); locked.delete(i);
+        if(wasLockedA) locked.add(i);
+        if(wasLockedB) locked.add(selected);
+        selected=-1;
+        updateStatus();
+      }
+      render(); save();
+    };
+    seat.addEventListener("click", activate);
+    seat.addEventListener("keydown", ev=>{
+      if(ev.key==="Enter"||ev.key===" "){ ev.preventDefault(); activate(); }
+    });
+    els.seats.appendChild(seat);
+  });
+  els.undo.disabled = history.length===0;
+}
+
+function updateStatus(){
+  const cond = readConditions();
+  showErrors(cond.errors);
+  if(cond.errors.length){
+    els.status.classList.add("warn");
+    els.statusText.textContent = "条件の入力を確認してね";
+    els.violations.className = "violations";
+    return;
+  }
+  const ev = evaluate(arrangement, cond);
+  if(ev.total===0){
+    els.status.classList.remove("warn");
+    els.statusText.textContent = "条件なしでもシャッフルできるよ";
+    els.violations.className = "violations";
+    return;
+  }
+  els.status.classList.toggle("warn", ev.problems.length>0);
+  els.statusText.textContent = ev.problems.length===0
+    ? "条件ぜんぶクリア！（"+ev.ok+" / "+ev.total+"）"
+    : "条件 "+ev.ok+" / "+ev.total+" クリア";
+  els.violations.innerHTML = ev.problems.map(p=>"<li>"+p+"</li>").join("");
+  els.violations.className = "violations" + (ev.problems.length ? " show" : "");
+}
+function showErrors(errors){
+  els.error.textContent = errors.join("　");
+  els.error.className = "error" + (errors.length ? " show" : "");
+}
+
+function rebuildSequential(){
+  const {n, cols, rows} = dims();
+  const capacity = cols*rows;
+  arrangement = Array.from({length:capacity}, (_,i)=> i<n ? i+1 : 0);
+  locked = new Set(); selected = -1; history = [];
+}
+function validateShape(){
+  const {n, cols, rows} = dims();
+  if(cols*rows < n){
+    showErrors(["席の数（"+(cols*rows)+"席）が人数（"+n+"人）より少ないです。列か行を増やしてください。"]);
+    return false;
+  }
+  return true;
+}
+
+function save(){
+  try{
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      count:els.count.value, cols:els.cols.value, rows:els.rows.value,
+      front:els.front.value, avoid:els.avoid.value, together:els.together.value,
+      gender, prefs, names, prevArrangement,
+      balance:els.balance.checked, alternate:els.alternate.checked,
+      prevNeighbor:els.prevNeighbor.checked, prevSeat:els.prevSeat.checked,
+      groupShape:els.groupShape.value, printMode:els.printMode.value,
+      arrangement, locked:[...locked]
+    }));
+  }catch(e){ /* storage unavailable */ }
+}
+function restore(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(!raw) return false;
+    const s = JSON.parse(raw);
+    els.count.value=s.count; els.cols.value=s.cols; els.rows.value=s.rows;
+    els.front.value=s.front||""; els.avoid.value=s.avoid||"";
+    els.together.value=s.together||"";
+    els.balance.checked = s.balance!==false;
+    els.alternate.checked = s.alternate!==false;
+    els.prevNeighbor.checked = s.prevNeighbor!==false;
+    els.prevSeat.checked = s.prevSeat!==false;
+    if(s.groupShape) els.groupShape.value = s.groupShape;
+    if(s.printMode) els.printMode.value = s.printMode;
+    if(s.prefs && typeof s.prefs==="object") prefs = s.prefs;
+    if(s.names && typeof s.names==="object") names = s.names;
+    if(Array.isArray(s.prevArrangement)) prevArrangement = s.prevArrangement;
+    if(s.gender && typeof s.gender==="object") gender = s.gender;
+    else if(s.groupA){
+      const old = parseNumbers(s.groupA, parseInt(s.count,10)||0).values;
+      gender = {};
+      for(let i=1;i<=(parseInt(s.count,10)||0);i++) gender[i] = old.includes(i) ? "f" : "m";
+    }
+    const {n, cols, rows} = dims();
+    if(Array.isArray(s.arrangement) && s.arrangement.length===cols*rows
+       && s.arrangement.filter(v=>v>0).length===n){
+      arrangement = s.arrangement;
+      locked = new Set(Array.isArray(s.locked)?s.locked:[]);
+      return true;
+    }
+  }catch(e){ /* ignore */ }
+  return false;
+}
+
+$("shuffleBtn").addEventListener("click", ()=>{
+  if(!validateShape()) return;
+  const cond = readConditions();
+  if(cond.errors.length){ updateStatus(); return; }
+  history.push(arrangement.slice());
+  if(history.length>30) history.shift();
+  arrangement = shuffleOnce(cond);
+  selected = -1;
+  render(true); updateStatus(); save();
+});
+els.undo.addEventListener("click", ()=>{
+  if(!history.length) return;
+  arrangement = history.pop();
+  selected = -1;
+  render(); updateStatus(); save();
+});
+$("resetBtn").addEventListener("click", ()=>{
+  if(!validateShape()) return;
+  rebuildSequential();
+  render(); updateStatus(); save();
+});
+$("sampleBtn").addEventListener("click", ()=>{
+  els.count.value=32; els.cols.value=6; els.rows.value=6;
+  els.front.value="3, 7, 14";
+  els.avoid.value="4-9\n12-18\n20-25";
+  els.together.value="5-10";
+  gender={};
+  for(let i=1;i<=32;i++) gender[i] = i%2===1 ? "m" : "f";
+  els.balance.checked=true; els.alternate.checked=true;
+  els.prevNeighbor.checked=true; els.prevSeat.checked=true;
+  prefs = {8:"back", 11:"center", 21:"noedge"};
+  prevArrangement = Array.from({length:36},(_,i)=> i<32 ? i+1 : 0);
+  rebuildSequential();
+  const cond = readConditions();
+  arrangement = shuffleOnce(cond);
+  refreshGenderBtn(); refreshPrefBtn(); refreshPrevBtn();
+  render(true); updateStatus(); save();
+});
+$("clearBtn").addEventListener("click", ()=>{
+  els.front.value=""; els.avoid.value=""; els.together.value="";
+  render(); updateStatus(); save();
+});
+$("printBtn").addEventListener("click", ()=>window.print());
+$("copyBtn").addEventListener("click", async ()=>{
+  const {cols} = dims();
+  const lines = ["黒板"];
+  for(let i=0;i<arrangement.length;i+=cols){
+    lines.push(arrangement.slice(i,i+cols).map(v=>v>0?v:"").join("\t"));
+  }
+  try{
+    await navigator.clipboard.writeText(lines.join("\n"));
+    els.statusText.textContent = "座席表をコピーしました";
+  }catch(e){
+    els.statusText.textContent = "コピーできませんでした。印刷を使ってください";
+  }
+});
+
+[els.count, els.cols, els.rows].forEach(input=>{
+  input.addEventListener("change", ()=>{
+    if(!validateShape()){ render(); return; }
+    rebuildSequential();
+    refreshGenderBtn(); refreshPrefBtn(); refreshPrevBtn();
+    render(); updateStatus(); save();
+  });
+});
+[els.front, els.avoid, els.together].forEach(input=>{
+  input.addEventListener("input", ()=>{ render(); updateStatus(); save(); });
+});
+els.balance.addEventListener("change", ()=>{ updateStatus(); save(); });
+els.alternate.addEventListener("change", ()=>{ updateStatus(); save(); });
+
+function genderCounts(){
+  const {n} = dims();
+  let m=0, f=0;
+  for(let i=1;i<=n;i++){ if(gender[i]==="m") m++; else if(gender[i]==="f") f++; }
+  return {m, f, unset:n-m-f};
+}
+function refreshGenderBtn(){
+  const {m,f,unset} = genderCounts();
+  els.genderBtn.textContent = (m+f===0)
+    ? "男女を設定（未設定）"
+    : "男女（男"+m+"・女"+f+(unset?"・未"+unset:"")+"）";
+  $("genderCount").textContent = "男 "+m+"人 ／ 女 "+f+"人 ／ 未設定 "+unset+"人";
+}
+function renderGenderChips(){
+  const {n} = dims();
+  const wrap = $("genderChips");
+  wrap.innerHTML = "";
+  for(let i=1;i<=n;i++){
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip" + (gender[i] ? " "+gender[i] : "");
+    chip.innerHTML = i + "<small>" + (gender[i]==="m" ? "男" : gender[i]==="f" ? "女" : "未設定") + "</small>";
+    chip.setAttribute("aria-label", i+"番を切り替える");
+    chip.addEventListener("click", ()=>{
+      if(!gender[i]) gender[i]="m";
+      else if(gender[i]==="m") gender[i]="f";
+      else delete gender[i];
+      renderGenderChips(); refreshGenderBtn(); render(); updateStatus(); save();
+    });
+    wrap.appendChild(chip);
+  }
+  refreshGenderBtn();
+}
+els.genderBtn.addEventListener("click", ()=>{
+  renderGenderChips();
+  $("genderModal").classList.add("open");
+});
+$("genderClose").addEventListener("click", ()=>$("genderModal").classList.remove("open"));
+$("genderModal").addEventListener("click", ev=>{
+  if(ev.target.id==="genderModal") ev.target.classList.remove("open");
+});
+document.addEventListener("keydown", ev=>{
+  if(ev.key==="Escape") $("genderModal").classList.remove("open");
+});
+$("genderSample").addEventListener("click", ()=>{
+  const {n} = dims();
+  gender = {};
+  for(let i=1;i<=n;i++) gender[i] = i%2===1 ? "m" : "f";
+  renderGenderChips(); render(); updateStatus(); save();
+});
+$("genderClear").addEventListener("click", ()=>{
+  gender = {};
+  renderGenderChips(); render(); updateStatus(); save();
+});
+
+
+// ---- 場所の希望 ----
+function refreshPrefBtn(){
+  const {n} = dims();
+  const count = Object.keys(prefs).filter(k=>+k<=n).length;
+  els.prefBtn.textContent = count ? "場所の希望（"+count+"人）" : "場所の希望（未設定）";
+  $("prefCount").textContent = count ? count+"人に希望を設定中" : "まだ設定されていません";
+}
+function renderPrefChips(){
+  const {n} = dims();
+  const wrap = $("prefChips");
+  wrap.innerHTML = "";
+  const order = [null,"front","back","noedge","center"];
+  for(let i=1;i<=n;i++){
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip" + (prefs[i] ? " pref-"+prefs[i] : "");
+    chip.innerHTML = i + "<small>" + (prefs[i] ? PREF_LABEL[prefs[i]] : "未設定") + "</small>";
+    chip.setAttribute("aria-label", i+"番の場所の希望を切り替える");
+    chip.addEventListener("click", ()=>{
+      const next = order[(order.indexOf(prefs[i]||null)+1) % order.length];
+      if(next) prefs[i]=next; else delete prefs[i];
+      renderPrefChips(); refreshPrefBtn(); render(); updateStatus(); save();
+    });
+    wrap.appendChild(chip);
+  }
+  refreshPrefBtn();
+}
+els.prefBtn.addEventListener("click", ()=>{
+  renderPrefChips();
+  $("prefModal").classList.add("open");
+});
+$("prefClose").addEventListener("click", ()=>$("prefModal").classList.remove("open"));
+$("prefModal").addEventListener("click", ev=>{
+  if(ev.target.id==="prefModal") ev.target.classList.remove("open");
+});
+$("prefClear").addEventListener("click", ()=>{
+  prefs = {};
+  renderPrefChips(); refreshPrefBtn(); render(); updateStatus(); save();
+});
+
+// ---- 前回の席 ----
+function refreshPrevBtn(){
+  $("savePrevBtn").textContent = Array.isArray(prevArrangement)
+    ? "前回の席：保存済み" : "今の席を前回に保存";
+}
+$("savePrevBtn").addEventListener("click", ()=>{
+  prevArrangement = arrangement.slice();
+  refreshPrevBtn(); updateStatus(); save();
+  els.statusText.textContent = "今の席を「前回の席」として保存しました";
+});
+[els.prevNeighbor, els.prevSeat].forEach(input=>{
+  input.addEventListener("change", ()=>{ updateStatus(); save(); });
+});
+
+// ---- 班の形・印刷表示 ----
+els.groupShape.addEventListener("change", ()=>{ render(); updateStatus(); save(); });
+function applyPrintMode(){
+  document.body.dataset.printMode = els.printMode.value;
+}
+els.printMode.addEventListener("change", ()=>{ applyPrintMode(); save(); });
+
+// ---- 名前 ----
+function refreshNamesBtn(){
+  const count = Object.keys(names).length;
+  $("namesBtn").textContent = count ? "名前を入力（"+count+"人）" : "名前を入力（任意）";
+  $("namesCount").textContent = count ? count+"人分の名前を入力中" : "まだ入力されていません";
+}
+function parseNamesText(text){
+  const out = {};
+  const {n} = dims();
+  let auto = 1;
+  for(const line of String(text).split(/\n+/)){
+    const t = line.trim();
+    if(!t) continue;
+    const m = t.match(/^(\d+)[\s　]+(.+)$/);
+    if(m){
+      const num = +m[1];
+      if(num>=1 && num<=n) out[num] = m[2].trim();
+    }else{
+      if(auto<=n) out[auto] = t;
+      auto++;
+    }
+  }
+  return out;
+}
+$("namesBtn").addEventListener("click", ()=>{
+  const {n} = dims();
+  const lines = [];
+  for(let i=1;i<=n;i++) if(names[i]) lines.push(i+" "+names[i]);
+  $("namesText").value = lines.join("\n");
+  refreshNamesBtn();
+  $("namesModal").classList.add("open");
+});
+$("namesText").addEventListener("input", ()=>{
+  names = parseNamesText($("namesText").value);
+  refreshNamesBtn(); render(); save();
+});
+$("namesClose").addEventListener("click", ()=>$("namesModal").classList.remove("open"));
+$("namesModal").addEventListener("click", ev=>{
+  if(ev.target.id==="namesModal") ev.target.classList.remove("open");
+});
+$("namesClear").addEventListener("click", ()=>{
+  names = {};
+  $("namesText").value = "";
+  refreshNamesBtn(); render(); save();
+});
+
+// ---- くじ引き発表モード ----
+let revealOrder = [], revealShown = 0, revealTimer = null;
+function renderReveal(popIndex=-1){
+  const {cols, rows} = dims();
+  const wrap = $("revealSeats");
+  const tracks=[];
+  for(let c=0;c<cols;c++){ tracks.push("1fr"); if(c%2===1 && c<cols-1) tracks.push("18px"); }
+  wrap.style.gridTemplateColumns = tracks.join(" ");
+  wrap.style.gridTemplateRows = "repeat("+rows+", 1fr)";
+  wrap.innerHTML = "";
+  const shownSeats = new Set(revealOrder.slice(0, revealShown));
+  arrangement.forEach((v,i)=>{
+    const [,c] = rc(i, cols);
+    const seat = document.createElement("div");
+    seat.style.gridColumn = String(c + 1 + Math.floor(c/2));
+    if(v===0){
+      seat.className = "reveal-seat empty";
+    }else if(shownSeats.has(i)){
+      seat.className = "reveal-seat" + (i===popIndex ? " pop" : "");
+      const num = document.createElement("div");
+      num.className = "num"; num.textContent = v;
+      seat.appendChild(num);
+      if(names[v]){
+        const nm = document.createElement("div");
+        nm.className = "name"; nm.textContent = names[v];
+        seat.appendChild(nm);
+      }
+    }else{
+      seat.className = "reveal-seat hidden-seat";
+      seat.textContent = "？";
+    }
+    wrap.appendChild(seat);
+  });
+  const total = revealOrder.length;
+  $("revealCount").textContent = revealShown>=total
+    ? "全員発表おわり！"
+    : revealShown+" / "+total+" 人発表";
+  $("revealNext").disabled = revealShown>=total;
+}
+function stopRevealAuto(){
+  if(revealTimer){ clearInterval(revealTimer); revealTimer=null; }
+  $("revealAuto").textContent = "自動で発表";
+}
+$("revealBtn").addEventListener("click", ()=>{
+  revealOrder = arrangement.map((v,i)=>i).filter(i=>arrangement[i]>0);
+  for(let i=revealOrder.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [revealOrder[i],revealOrder[j]]=[revealOrder[j],revealOrder[i]];
+  }
+  revealShown = 0;
+  stopRevealAuto();
+  renderReveal();
+  $("reveal").classList.add("open");
+});
+$("revealNext").addEventListener("click", ()=>{
+  if(revealShown>=revealOrder.length) return;
+  const seat = revealOrder[revealShown];
+  revealShown++;
+  renderReveal(seat);
+});
+$("revealAuto").addEventListener("click", ()=>{
+  if(revealTimer){ stopRevealAuto(); return; }
+  $("revealAuto").textContent = "止める";
+  revealTimer = setInterval(()=>{
+    if(revealShown>=revealOrder.length){ stopRevealAuto(); return; }
+    const seat = revealOrder[revealShown];
+    revealShown++;
+    renderReveal(seat);
+    if(revealShown>=revealOrder.length) stopRevealAuto();
+  }, 650);
+});
+$("revealAll").addEventListener("click", ()=>{
+  stopRevealAuto();
+  revealShown = revealOrder.length;
+  renderReveal();
+});
+$("revealClose").addEventListener("click", ()=>{
+  stopRevealAuto();
+  $("reveal").classList.remove("open");
+});
+document.addEventListener("keydown", ev=>{
+  if(ev.key==="Escape"){
+    $("prefModal").classList.remove("open");
+    $("namesModal").classList.remove("open");
+    stopRevealAuto();
+    $("reveal").classList.remove("open");
+  }
+  if(ev.key===" " && $("reveal").classList.contains("open")){
+    ev.preventDefault();
+    $("revealNext").click();
+  }
+});
+
+if(!restore()) rebuildSequential();
+refreshGenderBtn(); refreshPrefBtn(); refreshPrevBtn(); refreshNamesBtn(); applyPrintMode();
+render();
+updateStatus();
+</script>
+</body>
+</html>
