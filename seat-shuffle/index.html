@@ -161,6 +161,16 @@
   .modal-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .modal-count{font-weight:900;color:var(--navy);font-size:14px;margin-right:auto}
   .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .stepper{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+  .stepper button{width:44px;height:44px;border-radius:12px;border:2.5px solid var(--navy);background:#fff;font-size:22px;font-weight:900;color:var(--navy);cursor:pointer}
+  .stepper .stepper-value{font-size:22px;font-weight:900;color:var(--navy);min-width:86px;text-align:center}
+  .preset-row{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}
+  .preset-row .btn{flex:1;padding:8px 4px;font-size:13px;white-space:nowrap}
+  .preset-row .btn.active{background:var(--teal);color:#fff}
+  .group-preview{display:grid;gap:6px;justify-content:center;margin:10px 0}
+  .group-preview .cell{width:52px;height:44px;border:2.5px solid var(--navy);border-radius:10px;background:#BFEDE4;display:grid;place-items:center;font-weight:900;color:var(--navy)}
+  .group-preview .cell.leftover{background:repeating-linear-gradient(45deg,#EFE9DA 0 6px,#E2D9C4 6px 12px);color:#7A6A45}
+  .group-summary{font-weight:800;color:var(--muted);font-size:13.5px;line-height:1.7;text-align:center;margin-bottom:14px}
   .btn-row .btn{padding:8px 4px;font-size:13px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   select{width:100%;margin-top:4px;border:2.5px solid var(--navy);border-radius:10px;padding:6px 8px;font-size:14px;font-family:inherit;font-weight:700;color:var(--ink);background:#FFFDF7}
@@ -366,12 +376,8 @@
       <button class="btn" id="namesBtn" type="button">名前を入力（任意）</button>
     </div>
     <div class="grid2">
-      <label class="field">班の形
-        <select id="groupShape">
-          <option value="4" selected>4人班（2×2）</option>
-          <option value="6">6人班（2×3）</option>
-          <option value="2">2人ペア（横2）</option>
-        </select>
+      <label class="field">班の設定
+        <button class="btn" id="groupBtn" type="button" style="width:100%;margin-top:4px">4人班・2列</button>
       </label>
       <label class="field">印刷する表示
         <select id="printMode">
@@ -446,6 +452,36 @@
   </div>
 </div>
 
+<div class="modal-backdrop" id="groupModal" role="dialog" aria-modal="true" aria-labelledby="groupTitle">
+  <div class="modal">
+    <h2 id="groupTitle">班の設定</h2>
+    <p>班の人数と、班の形（配置）を選べます。奇数の人数でも大丈夫です。</p>
+    <label class="field">班の人数</label>
+    <div class="stepper">
+      <button type="button" id="groupSizeMinus" aria-label="人数を減らす">−</button>
+      <div class="stepper-value" id="groupSizeValue">4人</div>
+      <button type="button" id="groupSizePlus" aria-label="人数を増やす">＋</button>
+    </div>
+    <label class="field">班の形（横に何列並べるか）</label>
+    <div class="preset-row">
+      <button class="btn" type="button" data-group-cols="row">横1列</button>
+      <button class="btn" type="button" data-group-cols="2">2列</button>
+      <button class="btn" type="button" data-group-cols="3">3列</button>
+      <button class="btn" type="button" data-group-cols="1">縦1列</button>
+    </div>
+    <div class="stepper">
+      <button type="button" id="groupColsMinus" aria-label="列数を減らす">−</button>
+      <div class="stepper-value" id="groupColsValue">2列</div>
+      <button type="button" id="groupColsPlus" aria-label="列数を増やす">＋</button>
+    </div>
+    <div class="group-preview" id="groupPreview"></div>
+    <div class="group-summary" id="groupSummary"></div>
+    <div class="modal-actions">
+      <button class="btn btn-teal" id="groupClose" type="button">決定</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="namesModal" role="dialog" aria-modal="true" aria-labelledby="namesTitle">
   <div class="modal">
     <h2 id="namesTitle">名前を入力する（任意）</h2>
@@ -480,7 +516,7 @@ const els = {
   front:$("front"), avoid:$("avoid"), together:$("together"),
   balance:$("balance"), alternate:$("alternate"), genderBtn:$("genderBtn"),
   prefBtn:$("prefBtn"), prevNeighbor:$("prevNeighbor"), prevSeat:$("prevSeat"),
-  groupShape:$("groupShape"), printMode:$("printMode"), seats:$("seats"), status:$("status"), statusText:$("statusText"),
+  printMode:$("printMode"), seats:$("seats"), status:$("status"), statusText:$("statusText"),
   violations:$("violations"), error:$("error"), undo:$("undoBtn")
 };
 const STORE_KEY = "seat-shuffle-prototype-v1";
@@ -489,6 +525,8 @@ let locked = new Set(); // seat indexes fixed during shuffle
 let selected = -1;
 let history = [];
 let gender = {}; // student number -> "m" | "f"
+let groupSize = 4;  // 班の人数（奇数可）
+let groupCols = 2;  // 班の横幅（列数）
 let prefs = {};  // student number -> "front" | "back" | "noedge" | "center"
 let names = {};  // student number -> name
 let prevArrangement = null; // previous seating, same shape
@@ -544,7 +582,7 @@ function readConditions(){
     avoid:avoid.values, together:together.values,
     balance: els.balance.checked && females.size>0 && males.size>0,
     alternate: els.alternate.checked && females.size>0 && males.size>0,
-    prefs, groupShape: parseInt(els.groupShape.value,10)||4,
+    prefs, groupSize, groupCols,
     prevNeighbor: els.prevNeighbor.checked && Array.isArray(prevArrangement),
     prevSeat: els.prevSeat.checked && Array.isArray(prevArrangement),
     errors
@@ -565,18 +603,36 @@ function manhattan(a,b,cols){
   const [ra,ca]=rc(a,cols), [rb,cb]=rc(b,cols);
   return Math.abs(ra-rb)+Math.abs(ca-cb);
 }
-function blocks(cols, rows, shape=4){
-  const bh = shape===6 ? 3 : shape===2 ? 1 : 2;
-  const bw = 2;
-  const out=[];
-  for(let r=0;r<rows;r+=bh) for(let c=0;c<cols;c+=bw){
-    const cells=[];
-    for(let dr=0;dr<bh;dr++) for(let dc=0;dc<bw;dc++){
-      if(r+dr<rows && c+dc<cols) cells.push((r+dr)*cols+(c+dc));
+function blocks(cols, rows, size=4, gcols=2){
+  const bw = Math.max(1, Math.min(gcols, size, cols));
+  const bh = Math.ceil(size / bw);
+  const rects = [];  // [band][colBand] -> cells (row-major)
+  for(let r=0;r<rows;r+=bh){
+    const band = [];
+    for(let c=0;c<cols;c+=bw){
+      const cells=[];
+      for(let dr=0;dr<bh;dr++) for(let dc=0;dc<bw;dc++){
+        if(r+dr<rows && c+dc<cols) cells.push((r+dr)*cols+(c+dc));
+      }
+      band.push(cells);
     }
-    out.push(cells);
+    rects.push(band);
   }
-  return out;
+  const groups = rects.flat().map(cells => cells.slice(0, size));
+  const idx = (b, cb) => b * rects[0].length + cb;
+  rects.forEach((band, b) => band.forEach((cells, cb) => {
+    const leftover = cells.slice(size);
+    if(!leftover.length) return;
+    // 余った席は上下（なければ左右）の班に入れる
+    let target = null;
+    if(b+1 < rects.length) target = idx(b+1, cb);
+    else if(b-1 >= 0) target = idx(b-1, cb);
+    else if(cb+1 < band.length) target = idx(b, cb+1);
+    else if(cb-1 >= 0) target = idx(b, cb-1);
+    else target = idx(b, cb);
+    groups[target].push(...leftover);
+  }));
+  return groups;
 }
 
 let prevPairsCache = {src:null, key:"", pairs:null};
@@ -622,9 +678,9 @@ function evaluate(arr, cond){
   }
   if(cond.balance){
     total++;
-    const counts = blocks(cols,rows,cond.groupShape).map(cells =>
+    const counts = blocks(cols,rows,cond.groupSize,cond.groupCols).map(cells =>
       cells.filter(i => arr[i]>0 && cond.groupA.has(arr[i])).length);
-    const sizes = blocks(cols,rows,cond.groupShape).map(cells => cells.filter(i=>arr[i]>0).length);
+    const sizes = blocks(cols,rows,cond.groupSize,cond.groupCols).map(cells => cells.filter(i=>arr[i]>0).length);
     const totalA = cond.groupA.size;
     const totalStudents = arr.filter(v=>v>0).length;
     let dev = 0;
@@ -634,8 +690,8 @@ function evaluate(arr, cond){
     });
     penalty += dev * 22;
     const occupied = counts.filter((c,i)=>sizes[i]>0);
-    const spread = Math.max(...occupied) - Math.min(...occupied);
-    if(spread<=1) ok++;
+    const maxDev = Math.max(...counts.map((c,i)=> sizes[i]>0 && totalStudents ? Math.abs(c - totalA*sizes[i]/totalStudents) : 0));
+    if(maxDev<=1.01) ok++;
     else problems.push("班ごとの女子が "+Math.min(...occupied)+"〜"+Math.max(...occupied)+"人で偏っています");
   }
   if(cond.alternate){
@@ -739,22 +795,21 @@ function render(pop=false){
   const {cols, rows} = dims();
   const cond = readConditions();
   const tracks=[];
-  for(let c=0;c<cols;c++){ tracks.push("1fr"); if(c%2===1 && c<cols-1) tracks.push("16px"); }
+  for(let c=0;c<cols;c++){ tracks.push("1fr"); if((c+1)%groupCols===0 && c<cols-1) tracks.push("16px"); }
   els.seats.style.gridTemplateColumns = tracks.join(" ");
   els.seats.style.gridTemplateRows = "repeat("+rows+", 1fr)";
   els.seats.innerHTML = "";
   arrangement.forEach((v,i)=>{
     const [r,c] = rc(i, cols);
     const seat = document.createElement("div");
-    const shape = parseInt(els.groupShape.value,10)||4;
-    const bh = shape===6 ? 3 : shape===2 ? 1 : 2;
+    const bh = Math.ceil(groupSize / groupCols);
     seat.className = "seat"
-      + (((Math.floor(r/bh)+Math.floor(c/2))%2===1) ? " block-alt" : "")
+      + (((Math.floor(r/bh)+Math.floor(c/groupCols))%2===1) ? " block-alt" : "")
       + (v===0 ? " empty" : "")
       + (i===selected ? " selected" : "")
       + (locked.has(i) ? " locked" : "")
       + (pop && v>0 ? " pop" : "");
-    seat.style.gridColumn = String(c + 1 + Math.floor(c/2));
+    seat.style.gridColumn = String(c + 1 + Math.floor(c/groupCols));
     seat.tabIndex = 0;
     seat.setAttribute("role","button");
     seat.setAttribute("aria-label", v>0 ? v+"番の席" : "空席");
@@ -780,7 +835,7 @@ function render(pop=false){
       ["#E0D2F7","#A98FE0"],["#FFD2B8","#F59A5C"],["#BFEDE4","#3FBFA8"],["#F7E79B","#E3C93F"],
       ["#CFE0F7","#7FA8E0"],["#F6CACA","#E07F7F"]
     ];
-    const blockList = blocks(cols, rows, shape);
+    const blockList = blocks(cols, rows, groupSize, groupCols);
     const myBlock = blockList.findIndex(cells=>cells.includes(i));
     if(myBlock>=0){
       const [bg, badgeBg] = GROUP_COLORS[myBlock % GROUP_COLORS.length];
@@ -900,7 +955,7 @@ function save(){
       gender, prefs, names, prevArrangement,
       balance:els.balance.checked, alternate:els.alternate.checked,
       prevNeighbor:els.prevNeighbor.checked, prevSeat:els.prevSeat.checked,
-      groupShape:els.groupShape.value, printMode:els.printMode.value,
+      groupSize, groupCols, printMode:els.printMode.value,
       arrangement, locked:[...locked]
     }));
   }catch(e){ /* storage unavailable */ }
@@ -917,7 +972,9 @@ function restore(){
     els.alternate.checked = s.alternate!==false;
     els.prevNeighbor.checked = s.prevNeighbor!==false;
     els.prevSeat.checked = s.prevSeat!==false;
-    if(s.groupShape) els.groupShape.value = s.groupShape;
+    if(s.groupSize) groupSize = Math.max(2, Math.min(9, s.groupSize|0));
+    if(s.groupCols) groupCols = Math.max(1, Math.min(groupSize, s.groupCols|0));
+    else if(s.groupShape){ groupSize = parseInt(s.groupShape,10)||4; groupCols = 2; }
     if(s.printMode) els.printMode.value = s.printMode;
     if(s.prefs && typeof s.prefs==="object") prefs = s.prefs;
     if(s.names && typeof s.names==="object") names = s.names;
@@ -970,6 +1027,7 @@ $("sampleBtn").addEventListener("click", ()=>{
   els.balance.checked=true; els.alternate.checked=true;
   els.prevNeighbor.checked=true; els.prevSeat.checked=true;
   prefs = {8:"back", 11:"center", 21:"noedge"};
+  groupSize = 4; groupCols = 2; refreshGroupBtn();
   prevArrangement = Array.from({length:36},(_,i)=> i<32 ? i+1 : 0);
   rebuildSequential();
   const cond = readConditions();
@@ -1120,8 +1178,68 @@ $("savePrevBtn").addEventListener("click", ()=>{
   input.addEventListener("change", ()=>{ updateStatus(); save(); });
 });
 
-// ---- 班の形・印刷表示 ----
-els.groupShape.addEventListener("change", ()=>{ render(); updateStatus(); save(); });
+// ---- 班の設定・印刷表示 ----
+function groupShapeLabel(){
+  if(groupCols===1) return "縦1列";
+  if(groupCols===groupSize) return "横1列";
+  return groupCols+"列";
+}
+function refreshGroupBtn(){
+  $("groupBtn").textContent = groupSize+"人班・"+groupShapeLabel();
+}
+function renderGroupSettings(){
+  $("groupSizeValue").textContent = groupSize+"人";
+  $("groupColsValue").textContent = groupShapeLabel();
+  document.querySelectorAll("[data-group-cols]").forEach(btn=>{
+    const v = btn.dataset.groupCols;
+    const cols = v==="row" ? groupSize : parseInt(v,10);
+    btn.classList.toggle("active", cols===groupCols);
+    btn.disabled = cols>groupSize;
+    btn.style.opacity = cols>groupSize ? ".4" : "";
+  });
+  const bw = groupCols, bh = Math.ceil(groupSize/bw);
+  const prev = $("groupPreview");
+  prev.style.gridTemplateColumns = "repeat("+bw+", 52px)";
+  prev.innerHTML = "";
+  for(let i=0;i<bw*bh;i++){
+    const cell = document.createElement("div");
+    cell.className = "cell" + (i<groupSize ? "" : " leftover");
+    cell.textContent = i<groupSize ? "席" : "余り";
+    prev.appendChild(cell);
+  }
+  const {n, cols, rows} = dims();
+  const list = blocks(cols, rows, groupSize, groupCols);
+  const sizes = list.map(cells=>cells.length);
+  const minS = Math.min(...sizes), maxS = Math.max(...sizes);
+  $("groupSummary").innerHTML =
+    "いまの教室（"+cols+"列×"+rows+"行・"+n+"人）では <b>"+list.length+"班</b> になります" +
+    (minS===maxS ? "（1班 "+minS+"席）" : "（席の数に合わせて1班 "+minS+"〜"+maxS+"席）") +
+    (bw*bh>groupSize ? "<br>斜線の「余り」の席は、上下の班に入ります" : "");
+  refreshGroupBtn();
+}
+function applyGroupSettings(){
+  groupSize = Math.max(2, Math.min(9, groupSize));
+  groupCols = Math.max(1, Math.min(groupSize, groupCols));
+  renderGroupSettings(); render(); updateStatus(); save();
+}
+$("groupBtn").addEventListener("click", ()=>{
+  renderGroupSettings();
+  $("groupModal").classList.add("open");
+});
+$("groupSizeMinus").addEventListener("click", ()=>{ groupSize--; applyGroupSettings(); });
+$("groupSizePlus").addEventListener("click", ()=>{ groupSize++; applyGroupSettings(); });
+$("groupColsMinus").addEventListener("click", ()=>{ groupCols--; applyGroupSettings(); });
+$("groupColsPlus").addEventListener("click", ()=>{ groupCols++; applyGroupSettings(); });
+document.querySelectorAll("[data-group-cols]").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    groupCols = btn.dataset.groupCols==="row" ? groupSize : parseInt(btn.dataset.groupCols,10);
+    applyGroupSettings();
+  });
+});
+$("groupClose").addEventListener("click", ()=>$("groupModal").classList.remove("open"));
+$("groupModal").addEventListener("click", ev=>{
+  if(ev.target.id==="groupModal") ev.target.classList.remove("open");
+});
 function applyPrintMode(){
   document.body.dataset.printMode = els.printMode.value;
 }
@@ -1179,7 +1297,7 @@ function renderReveal(popIndex=-1){
   const {cols, rows} = dims();
   const wrap = $("revealSeats");
   const tracks=[];
-  for(let c=0;c<cols;c++){ tracks.push("1fr"); if(c%2===1 && c<cols-1) tracks.push("18px"); }
+  for(let c=0;c<cols;c++){ tracks.push("1fr"); if((c+1)%groupCols===0 && c<cols-1) tracks.push("18px"); }
   wrap.style.gridTemplateColumns = tracks.join(" ");
   wrap.style.gridTemplateRows = "repeat("+rows+", 1fr)";
   wrap.innerHTML = "";
@@ -1187,7 +1305,7 @@ function renderReveal(popIndex=-1){
   arrangement.forEach((v,i)=>{
     const [,c] = rc(i, cols);
     const seat = document.createElement("div");
-    seat.style.gridColumn = String(c + 1 + Math.floor(c/2));
+    seat.style.gridColumn = String(c + 1 + Math.floor(c/groupCols));
     if(v===0){
       seat.className = "reveal-seat empty";
     }else if(shownSeats.has(i)){
@@ -1257,6 +1375,7 @@ document.addEventListener("keydown", ev=>{
   if(ev.key==="Escape"){
     $("prefModal").classList.remove("open");
     $("namesModal").classList.remove("open");
+    $("groupModal").classList.remove("open");
     stopRevealAuto();
     $("reveal").classList.remove("open");
   }
@@ -1267,7 +1386,7 @@ document.addEventListener("keydown", ev=>{
 });
 
 if(!restore()) rebuildSequential();
-refreshGenderBtn(); refreshPrefBtn(); refreshPrevBtn(); refreshNamesBtn(); applyPrintMode();
+refreshGenderBtn(); refreshPrefBtn(); refreshPrevBtn(); refreshNamesBtn(); refreshGroupBtn(); applyPrintMode();
 render();
 updateStatus();
 </script>
