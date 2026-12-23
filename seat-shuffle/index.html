@@ -171,6 +171,17 @@
   .group-preview .cell{width:52px;height:44px;border:2.5px solid var(--navy);border-radius:10px;background:#BFEDE4;display:grid;place-items:center;font-weight:900;color:var(--navy)}
   .group-preview .cell.leftover{background:repeating-linear-gradient(45deg,#EFE9DA 0 6px,#E2D9C4 6px 12px);color:#7A6A45}
   .group-summary{font-weight:800;color:var(--muted);font-size:13.5px;line-height:1.7;text-align:center;margin-bottom:14px}
+  .group-modal{max-width:760px}
+  .group-palette{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+  .group-chip{border:2.5px solid var(--navy);border-radius:999px;padding:5px 12px;font-weight:900;color:var(--navy);cursor:pointer;font-size:14px}
+  .group-chip.active{box-shadow:0 0 0 3px var(--navy) inset,0 3px 0 rgba(30,58,95,.3)}
+  .group-board{background:var(--teal-dark);color:#fff;font-weight:900;text-align:center;border-radius:10px;padding:6px;margin-bottom:8px;letter-spacing:.4em}
+  .group-grid{display:grid;gap:6px;margin-bottom:10px;touch-action:none}
+  .group-grid button{border:2.5px solid var(--navy);border-radius:10px;min-height:40px;font-weight:900;font-size:16px;color:var(--navy);cursor:pointer;padding:2px}
+  .group-grid button small{display:block;font-size:10px;font-weight:800;color:rgba(30,58,95,.65)}
+  .group-auto{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-items:end;margin-top:14px}
+  .group-auto .stepper{margin:4px 0}
+  .group-auto .preset-row{margin:4px 0}
   .btn-row .btn{padding:8px 4px;font-size:13px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   select{width:100%;margin-top:4px;border:2.5px solid var(--navy);border-radius:10px;padding:6px 8px;font-size:14px;font-family:inherit;font-weight:700;color:var(--ink);background:#FFFDF7}
@@ -453,29 +464,41 @@
 </div>
 
 <div class="modal-backdrop" id="groupModal" role="dialog" aria-modal="true" aria-labelledby="groupTitle">
-  <div class="modal">
+  <div class="modal group-modal">
     <h2 id="groupTitle">班の設定</h2>
-    <p>班の人数と、班の形（配置）を選べます。奇数の人数でも大丈夫です。</p>
-    <label class="field">班の人数</label>
-    <div class="stepper">
-      <button type="button" id="groupSizeMinus" aria-label="人数を減らす">−</button>
-      <div class="stepper-value" id="groupSizeValue">4人</div>
-      <button type="button" id="groupSizePlus" aria-label="人数を増やす">＋</button>
+    <p>班の色を選んで、席をポチポチ押すとその班に変わります。なぞっても塗れます。</p>
+    <div class="group-palette" id="groupPalette"></div>
+    <div class="btn-row">
+      <button class="btn" id="groupAdd" type="button">＋ 班を増やす</button>
+      <button class="btn" id="groupRemove" type="button">選んだ班を消す</button>
     </div>
-    <label class="field">班の形（横に何列並べるか）</label>
-    <div class="preset-row">
-      <button class="btn" type="button" data-group-cols="row">横1列</button>
-      <button class="btn" type="button" data-group-cols="2">2列</button>
-      <button class="btn" type="button" data-group-cols="3">3列</button>
-      <button class="btn" type="button" data-group-cols="1">縦1列</button>
-    </div>
-    <div class="stepper">
-      <button type="button" id="groupColsMinus" aria-label="列数を減らす">−</button>
-      <div class="stepper-value" id="groupColsValue">2列</div>
-      <button type="button" id="groupColsPlus" aria-label="列数を増やす">＋</button>
-    </div>
-    <div class="group-preview" id="groupPreview"></div>
+    <div class="group-board">黒　板</div>
+    <div class="group-grid" id="groupGrid"></div>
     <div class="group-summary" id="groupSummary"></div>
+    <label class="field">自動で分ける（人数と形から）</label>
+    <div class="group-auto">
+      <div>
+        <label class="field">班の人数（奇数もOK）</label>
+        <div class="stepper">
+          <button type="button" id="groupSizeMinus" aria-label="人数を減らす">−</button>
+          <div class="stepper-value" id="groupSizeValue">4人</div>
+          <button type="button" id="groupSizePlus" aria-label="人数を増やす">＋</button>
+        </div>
+      </div>
+      <div>
+        <label class="field">班の形</label>
+        <div class="preset-row">
+          <button class="btn" type="button" data-group-cols="row">横1列</button>
+          <button class="btn" type="button" data-group-cols="2">2列</button>
+          <button class="btn" type="button" data-group-cols="3">3列</button>
+          <button class="btn" type="button" data-group-cols="1">縦1列</button>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="groupAuto" type="button">この形で自動で分ける</button>
+      <button class="btn" id="groupReset" type="button">自動の班分けに戻す</button>
+    </div>
     <div class="modal-actions">
       <button class="btn btn-teal" id="groupClose" type="button">決定</button>
     </div>
@@ -527,6 +550,7 @@ let history = [];
 let gender = {}; // student number -> "m" | "f"
 let groupSize = 4;  // 班の人数（奇数可）
 let groupCols = 2;  // 班の横幅（列数）
+let customGroups = null;  // 手動の班分け（席ごとの班番号）。nullなら自動
 let prefs = {};  // student number -> "front" | "back" | "noedge" | "center"
 let names = {};  // student number -> name
 let prevArrangement = null; // previous seating, same shape
@@ -582,7 +606,7 @@ function readConditions(){
     avoid:avoid.values, together:together.values,
     balance: els.balance.checked && females.size>0 && males.size>0,
     alternate: els.alternate.checked && females.size>0 && males.size>0,
-    prefs, groupSize, groupCols,
+    prefs, groupSize, groupCols, customGroups: Array.isArray(customGroups) ? customGroups.slice() : null,
     prevNeighbor: els.prevNeighbor.checked && Array.isArray(prevArrangement),
     prevSeat: els.prevSeat.checked && Array.isArray(prevArrangement),
     errors
@@ -602,6 +626,19 @@ function chebyshev(a,b,cols){
 function manhattan(a,b,cols){
   const [ra,ca]=rc(a,cols), [rb,cb]=rc(b,cols);
   return Math.abs(ra-rb)+Math.abs(ca-cb);
+}
+const GROUP_COLORS = [
+  ["#FFE1A8","#F8C942"],["#CDEAC0","#7FC96B"],["#BFE3F2","#5FB4D9"],["#F9CFDC","#F28BB4"],
+  ["#E0D2F7","#A98FE0"],["#FFD2B8","#F59A5C"],["#BFEDE4","#3FBFA8"],["#F7E79B","#E3C93F"],
+  ["#CFE0F7","#7FA8E0"],["#F6CACA","#E07F7F"]
+];
+function groupList(cols, rows, size=groupSize, gcols=groupCols, custom=customGroups){
+  if(Array.isArray(custom) && custom.length===cols*rows){
+    const byId = new Map();
+    custom.forEach((id,i)=>{ if(!byId.has(id)) byId.set(id,[]); byId.get(id).push(i); });
+    return [...byId.entries()].sort((a,b)=>a[0]-b[0]).map(([,cells])=>cells);
+  }
+  return blocks(cols, rows, size, gcols);
 }
 function blocks(cols, rows, size=4, gcols=2){
   const bw = Math.max(1, Math.min(gcols, size, cols));
@@ -678,9 +715,9 @@ function evaluate(arr, cond){
   }
   if(cond.balance){
     total++;
-    const counts = blocks(cols,rows,cond.groupSize,cond.groupCols).map(cells =>
+    const counts = groupList(cols,rows,cond.groupSize,cond.groupCols,cond.customGroups).map(cells =>
       cells.filter(i => arr[i]>0 && cond.groupA.has(arr[i])).length);
-    const sizes = blocks(cols,rows,cond.groupSize,cond.groupCols).map(cells => cells.filter(i=>arr[i]>0).length);
+    const sizes = groupList(cols,rows,cond.groupSize,cond.groupCols,cond.customGroups).map(cells => cells.filter(i=>arr[i]>0).length);
     const totalA = cond.groupA.size;
     const totalStudents = arr.filter(v=>v>0).length;
     let dev = 0;
@@ -795,7 +832,8 @@ function render(pop=false){
   const {cols, rows} = dims();
   const cond = readConditions();
   const tracks=[];
-  for(let c=0;c<cols;c++){ tracks.push("1fr"); if((c+1)%groupCols===0 && c<cols-1) tracks.push("16px"); }
+  const aisleEvery = Array.isArray(customGroups) ? 0 : groupCols;
+  for(let c=0;c<cols;c++){ tracks.push("1fr"); if(aisleEvery && (c+1)%aisleEvery===0 && c<cols-1) tracks.push("16px"); }
   els.seats.style.gridTemplateColumns = tracks.join(" ");
   els.seats.style.gridTemplateRows = "repeat("+rows+", 1fr)";
   els.seats.innerHTML = "";
@@ -809,7 +847,7 @@ function render(pop=false){
       + (i===selected ? " selected" : "")
       + (locked.has(i) ? " locked" : "")
       + (pop && v>0 ? " pop" : "");
-    seat.style.gridColumn = String(c + 1 + Math.floor(c/groupCols));
+    seat.style.gridColumn = String(c + 1 + (aisleEvery ? Math.floor(c/aisleEvery) : 0));
     seat.tabIndex = 0;
     seat.setAttribute("role","button");
     seat.setAttribute("aria-label", v>0 ? v+"番の席" : "空席");
@@ -830,12 +868,7 @@ function render(pop=false){
     seat.appendChild(main);
     const tags = document.createElement("div");
     tags.className = "tags";
-    const GROUP_COLORS = [
-      ["#FFE1A8","#F8C942"],["#CDEAC0","#7FC96B"],["#BFE3F2","#5FB4D9"],["#F9CFDC","#F28BB4"],
-      ["#E0D2F7","#A98FE0"],["#FFD2B8","#F59A5C"],["#BFEDE4","#3FBFA8"],["#F7E79B","#E3C93F"],
-      ["#CFE0F7","#7FA8E0"],["#F6CACA","#E07F7F"]
-    ];
-    const blockList = blocks(cols, rows, groupSize, groupCols);
+    const blockList = groupList(cols, rows);
     const myBlock = blockList.findIndex(cells=>cells.includes(i));
     if(myBlock>=0){
       const [bg, badgeBg] = GROUP_COLORS[myBlock % GROUP_COLORS.length];
@@ -955,7 +988,7 @@ function save(){
       gender, prefs, names, prevArrangement,
       balance:els.balance.checked, alternate:els.alternate.checked,
       prevNeighbor:els.prevNeighbor.checked, prevSeat:els.prevSeat.checked,
-      groupSize, groupCols, printMode:els.printMode.value,
+      groupSize, groupCols, customGroups, printMode:els.printMode.value,
       arrangement, locked:[...locked]
     }));
   }catch(e){ /* storage unavailable */ }
@@ -975,6 +1008,7 @@ function restore(){
     if(s.groupSize) groupSize = Math.max(2, Math.min(9, s.groupSize|0));
     if(s.groupCols) groupCols = Math.max(1, Math.min(groupSize, s.groupCols|0));
     else if(s.groupShape){ groupSize = parseInt(s.groupShape,10)||4; groupCols = 2; }
+    if(Array.isArray(s.customGroups)) customGroups = s.customGroups;
     if(s.printMode) els.printMode.value = s.printMode;
     if(s.prefs && typeof s.prefs==="object") prefs = s.prefs;
     if(s.names && typeof s.names==="object") names = s.names;
@@ -1027,7 +1061,7 @@ $("sampleBtn").addEventListener("click", ()=>{
   els.balance.checked=true; els.alternate.checked=true;
   els.prevNeighbor.checked=true; els.prevSeat.checked=true;
   prefs = {8:"back", 11:"center", 21:"noedge"};
-  groupSize = 4; groupCols = 2; refreshGroupBtn();
+  groupSize = 4; groupCols = 2; customGroups = null; refreshGroupBtn();
   prevArrangement = Array.from({length:36},(_,i)=> i<32 ? i+1 : 0);
   rebuildSequential();
   const cond = readConditions();
@@ -1057,6 +1091,7 @@ $("copyBtn").addEventListener("click", async ()=>{
 [els.count, els.cols, els.rows].forEach(input=>{
   input.addEventListener("change", ()=>{
     if(!validateShape()){ render(); return; }
+    customGroups = null; refreshGroupBtn();
     rebuildSequential();
     refreshGenderBtn(); refreshPrefBtn(); refreshPrevBtn();
     render(); updateStatus(); save();
@@ -1185,11 +1220,23 @@ function groupShapeLabel(){
   return groupCols+"列";
 }
 function refreshGroupBtn(){
-  $("groupBtn").textContent = groupSize+"人班・"+groupShapeLabel();
+  if(Array.isArray(customGroups)){
+    const count = new Set(customGroups).size;
+    $("groupBtn").textContent = "手動（"+count+"班）";
+  }else{
+    $("groupBtn").textContent = groupSize+"人班・"+groupShapeLabel();
+  }
+}
+let draftGroups = null;   // 設定画面で編集中の班分け
+let brushGroup = 0;       // 選んでいる班（色）
+let draftDirty = false;
+function assignmentFromList(list, total){
+  const out = new Array(total).fill(0);
+  list.forEach((cells,id)=>cells.forEach(i=>{ out[i]=id; }));
+  return out;
 }
 function renderGroupSettings(){
   $("groupSizeValue").textContent = groupSize+"人";
-  $("groupColsValue").textContent = groupShapeLabel();
   document.querySelectorAll("[data-group-cols]").forEach(btn=>{
     const v = btn.dataset.groupCols;
     const cols = v==="row" ? groupSize : parseInt(v,10);
@@ -1197,48 +1244,119 @@ function renderGroupSettings(){
     btn.disabled = cols>groupSize;
     btn.style.opacity = cols>groupSize ? ".4" : "";
   });
-  const bw = groupCols, bh = Math.ceil(groupSize/bw);
-  const prev = $("groupPreview");
-  prev.style.gridTemplateColumns = "repeat("+bw+", 52px)";
-  prev.innerHTML = "";
-  for(let i=0;i<bw*bh;i++){
-    const cell = document.createElement("div");
-    cell.className = "cell" + (i<groupSize ? "" : " leftover");
-    cell.textContent = i<groupSize ? "席" : "余り";
-    prev.appendChild(cell);
+  const {cols, rows} = dims();
+  if(!Array.isArray(draftGroups) || draftGroups.length!==cols*rows){
+    draftGroups = assignmentFromList(groupList(cols, rows), cols*rows);
   }
-  const {n, cols, rows} = dims();
-  const list = blocks(cols, rows, groupSize, groupCols);
-  const sizes = list.map(cells=>cells.length);
-  const minS = Math.min(...sizes), maxS = Math.max(...sizes);
-  $("groupSummary").innerHTML =
-    "いまの教室（"+cols+"列×"+rows+"行・"+n+"人）では <b>"+list.length+"班</b> になります" +
-    (minS===maxS ? "（1班 "+minS+"席）" : "（席の数に合わせて1班 "+minS+"〜"+maxS+"席）") +
-    (bw*bh>groupSize ? "<br>斜線の「余り」の席は、上下の班に入ります" : "");
+  const ids = [...new Set(draftGroups)].sort((a,b)=>a-b);
+  if(!ids.includes(brushGroup)) brushGroup = ids[0] ?? 0;
+  // パレット
+  const palette = $("groupPalette");
+  palette.innerHTML = "";
+  ids.forEach(id=>{
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "group-chip" + (id===brushGroup ? " active" : "");
+    chip.style.background = GROUP_COLORS[id % GROUP_COLORS.length][1];
+    const count = draftGroups.filter(g=>g===id).length;
+    chip.textContent = (id+1)+"班（"+count+"席）";
+    chip.addEventListener("click", ()=>{ brushGroup = id; renderGroupSettings(); });
+    palette.appendChild(chip);
+  });
+  // 全体の座席グリッド
+  const grid = $("groupGrid");
+  grid.style.gridTemplateColumns = "repeat("+cols+", 1fr)";
+  grid.innerHTML = "";
+  draftGroups.forEach((id,i)=>{
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.style.background = GROUP_COLORS[id % GROUP_COLORS.length][0];
+    const student = arrangement[i];
+    cell.innerHTML = (id+1)+"班" + (student>0 ? "<small>"+student+"番</small>" : "<small>空席</small>");
+    const paint = ()=>{
+      if(draftGroups[i]===brushGroup) return;
+      draftGroups[i] = brushGroup;
+      draftDirty = true;
+      customGroups = draftGroups.slice();
+      renderGroupSettings(); render(); updateStatus(); save();
+    };
+    cell.addEventListener("pointerdown", ev=>{ ev.preventDefault(); paint(); });
+    cell.addEventListener("pointerenter", ev=>{ if(ev.buttons) paint(); });
+    grid.appendChild(cell);
+  });
+  $("groupSummary").textContent = ids.length+"班に分かれています。席を押すと、選んだ班の色に変わります。";
   refreshGroupBtn();
 }
-function applyGroupSettings(){
-  groupSize = Math.max(2, Math.min(9, groupSize));
-  groupCols = Math.max(1, Math.min(groupSize, groupCols));
-  renderGroupSettings(); render(); updateStatus(); save();
+function normalizeDraft(){
+  if(!Array.isArray(draftGroups)) return;
+  const order = [...new Set(draftGroups)].sort((a,b)=>a-b);
+  const remap = new Map(order.map((id,i)=>[id,i]));
+  draftGroups = draftGroups.map(id=>remap.get(id));
+  brushGroup = remap.get(brushGroup) ?? 0;
+  if(draftDirty) customGroups = draftGroups.slice();
+}
+function closeGroupModal(){
+  normalizeDraft();
+  draftDirty = false;
+  $("groupModal").classList.remove("open");
+  render(); updateStatus(); save(); refreshGroupBtn();
 }
 $("groupBtn").addEventListener("click", ()=>{
+  const {cols, rows} = dims();
+  draftGroups = assignmentFromList(groupList(cols, rows), cols*rows);
+  brushGroup = 0; draftDirty = false;
   renderGroupSettings();
   $("groupModal").classList.add("open");
 });
-$("groupSizeMinus").addEventListener("click", ()=>{ groupSize--; applyGroupSettings(); });
-$("groupSizePlus").addEventListener("click", ()=>{ groupSize++; applyGroupSettings(); });
-$("groupColsMinus").addEventListener("click", ()=>{ groupCols--; applyGroupSettings(); });
-$("groupColsPlus").addEventListener("click", ()=>{ groupCols++; applyGroupSettings(); });
+$("groupAdd").addEventListener("click", ()=>{
+  const ids = [...new Set(draftGroups)];
+  brushGroup = (ids.length ? Math.max(...ids) : -1) + 1;
+  // 新しい班は、まず選んだ状態にして席を押してもらう
+  const palette = $("groupPalette");
+  renderGroupSettings();
+  const chip = document.createElement("button");
+  chip.type = "button";
+  chip.className = "group-chip active";
+  chip.style.background = GROUP_COLORS[brushGroup % GROUP_COLORS.length][1];
+  chip.textContent = (brushGroup+1)+"班（0席）";
+  palette.appendChild(chip);
+  $("groupSummary").textContent = (brushGroup+1)+"班を作りました。入れたい席を押してください。";
+});
+$("groupRemove").addEventListener("click", ()=>{
+  const ids = [...new Set(draftGroups)].sort((a,b)=>a-b);
+  if(ids.length<=1) return;
+  const target = ids.find(id=>id!==brushGroup);
+  draftGroups = draftGroups.map(id=> id===brushGroup ? target : id);
+  brushGroup = target;
+  draftDirty = true;
+  customGroups = draftGroups.slice();
+  renderGroupSettings(); render(); updateStatus(); save();
+});
+$("groupAuto").addEventListener("click", ()=>{
+  const {cols, rows} = dims();
+  draftGroups = assignmentFromList(blocks(cols, rows, groupSize, groupCols), cols*rows);
+  brushGroup = 0; draftDirty = true;
+  customGroups = draftGroups.slice();
+  renderGroupSettings(); render(); updateStatus(); save();
+});
+$("groupReset").addEventListener("click", ()=>{
+  customGroups = null; draftDirty = false;
+  const {cols, rows} = dims();
+  draftGroups = assignmentFromList(blocks(cols, rows, groupSize, groupCols), cols*rows);
+  brushGroup = 0;
+  renderGroupSettings(); render(); updateStatus(); save();
+});
+$("groupSizeMinus").addEventListener("click", ()=>{ groupSize = Math.max(2, groupSize-1); groupCols = Math.min(groupCols, groupSize); renderGroupSettings(); save(); });
+$("groupSizePlus").addEventListener("click", ()=>{ groupSize = Math.min(9, groupSize+1); renderGroupSettings(); save(); });
 document.querySelectorAll("[data-group-cols]").forEach(btn=>{
   btn.addEventListener("click", ()=>{
     groupCols = btn.dataset.groupCols==="row" ? groupSize : parseInt(btn.dataset.groupCols,10);
-    applyGroupSettings();
+    renderGroupSettings(); save();
   });
 });
-$("groupClose").addEventListener("click", ()=>$("groupModal").classList.remove("open"));
+$("groupClose").addEventListener("click", closeGroupModal);
 $("groupModal").addEventListener("click", ev=>{
-  if(ev.target.id==="groupModal") ev.target.classList.remove("open");
+  if(ev.target.id==="groupModal") closeGroupModal();
 });
 function applyPrintMode(){
   document.body.dataset.printMode = els.printMode.value;
@@ -1297,7 +1415,8 @@ function renderReveal(popIndex=-1){
   const {cols, rows} = dims();
   const wrap = $("revealSeats");
   const tracks=[];
-  for(let c=0;c<cols;c++){ tracks.push("1fr"); if((c+1)%groupCols===0 && c<cols-1) tracks.push("18px"); }
+  const aisleEvery = Array.isArray(customGroups) ? 0 : groupCols;
+  for(let c=0;c<cols;c++){ tracks.push("1fr"); if(aisleEvery && (c+1)%aisleEvery===0 && c<cols-1) tracks.push("18px"); }
   wrap.style.gridTemplateColumns = tracks.join(" ");
   wrap.style.gridTemplateRows = "repeat("+rows+", 1fr)";
   wrap.innerHTML = "";
@@ -1305,7 +1424,7 @@ function renderReveal(popIndex=-1){
   arrangement.forEach((v,i)=>{
     const [,c] = rc(i, cols);
     const seat = document.createElement("div");
-    seat.style.gridColumn = String(c + 1 + Math.floor(c/groupCols));
+    seat.style.gridColumn = String(c + 1 + (aisleEvery ? Math.floor(c/aisleEvery) : 0));
     if(v===0){
       seat.className = "reveal-seat empty";
     }else if(shownSeats.has(i)){
