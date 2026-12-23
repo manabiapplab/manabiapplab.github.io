@@ -165,7 +165,7 @@
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   select{width:100%;margin-top:4px;border:2.5px solid var(--navy);border-radius:10px;padding:6px 8px;font-size:14px;font-family:inherit;font-weight:700;color:var(--ink);background:#FFFDF7}
   .seat .name{font-size:13.5px;font-weight:800;color:var(--muted);line-height:1.15;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .group-badge{font-size:10px;font-weight:900;color:var(--teal-dark);background:var(--mint);border:1.5px solid var(--navy);border-radius:999px;padding:0 5px;line-height:1.45;white-space:nowrap;flex:none}
+  .group-badge{position:absolute;top:3px;left:4px;font-size:10.5px;font-weight:900;color:var(--navy);background:var(--mint);border:1.5px solid var(--navy);border-radius:999px;padding:0 6px;line-height:1.45;white-space:nowrap}
   .tag-pref{background:var(--peach);color:#8A4A12}
   .chip.pref-front{background:#FFF3D6}.chip.pref-back{background:#E4E0F5}
   .chip.pref-noedge{background:var(--mint)}.chip.pref-center{background:var(--peach)}
@@ -188,8 +188,8 @@
   .reveal-count{font-weight:900;color:var(--navy);font-size:16px}
   .seat.empty{border-style:dashed;background:#FAF6EC;cursor:pointer;justify-content:center;padding-top:4px}
   .seat.empty .num{font-size:13px;color:#64788F;font-weight:800}
-  .seat.selected{background:var(--peach);box-shadow:0 0 0 3px var(--orange) inset}
-  .seat.locked{background:#FFF3D6}
+  .seat.selected{box-shadow:0 0 0 4px var(--orange) inset}
+  .seat.locked{box-shadow:0 0 0 3px #E8A33D inset}
   .lock-btn{
     position:absolute;top:2px;right:2px;width:19px;height:19px;border-radius:7px;
     border:2px solid transparent;background:transparent;display:grid;place-items:center;padding:0;
@@ -410,7 +410,7 @@
     <div class="legend">
       <span><span class="tag tag-front">前</span>前2列にしたい子</span>
       <span><span class="tag tag-m">男</span><span class="tag tag-f">女</span>男女の設定</span>
-      <span>黄色い席＝固定中（シャッフルで動きません）</span>
+      <span>席の色＝班（同じ色が同じ班）　オレンジの枠＝固定中（シャッフルで動きません）</span>
     </div>
     <p class="howto">
       使い方：条件を入れて「シャッフル！」を押すだけ。気に入らなければ何度でも押し直せます。
@@ -775,13 +775,23 @@ function render(pop=false){
     seat.appendChild(main);
     const tags = document.createElement("div");
     tags.className = "tags";
+    const GROUP_COLORS = [
+      ["#FFE1A8","#F8C942"],["#CDEAC0","#7FC96B"],["#BFE3F2","#5FB4D9"],["#F9CFDC","#F28BB4"],
+      ["#E0D2F7","#A98FE0"],["#FFD2B8","#F59A5C"],["#BFEDE4","#3FBFA8"],["#F7E79B","#E3C93F"],
+      ["#CFE0F7","#7FA8E0"],["#F6CACA","#E07F7F"]
+    ];
     const blockList = blocks(cols, rows, shape);
-    const blockIdx = blockList.findIndex(cells=>cells[0]===i);
-    if(blockIdx>=0){
-      const badge = document.createElement("span");
-      badge.className = "group-badge";
-      badge.textContent = (blockIdx+1)+"班";
-      tags.appendChild(badge);
+    const myBlock = blockList.findIndex(cells=>cells.includes(i));
+    if(myBlock>=0){
+      const [bg, badgeBg] = GROUP_COLORS[myBlock % GROUP_COLORS.length];
+      seat.style.background = bg;
+      if(blockList[myBlock][0]===i){
+        const badge = document.createElement("span");
+        badge.className = "group-badge";
+        badge.style.background = badgeBg;
+        badge.textContent = (myBlock+1)+"班";
+        seat.appendChild(badge);
+      }
     }
     if(v>0 && cond.front.has(v)){
       const t=document.createElement("span"); t.className="tag tag-front"; t.textContent="前"; tags.appendChild(t);
