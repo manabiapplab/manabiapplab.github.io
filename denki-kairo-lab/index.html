@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>つなぐと光る？でんき回路ラボ</title>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAYAAAA9zQYyAABJ70lEQVR4nO2dd5xV1bn+v2vtvU8/UxgYqiAoKE1QwAY6YgeNJYbcXDUxJkZTTGJ+Nzeme1NMcpOb3CReb4omxhgTvahJ7AULKFZQpAuISq9TT91lrd8fa58zMzBIF6Y8n8+EeNreZ59nv+tdb3le6EEPetCDHhyeEIf6BPYQ8lCfQA9uAr6nAX2oz+T9cLgRWjBjhmTLFkFtrWYmwEzFYX4RuxdmWADUbTHcmX2GOpyIfqgJLWCGpG6LCC+M6uhFA0ZffATkP+hz60EIIaXWKioCK1e/eeFT2Q5fVFdnGyN0aA3QISL0TZK65ySzZ/ttH+0/4sLewtanCkR/jbpIgK2hQsBEtNYgDvUN2E2hNUIKjVorNG8hLQsVvKSFXG3bcs6aY2JrmDkzKL98xgwrXF2DXX7kQcIHTJAZVjsXoq7OHrCt6kRJcBFCHK9VcIqQVloIC7Qx1hqNVkF4qofFqtYNYa69EBIhwu1MaFuUCgpovVJrvVBJHkjE3KdXz5/VVH5rXZ3N7NkBH9CP9wEReoYFo3TJpThi9CVHKe1fC0wXkjFCWGhdIq5SaKFAi9YzFD2bwsMCWqNLxBTmX4EtpIUQMvwN/a0I8ZQK1J82Ln/sqfJbZ8ywPgh35GATWsIMUVp6+o++4DyJ+DehOVVYdlIrH62VRhMgtAiJ2+NWdC5oQ3RjhISUlpA2WgVo9BKhxW/ygfzz9rcebDEvn2EdTFfk4JHHLDU+wKDRF5yntfiKkOI8gUApHzQ+QsuOrK8QAiHMvwBaQ4+7cehR/j0AY4d0Rz9LaKCwhLCEkBIVBKsF8hdBXN2xcf7DuZ1czwN5jgf6AylFLpgZ1A6/YFgkwo0I61oArTyFDp2xHY4tpUAIgdIa3/Xx/QC36CGEwLIt47L1cPrQQUDgK5RS2LaFE3GwbAvblq0E1zv+QFqhhRJS2lLaBEHwmhL62xuXPPykef7AW+sDTOjWExw4avp1CPEzKe20CtzwbhRWu4MLgZSCIFAU8i6+5+NEHWr6VNKnXzUjxg7BdwMmTBlFKh0nCFRPnOMQQGuwLIs3XlpGS3OOhu3NrFy8hkxzlqaGDJZlEYtHcCI2WoNSO0VftdZaSWlbxmipP3oi980ti5/ZzIQJDvPnewfqXA8cPUIXo9/R5/exo84PhLSuU4EHWvsI7LYvlVICGrfokc+5JNMxjh45mJOnHseIsUMYdswgEsko6YokSmtUoHqM82EAS0qkFBQKLrlMgY1rt7Jq2Vpem7OYRfNWsW1zI7YtiSWiWJYkUGqHVdVYbGlHbaW8RTrgug3LH34Jkwk+IMmZA0PokMyDRp8/SWP/UUp7jPJdLyRy+RhSCkCQzeQRwMAjazn30lOZeNpoho0YSCwRJfADikUPFSgCPwAhwkDHATnTHuwHtDb/Iy2JtCROxCYScQiCgE1rt7Fw3kqe+vtLLJ6/ikLeJZGKYdsWQbCDxdb4wrJsbXaOn1u/9JHb4CZ5IDKO+0+TcMnof+z5l1qWPROEpVXQ3ioLs2TlswV8P+D4k4/lsk+ezdiJw6nuncYtehTyLkrpcDMoe1yLwx0alDZ+sxDgRBziiSiFfJF3V27gkXuf5+kHXybTnCddlQStUaotV7UCgWVHpe8Xb9+w9NHPHIjQ3v7RJiRzv2PP+7BlOTPRWqCVQrT6ytKSqEDRWN/C6BOO4uobLmbSaWOwHYt8tojvB0ghELKHwZ0ZOiSslIJYLIITdVj91jruve0JHp35PJGIQzwZM6tum7eh8aUdcVRQ/MP6pY9ds78RkH1nUUjmQceefymWfb/Z4SrapqdtxyLTlCOejHHlFy5g2owpVNekaW7MlZeuHnQ9qDDiEQ996ZefW8Sdv36QxfNX0atPpdkTtY2IGFLbKnBvX7/00c/sD6n3jdBmaQhCN+M+rbXYkcyWJWmsb2HEmCFc/+2PcdKU42hoaiYIFFYPkbsFSsSu6pVm++ZG/vfH/8eTD7xIPBnDtmV7F0TjSTviBIFr3I999Kn3gdAmNNd/5LRLLGndp7WWoHQ5QSJAIMhnC9RdMJEvffdyqmsqaGrIYNtWz+auGyLwA5yIQzId557bHueuWx6iWPCIxBxU2w1jidTKvW3Dkkevo67O2rGAbXfYO3qFlnnAqHPGSxGdh9ZCo0TZMguQQtLU0MInv3wx1/37R2huyeJ7Qbe1ym1DjgK6rZulw/BrTU0V815ayreuuwW34BKJRXYgtXYtJxYJ3MLN65c/9u29jVPvDaEloAePvaAqCMRsIRijVdB+AygFTQ0Zrr7hEq756odpamgJ09jdzyxrpRFSkEjFyiRWgSKXKZSf647wPZ+qmgoWvPIW37o2JHU00jYZo0H4QkqtfffD65c/8UjJkO7J5+/5VQ1jzQNHTbtd2tFPK89tF5oTQtDUmOFT7cjcPcNvSmkiUQetNa/OXsiKhe8AMOK4oZxYdxxCCNyiF8blux98P6CqOsWCV1fwrWtvoVhwiUadVp9a60BYtoVS60RQPGnt8lkbaS0jeV/s2RVtJfNnpB39vfJcD4FTetqyJJmWPFd+4QI+89XLaKpvQcjuSWatNJGYw/YtTfz03//Aay+9RUvRPJeOwqRTjuFrP/s0NbWVuAWv+1pqP6CqV5oFLy/nu5//3/AGl63RD40vbMdWvvvshmWPnQV1Fuzen94Dh+4myezZwYCjLj4C5H8r31VtLbNtWzRsb2Hq9Ilc99UZNNa3IKTonmQOQ5FuwePmG37HC3OWMbA2yVfrIny1LsLA2iQvzFnGzTf8DrfgIS3ZQUFP94BtWzRub2bCKaP4yvevpKUpF5ZEhBDY2vd8y45OHTDy/M/CbJ8ZM6xdf6LB7gk9Y6mpc4sUvyMtOxn+AgJMTUZLc45jxg7hizddTnNzxiRJOhGbS5uVIFA7ZLL2HkppEqkYsx+bx/yXV3LskArum9bCz07P8rPTs9w3rYVjh1Qw7+WVzHlsHolU7IAcMwjUzrHdTgDbsamvb6Ju2kSu+Px06rc1YdltSa2lVr4SwvpG/xEX9mbmzDL3doXdENqkIgceM32qtCKfUb4blDeBwlRVJZIxrv/Ov1JVU4HvB51qCVWBwnZs0pVJKqtTxJPRsOti/4ixfMEqcsriyhFFRvcLKGYFxaxgdL+AK0cUySuLpW+s2q9jlMo148koldUp0pVJbMduHzHoBJBSUsi7fOL6D3HCKSPJZ4tt9hZCaqWUtJwjpKV+DChmzHhfzu6G0DNNOYrU3wF023vDtiya6lu48gsXcuLksTQ3ZDpVaE5rTaoyQeP2Zp575FUevXc2yxasJhqmbffFcpYuj+saVy9q6VI/R1jYEz7WwXv2BkppnKhDNBZh2YLVPHrvbJ575FUatzeTqkx0KksthMDzfKKxCF/90VXYjk0QtDl/gaUCVyHFFYOHXzDM1HrctEui2bt6opR+HDh6+lQh7KlaeUGpnllKQS5bYNTxRzF9xmQam5qx7N26N4cNSmnZ+/7wFPf87lHWb87gBZrqpM2kySO5/j+uoE+/aooFdx8jEYKko/nL8giXHV1kYKWxmuubJHe/FSFuZek7sDdSir3O7SqlicYibNvUwC3/cTevzV1GQ9bHsQQD+6b42HXT+fAnzyKfK3Ya18+yJLlsnsFH9+fDnziTu3/zKBVVyVKVnkATSMuJ+477DeAzzFgqTVf5zti1Sb1plLHOim8L2CFgIgj8gKu/cjFVNRWdqvBeBYpkOsH9d8ziF9+9i63NLqcOi3LpuCjpZIRZTyzgP75wK9mWHJa9b5s2pSFqwepmwaUPJfnVa1F+9VqUDz+U5J0mSdQC9uFG0Vpj2ZJcJs9Nn7+VWU8sIJ2McOm4KKcOi7K12eUX372L+++YRTKd6FTuh2VZ5HNFLv/cdAYf1Z9CwWu9IUMrLRBX9Bs5fQgzZwbc1LGV3hWhJd/7nuo3cvoQIcRJSvmq1L8upSSbyTP+lGOZdNoYmhuzncbV0NrEhzeu3co9v3uUSDrNd0/2efySFv7v/Bb+cWEL44dVsmD+Ozxy7xyS6fg+b9qUhqoILN4mueHZODc8G2fRNknK0eyri66UJpmO8+Ddz7Dg9XcYP6yCf1xozv3xS1r47sk+kXSae373KBvXbi3HwjsLfM8nXZnkoivOoJArtF0dBRolLTtuaXEpAM89txeErquTgLA0nzeRDVN5ZJ40F+iyq87GdqxSB2ungA6X62VvvM2GLRkmDRD8v+Pz2Aq8gmDsgIAvjc0hYzFeeHw+2ebcPt2sUkCLK7hmjMsfzstx/fFFrj++yO3n5jh7cEDWE3tvoLWJCmzf0sRTf38JK5HgS2NzjB0Q4BUEtoL/d3yeSQMEG7ZkWPbG20Rjkf3e4H6QsCxBtiXPOZeczNARgyjm3dYgg0BqrUDq6xk1KhJqfex0FTv6tQSzZwdMmGAj9Ie0qcOWAEIK3KLPoCF9GTNxuNmRWp3E18DcikIK8tk8rq/pl9RggecbFRDfhQHJgEQiysol7zF31gJjpfdy6RYCAgWDUop/nVDk51MK/GJKgcsnFKmNKwK195vBQCmSqRjPPPQK697ZTCLmMCAZ4Lvm3D0fsKBfUuP6mnw2j9gHH/3QQuB7Pr1qKpg4ZRSFgots9WWlDoJASGvIADVsAqA7injsTGjzIn1EpnacsOzhWgVB6XVSCPK5Iudeegq9elfgex3eJIcthDAXbNCw/lQlbV5cL3l7u4WT0kQiGtuB+1fZpgvDkjz019kU9yGbpzTEbHh+g80n70sx9u40Y+5Oc9X9KRZut4jae+922LakpTHLo/c+jxN1CJTm/lUOtgORiMZJad7ebvHieklVwmLQsP74nt9pNoYlCCkpFj2mfWQyqXTCbAxbv4MWwrKF1B8GYMuWPbDQ4YuUEDOEsOw2SjkEgSKVjjPp9NG4RbdTxZzBRGcKeZdjxw3juBOGsbmxyOVPJrlnSYQX1tvcMCvOX9+KEBOKZCrOonmrmP/CEhKpvbPSWkPc0fzzbZu/LHNoKEJDEe5e5jBvsyRms1eEDgJFIhXn+adeZ9WytaSSURKW4q9vRbhhVpwX1tvcsyTC5U8l2dRQZMIpxzBy/DDyuX2N0hw6SCkoFlyGHD2A4WMGU8i3sdICqXWA1vqSIUOuijF79k4/ys6Erq3V1NXZWnCi0ZfTonSgQt7lqJFHMHTEQHOgTnaxwJAjHo9w4eVnECFgTYvkmifjnPNAkl8viFIM4AeTi1w+wqO+IHjkb8+FOpF7dxyBIfYXxrk8MyPLMzOyfGGci69N06+1F9eulHx47J7ZNCuHT44s8oNTCxQD+PWCKOc8kOQzT8VZ0yxJODDjM+ebDeHOcgKdAkppYvEIJ9WNxXO9tlJEQqtACykG+4ltR2C6StpxeEdCC2bODAbXD0wLmKh0QCm6IYTZhZ5y5nHEE9H9TtkeKljSFFKdetZ4ho89Er9Q5MgqzekDfT450uW5y7J8+qQC14wqcGSfKK88v4xFr60gkdzzNLUlocUTTD0i4Fdn5hnTK2BMr4BfnZXnrCN8Mh4UcoU92k8HgSKZjvPa7EW8OX81w2sjfHqky6dOLPLcZVk+OdLltIE+gyvBzeYZd9IxHH/ysWSb85229loKQbHoMen00VRUpfC98o1pYtLSdpCcApQCGK3vbfdJoZPtq5bJwrLiqLLsJ0prIlGbEWOG4PuqE3nOO0C0kuRDHzudfMEjYgvunZbnjxdnidqaLz2U4KsvxEhEwHU9Hvrr7D0vJNImmuIFcO5gnwAoFgTFgiDQcM4RPr6WbNmw3XS57+50hYn5P/i32QghiFjwxdkxvvRwgqil+eMlWe4612hn+0pz0eVn4Dg2qhNFn3aCEHiuR/9Bfeg3qDe+23YvoAVaC6E5B4DZte2+aPtMYdnJDgYL4Vga4ZvPF/huQK8+VQw9ZhDFQhEhO+fdD2a5z7bkOf38iTxwx5MsXFHPzLcjRN5RXP9snIwnkEITt6EiFefFpxewYvF7HHXsEeRzxV26WhrjmlVUp5BC8+Y2C8vWWHb4ets8JoVPZXUaazdRCKXMjff63GW88eIy4qk4qxs0S7fZKC24Y2mEW6bmaXQlyzd5TJk0lBPPGEumJd9pcgMdQQjwfUVldZIRY4awcsl7xBKRdilxrfWRJgW+tN1723/rkO0y4IKw+EC0HiCgT7/qTu1ulCGEqcftnebcy04jpor8YkGMb74Yw7bg8+OKPHxxlh9PLlAVFzRnXGb+4YmQyLv+7qXrdOIZ46iMwsyVDr+ZHyenIafhN/PjzFzpUBmFSWeMM8VcuzPRGh7867PkXUVFVPOTKQUevjjL58cVcSz45twYty6MkZIu0z5WRzwZ7UiKq9Oi/xG920dqhJBK+QATB4x+aWAoPVfmcYe1HFrodjao1GExYuyRVFQmaahv6dQWAMxGK5cpcPbFJ/OPu56hqSFDXttcNbLIL8/Ogw84PhNrAy57JMHcWW+y+q11DDl6QPuA/w6fmc0UOGHySGZ86lzuuvVhbpyd5g+LTS/Eiu0av6Wej3/hQk6YPJJsptC+BrgNtNLE4lFWv7WOeS8sI52O8cczs5xypA8eTBvu40i4c1kUlXE5+thBTDn3BHKd3DqXIAQEgWbMCUdhdejuaccOxE4F/zt881H66KPPjwpN9Y6WqLQp1J0sVL8rCAFe0afvwF6cfcnJFHIFIrbgE8d4BB64RYHfIjhlgM/EfprtTS5rV28KBQl3fQ2kFBRyRa698SN86abLGdwvzertitXbFYP7pfnSTZdz7Y0fofA+rguYNL0TsVm7ehPbGgtM7Kc5ZYCP3yJwi4LAg08cY/x/t+gybcZpVPZK4ftdxzoDeF6HTSoaIQksXbvjE20ttITvqWzk7L5SR07UqjXCobXGsiwmTh7VqQqRdgdpmUTRtI9M4fH/e54tzR7bCwLLBr8Itg1aCRpdgWMLolFnt6lkHcpj5XNFPnbd+ZxzySmsW70JgEHD+lHTt5JMc76sf/1+iQ+tNNGog2NLGl2BVgLbhqIPlg3bi4Jc3mPokFrOuugkcu9j8TsbpJQUC0WGjxpC/8F92LqxoWRMhBGmcWylmAq8SV2dLMWkOxAblxqz4O7wOCQr4p2pdGO3EEJQLHgMHtaP08+fQKEly88WJlnfJInGNdiany+IsXCTZmDfCoaPHkKx0OpulKRjSx0jYOotYvEoqXQcraDfwBpOPW08p542nn4Da9AKUuk48UQU2zH2pLVjprXrRIQJhuGjhzCwbwULN5lzwdZE45r1TZKfvZmkmM1z8pnj6NOvCq/odxljA6HblYjssshK6J15uqt66A4vi+piyxkYFyGfK/KRa87jxaff5PkVDUzPVHDiAJ+NLZIX14GXaeajX7+UPv2raW7KIQCFxnEsIrE4tm2hlSaXK9BU30JjfQtN21vIZvJkmvO4rpGVsB2bdEWCRCpGVa80lb3SVFQnSVUkkJY0yqsFDz9cZl3Xp0//aj567fn8/Nt/5kevVPDceof+acWrG2xWbMhx1NDeXHrV2eQ6WV3NnqKkvtQx9E5f+H0K/DtA17teZsPrevQdWMP3fns9v/zOn1ny5nssWqNxLOjfO8m/fuVyLr5yKk2NWSIRm1giihCChm0tLHvzHVYsWcOqJe+x7p3NbN/aRKY5h1v0CHxVdkHCoyGlwLIlkahDMhWnV59KBg6p5ejRgxkxejDDjhlEr9pKRFg309SY5eIrp+J5Pn/7zaM8tTyLF0A66nL8CUO44QefoO+gGvLZruNu7A/2jtBdFFJK8pkCR48cxM//8u+8+cpbbHh3E8l0glEThjNoaF9UEFBVYzTaXp29mJeeXcji+avYvG4bxXB0hu3Y2I6FZcky6Xe0AWZcjFHqbGnO0VjfwluL3+Xph17BiTjU9u/FqOOHcfKZxzH+xBHUDuiF5/r8yzXnceqZ41n6+kqyLTkGHNmPcScdQzTmkM8UOm1W8ECjh9AhpCXLxTynnDkOIcejlMKyLHzP5+3l63n6ny8z9+kFbFyztdwKFYlFiCWiZaKa/kHdOlTnfWDbFrZjGfJj3rd9ayNPP/gysx58mb4DajjlzOM4++KTOfa4oQw9ZiCDj+pnykKVJpctmHPuIXMZPYRuAykFWmuaGjLlmSFvzlvB3//8NC8/u5BsJk8sESVZkTB+dOjfBYFJYQthivuFLFnisEE2/PzSawj/1aUbQJkOCgDHsYlEHQTQ1JDh739+hsdmzmXiaaO49BNnMf6kY1BKkc8WsR2rUxaIHUz0ELoNlFJIKenVu4JVy9Zy928eYc4Tb+AWXZKpOJXVKZTS5YiGEKYQCcAPoOiC5wtKJbxSamyrtX1Qa/ACUMqkvKWAiK2JOOBYhNIQGhWmeG3bKh/zxaff5JXnFnHy1OO48vMXMur4YWRb8gR+0GOh26CH0CECPyCRjuMVfe745T+Z+ccnaWnKkapIEIs5BGFoDVpJXHAhVzTErE7DsP6a4QMDhvXT9KvR1FRoqhMQDUXTPB8asrA9I9i8XbB6k2DlBsmaLYLtzYbo8YgmFqW8ApTqF1IVCdCauU8tYN7cpVxyxVSu/MIFJCsSZJqynarr/mCi2xO65O9W1aRZMv9tfv39v7F43kpSlYlyK33JpbAsY4kbMyAlDO2vmTxKcfpxinHDFIN7a2JxINTjoKQD3xYSM1VYAEpQzMO67YLF70jmLJK8sESycr3ADwTpuMaxTTtXaVVIVyYIlOavv32UV+cs5vrv/iuTpoyiqSHbblhpd0W3JrSZCSJJVcV44M6n+e1P7sMtulT1rkAFQTuL7AfQ2CyoTmkunRLw0dMDTh2lqKoMP8wF14dcFrRur+1XLnxs84jWrS7LsFrNUQMDLj7dp6VZ8OpbkpnPWzwxz2Jro6AiqYnY5hxK51RdU8Ha1Zu48er/5uovX8y/XjfNxLB9v1uH77otoVWgcKI2AsHPv/ln/nH3s6TSCRKpeHmwTcn3bchAVQquvcDnU9N8Rg8xTfBeAXIZ85rShnBf3NmiB8oFtCBqw1knKM6aFLBqreRPT1r87RmbLY2CqpRGhg24vh8Qi0fRWvGbH89k1bK1/NvNnyAai1DIu12iQGlf0C0JrQJFJOZQyLvc/JXbePHpBVT3NsNsyilsCzIFM3zs8jMDvvxhn5FHanAhlzVMl3LfCLwjhIBSkk9pyOUABEfVan54jc+nzg+49Z82d82yCAJIJ4y1Vsq0j/fqXcGsf77Mlo313HTLZ6muqSCfK3ZLUne7b6wCZaxYzuVbn7mFl59dSK8+lQR+UJ65Z0nY3gzDB2pmfsflt19xGTlAk22GvGuet+RBG5Re/vyCB9kmOLK35udf8Hjw+y7jj1ZsazK6HqXybN8PqK6pYPH8Vdx49S+p39psRqh1IuWkA4VuReiSyGEuV+Bb197ConkrqeqVDuUYjMVVChozgs9coHjyJz5nToBcxiLvinYhuA8CUpiVwg2JffJIxaM3u3x1hkcmb0KA5bChH1BZleLdFRv4+qd/Sf2WRmLxSKeSAzsQOKwIXapcOxh6x6YE1hSKf/+Lv2PhayvC+mFDZkuaODJC8r9fdvnFZ1uIqiayjc1Y5JBClbQqP3CIkNi5HBDAf3zK584bXeIRTbZgngND6nRlgnfeWs93PnsruWzRlFwewA4jrVurA0sVgocTDgtClwp4kqk4lb1SVPUyeseWZR2wi6Y1xBJRfvGtP/Pa84upqmm1zJaEbFFQlRLM/OY2rjjXJR8Mh5rzifa7EJkeB8IBrzH8tENz2awwA5ltgg9NCfjn912O6KNpybUndUVVkuUL3+UnX73dxKdNWnK/jq2UDpM4gnRlkqpeKSp7pUim4jsUYB1aHPJNoVHUtHAcm/lzl7Jk3grcos9RowZz/KmjqKmtxPcDCrkiQaD2aYxy4JvCortufYTH7ptLdVn1KSRzQdCvWvF/32pk1KTzcJMfI14xvJ1F1oV1BFseJtj0f6CLIKNmx/gBQ2DIm20SjB2q+ccPXD76/Qgr1wkqkmazaOaXpHjhqQXc/l8P8Plv/wtN9RmsvSwvbTvuOJ6IEIlGqN/WxEuzFvD20jVEojajJ47g+FNG4nk+gR8c8jj4ISV0icxu0eNnX7uDZx55jcaCqW9IRQXDhtUy8fQxnHbuCRw7fiiVlSncgkcx76K0udC7u4AqUKQqkrw6Zwl3/PIfJpUc+pVSQs4V9KlSzPxOjpFnfBM/dSGRcuA4JKyQiNgg7MGfRVafjL/iJrTXYEi9U+bkg4FtmZj3kN6amTe5XHZThNUbBal4a1ivqleae29/gmOPG8rUCyftkVJsicRCQDQaIRqPUMy7vLXoPV58egEvPvUGK5ZvIOMaw18VE5x5wSS+/IMriUSdQ07qQ0toIBJx+MU37+ShmXPpP6CaK4Z5VEQ1j622Wb2ugTV3zuKhv81m+MhBnHr2OE6aOp5hxwzCidgUckXcomcGfnaQTNBaYzs2LU1Zfv0fd5sEnRCmZkOA70M8Irjrq42MrPt3/PSF2DowGT4haSvZYyqNAmR6PM4xP8Zd+kUoi7IemuXWsiCbg8G9NX/5hstF34nSmIVoKDWmMfLBt/7wHkaOH0p1TQXeLvTulFKgwQnrvVWgWfvOJubNXsTcWa+z5M33KGQLKCfK8AEJpg3zaS4KHlrt8NDMuVi25Ov/dQ05PzikZfOHjNBKKeLJGEteX8nTD79G3/7V3HFWhqnDPNDw+dGSjzyS5N1MmohQzF+wnpdffYd+v3uSUccP47RzT2DS6aMZcEQflFLkOihwV0qTrozx+5/exzsrNlBVky4nTQDynsWfrq9n4pQp+KlLsbUP4n2aeIQN2kekRmEN+DjBmv8Fpwr0Hs2EPCiwLchm4ZjBmtu/4nLZDyJmULUoyQc7bN3UwO9/ej/f+dW1FIveTq5HaVaOkJLtmxuZ8/jrzHliPgtfW8n6Tc0Iy6ZvVYRYZZohaZ/7p7cwsMrEwD881OGqWdU8/fBrfOjyOkadcPQhbTY4ZITWGiIRm+ULVtOQDbh4lM/UIz28rEkLD6xSXDemyKefsrjkaJ9LJgc8uDrOqxtgwUvLmP/8Ympqqxh9/DAuuvJMJkweRaYlXy6nVIERB3/9xWU89LfZpi4jJLNtwbYmwdc+6nFxncaLfwxHatB78CMIC9BY/S4h2Hw/+C3hTXDoNkW2BdlmOG1CwE1X+nz9DzY1FWGq3FdUVCV55qFXqZs2kdPPP4GWplbda6U0qXSCeXOX8tBfnmHF0rVsXrcNIQTxRJRzRya4aJjLo6sDHn5H8qOTiwysUrhZk96feqTHOYN9/vRawPIFqxl/8rHl7OmhwCGPcpRmYZeG6ZTrhzXErNAtseDjEwtcNzqPrwU6GsdJp2loLvLoIwv42id/wcP3ziFV0aoSKqTZDN55y4Nhp7ohuiWhOQunjdV8/WNZiv5g7MrRGAu8J4ulcTGEXWWiH6qwh+87uLBtyDcJvnCxx4UnKxoyrZEPrTWWY3HX/zxEto1uRxAoUhVxHr53Djd+8hc88sgCNm9pwU6lEPEEAZIvHpfnulPyJJ1QVdXcz6b2KryHo5ZpZTgcYt6HjNBG5yPgqNFDqIxJnlpjs3CTRSSliSY0mYLgT8siaA2Tan2a6yXXP5egsQjnDHJ54IIWHrssz3UnRvDtKL/54T2sWrqWWCKK7wWk0gnmPrWAN15cHo6WMBc7UBCLwE8+7eMIDx0ZhLCihHLoe3by4UgrmRgWbhwPPaFLCALBzVd79K40CRkR1lgnklHeWvQus/75CqmKBL4XEE9EWbV0Lb/54T34dpTPnhjh8Y8UeOCCFs4e5NLkwlfmxGmul0ys9dEa/rQsQqYgiCY0kZRm4SaLp9bYVMYkR40egu/tgRrUQcQhI7SUkly2wLiTjuGUutGs2dDMFbMq+PErCW5ZEOWifyZ5caPFuNqAT451eXSVw6oGwcn9Au48L8/kgT6Tan1umZph2lGCzQ0F5jz6mun2EIJCweX+O2eZOGxoSmzLZAGvvcBn3LGKXFZjOUlzQnsdRxVgJTiUrsaOkBIKBRg2WPGVS32ac62ZTRUYJaZ//sWoRElLEIk6zHn0NTY3FJh2lOCWqRkm1fpMHuhz53l5Tu4XsLJB8OjbDleNcRnbJ+DFDRYX/TPJLQui/PjlBFfMqmDNhmZOqRvNuJOO6XAv84Feg0N25BBaa75y81VMrhvF6nXNfOspnxufjbCsySEeEVw9yqVXteK9jCTwBWcO8nEimmJOUCwKAuCCwS4+FhvWbMb3fCM/O2cxS+avKk9rlcIU5A/rr7j+Yh8va8aJ4TebE9lrs6LRfsuBvhz7DduCYovg6vN8xh2lyYYNCFobzeW3l69jzuPzSaYTeK5vrhkWFwx2jVJqUVDMCZyI5swjfAJf8F6LpKZ3wPXjXBIRwbImh68/F+XbTwesXtvM5LpRfOXmqw6L5MohDdsZzTyfqpo0N9/+JZ5/bD4LXlrGwtdWsGHdNoSQ/GxelNkbTLw3EdUsb5AmRmqbugtpw7JGC6E90pVJpJT4fsBj989tZzulhEwevvEvAb1rINeksSwHXVwLQa6Ntd1TP1qgc6sO+YawI/gBJCs0n7vQ53O/jpCKaVQQyos5Nk888CJnfehE4okY6cokQmuWNdpYdlgGG7aDvVUviUc0b263+PgDlbywVuAX8ig/YGBtJcdNHMWJZ47j9PMnYNl2OIC+GydWwDSmekUzx+T8GVM4f8YUtmyoZ/7cpcx54nUWzVvFQ4szxKIWvSssnloX5bevK64eXcSy4R9LI9y9IkI6UmTClLFEbIcVS97jzZffIpGIoULpsrwLR/XXXHlWgJcz/X7ICCq/DtX8OrJ6ivGHd1uvYWJiurgZ1fwmyNghyRi+HywL3Kzg0ikBv31E8dZaQTwSKuMnoix/8x2WLljNqaeN54QpY7j/rue4e0WECX08Lhrm4Wm44/UYT66LUptSPLJCk8nlqa2OM+7EY5hy7vGcVDeWgUNqEaE0sXcYkBkOA0ID5VR2S2MWDVRUJZk2YwrnfvhU1ry9kdeeW8gLT73B8kVryOeLfG1OjLveiuBYsGgLZOsbuPTKOk6sG4OnfF55bhHNjVmqeqUIAmXS23m47KKAmt6aXJP50QEEAn/DX4lUTw7PZjdWWgcgbIKN94BXf8jj0B1BYCrxkhVw+dSAr91mk4yBClpnmLw4600mnjqKk84Yy/SPTObvf5nNZ2ZV8OvaGF4AizYrhNtCEHEYOXIAp541jpPPGs9Rxx5BJOpQyBfJNOfQGNftcJm3c1gQuoRS97LvBzQ3mh65gUNqGXbddC76+FmsXLKG55+Yz5zH5rFofSMKqO2V4KMf/xBXfekigiCgkC/y6pzFRNqohPqB6Ti5bEqActskALUCO4Vqnk+w7o9Ygz4dWlsVvqhN81RpWLewUQ1zCTbdB3bFYUfmEiwJQREuOinglw/YtOSNf13SE3n9xaU0NWZwog5f/t6VVNVU8MT9c5m3JocEjhhYxaQzTuG0cycwavwwUlVJ3IJLMe+WRd8Px27zw4rQJQghytkst+iVBxSNHDeUcZOG85FPncO7b61HqYDBRw2g/+A+5DJ5nIjDeys3sHr5OqLxCErpctz5jPGKkYM1bnGHmmYdIKw0/ro/AgJr0KfaPlk6o/KmUW1/Gu/tn7xPRvHwgBCmHHZQP81pYwJmPm9RnYJAmXT42nc2s2rZWo47cQSFXJHPfmMGF19xBmve3oCUFkeOGEjfgTUEfmAkyepbyoVh1mEUptwRh/evQnty53NFctkCFZVJJp4+BoEhfKYph9aaVEWERfNXkWnOU1mdLEv/eoHgnBMCpKNReVF2N9pBxvHX/B7V/DpWv48iK44Du8o8p/KozAqCLX9HbXsKRMTsnA6DXf37IvSezp2omPm8TWkAhpRmKM+br65gwpRRZFvyZJpy1NRW0f+IPmjALbg0NWRCfRHZadq5DntCt4XZdJhxEl5LDjCEl5Y0GUelWfbm6nYROD+AioRm8igNnmhfb1RGSEynAtX0OqrpdUS0L0T7IZBobzu6uMF0slqp8C2HOZkxkR3twknHKPpUKvKuCEN4Zlj88oXv4LmmS1xKgef5ZaVUY0g6B4nbolMRuoSOhMKlJclm8ry7YkNZZV8KIwRz7GDNiIEK19tNC5UOwDaJFu3Vg7vF6NMJ21hlO3bY+swdQQjTUX5ErWbkYM2LS0x5qdaaSMRm7dubaKrPkAj7D3cnwN4Z0PluwQ6gtcaO2Gzf0siWjfVlQgth0r+jBiviYfH77j9MheE7x8SmraQhc1g+2tmgFFgRzdihCjcQxmprje1Y1G9rZsuG7TgRu1OsOHuCLkNox7bYvKGebEsunCkY1jEgGD1EG7WivfrNdCu5D7PEyV4hNLijh2iE0GXeSktSyBfZuHabEWzvIfThA63ND7RlQz2eG5RnQ2sNttQMH6BBicOphugDgwAIBEf108Sc1hnjAlMdt2n9diPPewjP8UCiSxAazE68fktTu4ZapSAWhb7VyoSWuyOhhfGUeldpUjFzTdpehvotjYfq1A4Kugyhja5zS3lTIwQEGuIRk1TRQbc00IApma1OapJxTRBWu2rM5rqpIYNSnXjU9Q7oUoTOZgvtdulKQSKKsUxdZU3dB+iwBrxkoUsQUpDLFjv/ZOA26BKEFhhCF3LFsvUB40NHHU3M0d2W0EKYm9mxDalVqORL2DBcyBfRSnf6cF0JXYLQJXT0o+i9DW50YXQUyOgqRC6haxG6g8fa9r59INCEouZ0fCeVivk+4Cu/q2vQtejcRQht5pVIkhUJs3yGj0sJ+aIgWxR8IDMpBWCDyGuEZ/5/O1Lr8DEfRE63Ev8gQmtzHYqukQcuyYkhQCtFMh3fxXD4zolOmfruEAISyVj5P7U2ae68Cy2FsK6Bg8wfDfbSAGuTAgu8ERaqv2wdNG2D3KqxlwcIT6N6S7xR1kEntRSQdQXZgiin/gXGn44nYz1x6MMV1X0q2v23JSFXgPpmAWH7/UFBaHnlRoX1Xhjo9cBZHiCKtFpiH+zlPiJvdmZyvcJeq3a25Af41CwLtreYFjSrbZGg0vTqXXFYdJocKHQJQguMSlDvvtVIKVurmKWZe7JuqwB5EDeHAgjAXq8gnHiFDbggNxhrjQ3WJoXIA5HwNZHweZeDZqW1BizYvF2UG2bbnnfvftVdpYwD6CKERpiS0r4DehGNOWU9ZLOsCpatEyAPUrijZJ23KkSTbl0JlHncWhtAEfDBWqPMFQ+bX5AgMhprc3gjHKzzk5pl6ySeZ4qTICwLcGz6D6oxlXYH4dCHAl2C0Ea0xqdP/15UVhsRcyFEuZZj6bsS7YmDl/pWYK1TO1tZCSIH1mZlCN+id3Z9JFjrlfGzD8b5CUALlrwrkDIsThIQBAHJdJx+g/rge/5h0xO4v+gihBbhnJE0A4bU4hWNwqbSJpmwbK1ge6PAOdBVkqF1Fg0a2aA7jmo4YL0XYL+tdiZz6f1NGrn1wPvSmlbZ3UXvSqKhnJcQAs/16TugF737VeG5HSuSdkZ0CUJDa/Pn0SOPwPf9smh9xIH12wRvviOwowcnJm2vC9rLRJdcCjDtiEUQBd16tds+H77GWqda1XkPELSCSASWrxW8vUGUM4UyJPTQEQNJVSQOC026A4UuQ2gwsrBjJgwP66HD/rmwyP/ZNy04kG2A4WZLNGvk1jbWWYOOgG7rEwvaNZBjg46KVmLbIOtDK38AozE6XCFmL7JMhKPdr60ZM/HoQ6hufXDQZQgtpaRY8Dh23FB611aVRQOVgngUnnlDkm0xNQ0HjNPWDv5vGK7zh1kEg62d/eIwdBf0l/gjdnhe78IP3w9YEvwCPDlfEmlTC22GCyUZO2E4xaJXrh/vCugyhBYCPNej78BejJ5wFIV8ESmlSR5EYNlayQuLJc4OFWf7DAtkxmz4yukpBcRB9ZEmoRJjZ1fEgWCgheot0CkBpa4uG+Q2hWgMrfR+QimIxOD1VYLXV0ojNKPCju+8y4gxQzhiWD/cULWqq6DLEBpaNzynnDmunWshhNGj+Ntzhin7/fNp0BJEg0IVQElj/ZQHwQAJUdBRCAZKQ9g2iZWgv0QnAQuCQRLlh+MjBASucT0OhNuhNQhbc89zNrliq7shhMD3Ak6eehyRmNOlSkehixFaSkk+W2TSaaMZMLgPxaKHEIJAQUUCnpxnsWCFJHoA6qOFBp0QyIRGSiPTIZPg95fGKitDXiyMaxFaajUgzPAEEPSVyAqTlhcSrLg2Vns/VxCtIRqFd9ZK/vGiRToBQRCuYl5Ar9pKTj1zPIVQAakroUsR2vxgPn36VTPl3OMpZFt/MDtUH/3NwxbS2U99RQEiADct+POaKGuaBSu2CR5qjCArhGkOV6CTAn+khY4JdETgH2uhKgxhtTI3wD1bIizZIlmfETywIYpbLRAB+7WMKAVWDG57zGJLgyAS7hvMDV/gxNPHMGhYX4oFr8uE60roUoSGkhihx3kfnky6MkngG+b6CiqT8I+XLOYtlcQTpjVpX6ExIzNufTPClJkppsxM8beVDk5p8xWmw4MBEvckG/dkm2CwbLXUYdH9g6sdTr8/yeT/S/HT1yNErf3zNpSGaAxWviu4+xmbyqQuyzcoZfQ4pn/0NAJfdTkyQxcktBCCfK7I0aOOoG76BDItrQNypATXhZv/Zh+wkG9lRJPzoOBD2umAij7mKpdcjx2QdjS+ghYXKiIHwJ9VYDman9xr05AR2OGG1QqFeE464ziOmzScXDbf5dwN6IKEhtZM2Ic/cRapdIIgaJ2vUpmCWa9L/vyERbxiD8Vn3geBBkuYvw798rbx5w74o8J8ix029e4P/ADiFZoHX7C5/3mL6pQmKFlnrbFti8uuPrtLFSPtiC5JaCmNlR4+ZgjTPjqFlqYcdjgSKlCQjsMP7rZZ+a4gHt8/1wN2Tvx90O+H0NWIwMatgm/eYRNtE3e2LEmmMcfU6ZMYf/Ix5DL5QzoH5WCia34rQlJnC/zrteczYHAfCnm3XLDk2NCQEVx/q4MbhF0cndhqlc7dcuArv4mwdqsgHi2FMc20saqaNB+//kJT59IFXY0SuiyhhRC4rk/vftVc82+XUiy4ZZ8xCDeIc5dYfON2h2hSh6OEOycCZVyNH/7F5uFXJNWpVldKWpJMS56Pf/FChgwfUL6xuyq6LKHBLLUtTVnOvuQUzr7kZJoaMmbMG+YH712hue1Rm5/9zSFRZQbrdDb4ASSrNX940OZnMx1q0q1ktmyLlsYsp5x5HJdceSYtTVksu0v/5F2b0NCqPXH9tz/GkUcPaDeHOgigV1rzw7863HqfQ6LKWLvO4n4EASSrNH993OZrtzlUJlr1R0qzVHr3reaG711pNsad5HvtD7oFoT3Xp7I6xdf+82psxyYIwgYAzG9ckdB88w82v5ppkwjbEg9IvcdBgtKhKlQV3PmozRf/xyEWxXRyh36z1prAD/i3H11F/8G9KRbcLu07l9DlCQ3hLr85x9hJw/nKD64knysClDeJYHzqb//R5lu32URjmkhk/0N6BwNBYIr24yn42d02X77VIR41YcNSN4qQkubGHJ/9+gxOPXu8cTU6oRr/vqB7fEuMP9nUkGHaRyZz3Y0fKU/ZKjUCaA290vCrB2w+dnOUrc2CZNrEcUsW8VBYbaWNG6S0ucESKci4cM1/OXz/LzYViVa5LwBLShq3NXPl5y/go9ecR1N9C1aHQ2W6JroNocFY6qb6DJd/djrXfu2ykNSi7H4ECnpXwuOvWZz79SiPvmyRqDC6yvEExOMfrH+tw9LXRBJiDiQrYfZCybRvRLn3OYuairBSL3QzLEvSsL2Fyz87netuvKxbWeYSuo7QzB5CWpLmhgxXfelDCAG//+kDpCripnZaKfwAqtOaTQ1wxY8jfPzsgBsu81mzSVBwzTQtzzv4WtNKQyQKLy2TbG+BkUM1f3jE5rZHjLWtaZPlLPnGjfUtXPHZaXzuW/9CpjlH1xP62j26HaHBkLqpIcPHr/8QFVUpfv29vyKlJBp3CHxD6phj/u580uKRVyy2NglGDVFMHR98IG1LWoFla259yObe2RaDazXbGiGdMDUp5dCcJXFdn2LB5XPf+CiXf246maZc29GK3Qrdaz1qAykNqS+5cio/uu1LVFQnaWnMYdlW2SdV2oilF1yoTGrWbxOsXCeIRPez/HQ3KDX3NjQIlr4r6J3WFF1zLtDqy9u2RaYlTzTqcNMtn+XKz19AS1OrG9Ud0W0JDca6Nda3MOn00fz63huZeNooGrY1mQm0oe8ZKNNoa0lozAheeUsinF0UIh0gKA12BBa+K1mz1cgvCFprTkojieu3NTNq/DB++bevMfWCE2msz5gYe/fkMtDNCQ1hNq0pR+/aan58+5f5wrc/hpSSliYzTascr9YgheaFxfKgz2sx8l2auUskBVeUhSYR4TzG5hxBoLj6hov5rz//G0cM60dzQ0uXzwLuCbqlD70jLEuG7VpwxecuYNJpY/jjf/+Dl55eQCQWwbYtlNbEovD6Ksn2BkFlQh+UiIcm7NZ2BS8ulUTC6QOmg12TackxYfJIPvX/LmHsxBG0NGUp5P1ySr+7o+eWDiGl8Tsbtzcz5Oj+/PC31/P9//0C1TVpfN/0REVtWLdNsPBdgR05OG5HyX9es1mwdI0kHjGPKaVxHJsbf3o1P/3TVzhm7FAa61tA02VLQfcFPVdiB1i2RSHv0tKU5fzpk6mbNpFcpoCUIhQOF8xdIsE6OBZaaZARmL9Csq3JZAWFlORzRUafcBQX/8sZ5DIF8rmC8fO7sb/cEXpcjg4gpQAtaHYzjJlwNLZjJq0a66l5canELwoOXs5C8/wSidYCIcxdEwSKsZNG4CovdEt6bFFH6Lkqu4CQpqhpxJgh1NRW4XmBaYyNwLL3JO9tFjgOaH1gTaRjQaZF8NpbklhEhyl3TTwRZezEo8Pm1gN6yC6FHkLvAkIIPC+gd79qho8ebKrVhMSxYFsLzFshCZz29R06rLvYm7+2botSZtLAsrWC1ZsEMQe0ELhFjwGD+3Dk0QMoFjyk6PnZdoWeK/M+0GFj6bhJI9pbRi14YYnESmpKdT8aiNhgpSGdMkVE7/eXTpnXRtpo7QkBVo3mlbcsMnmBZRmlULfoMnL8MNJVSbNB7bHQu0SPD/0+EKF1HDtpOKl03MjOCkjFNbNet/j8DyJs2G42blLAaysl1//IwfN3H6cu9Ta+ttJEMqSEDfWC638Q4ZXlklTMjDEWEoSQHH/SMV1mUtXBRA+h3wdCQOAHHDG0L9V9Kti2uRHHsbGlpjELdz1tkYqbuLFlw5qtguVrrT32cbWGRCy00hqas3DnkzaJqCYSipMr3yjtjxh7ZJcVhzmQ6HE5dgPbsfnfm+9l8/p6IhHbRDswVrlX2kiMQRg/ts1j1ak9++uVbiUzmBujV0UrmcFkBosFl9v/6wF8z++S4jAHEj2E3gVUoEhVJHjsvhd46J45xBPRslKnlAJLWiAk0pJY4Z8sqS7uxZ+Ubd5vSUBiSaucLNFhhOPph17h/jtmkapoFc7pwc7ocTl2AWlLsi15/nHXs8QTUUpbNyEEzS05isWDWBStjQZdOpUATNiuojLJQ/fM5vwZU0ikYj3hu12gh9AdQCtNLBFlxaJ3Wf/uZqKxCErpMJTnc84ZJzB+9FA8zz/gpNIaHMdm+ar1zJr9BpZtxms4EYetGxtYtWQNk+pGk23JI3rCdzuhh9AdQGtTPlq/rZli0SPphL5z+Hif3lUIaWHbB95Ia0yqu09NJZGIXR5RJ4QZJbFta6MZLtoT8OgQPYTeS0gh+Ot9z+B6PuIgBYQ1GseySKcTO0U1eryM90cPofcSCojHosTj0YN7oDbNrz3Yc/QQei+gNViWoH9tDZYUB7WvUGvYsq2x7HL0YM/QQ+g9hJlW61NdVcEjd3+XyopkWYHpQEJrExZ0vYBz/+W7vPPuRmLRyO7f2AOgh9D7hFjEJhZzwJcHZ1coBbYlkeLgrgJdET2E3gfoUGpJK31QwnaidIwe7DV6CL0vEAKNQMsDL36hQwutgx6/eV/QQ+g9RCkG3dKS5+KrfmRiwegDHkYrjWLRGjZtqSfi2CitsXoCdnuEXRG64/Wum6+CQgj8IGD5yrUfyPFs2+qJcLwvxE6M3InQStnSFnQ0oAzZo/sQRiB8PP/gJVZAY1k2jtOzgJa68XeGANgpGdD2imlARGzRHPj6XSHlkVqbEZJCCIJA8cZLy5l02uhunXYNAs1F551Ev741Bylsp5HSorGpmceeno/SB96t6QxQShFPxlj2xttsWrsNJyzdNdBSK19ppZcDUFtbZmRbk6thhlyz6JEGYJEQst1WWyll1IS6Q0FMeAP36lNJNOqgQiE7IQRKKZozeYSwkWGZ54H/s2nJ5PH9ABneMKV2sJraKpTqHpV2Uppa8B1mkmuEkFr5gR/xXgNg5swyTzta0wRaV7Z9QGvjzzVub6bQZppUV0VpPsmQo/szaGg/3l25nlg8UhZ7eW7uQp58dj4Hr7LCHCeVjKO1Lk/0qh3QyzTs5rvejO6OIARs2djQ4WUWQjgImdjx8faErtsimI1GyOcQ4vSS010qX1y5eA25TIFI1CYIDnwM9nBCECgqqpJc+okz+fG/3U4iFUNrhdaadCqOEDtdywMKo5ZkLLFtWzRsa+aTX76YmtoqM82riwuZaw22ZbF84btt0v8atNZCWkIrtQittsJNEr7XoctRhhJ6OW1iGlprI2rYnGXD2i1ms9LFHenSXJbzLzuVi644g60bG1BKhXK7Hd/JWmuCQO3Vn9rFdRTCqDhpDVs21nPWRSdx2SfPItOU6/pkxqySuWyB9e9uxok4bb1fLYREI9ZsXvhUFpa2k+tub6Fnz1YAjiVeCQLfR2JjWuiE7Uiatrewevk6Ro07inyueBB3+YcLBMW8yw3fv5LaAb24/09P01jfYuqTd3hloBTRiEM0vnd1F8V8kULe65CkSmnSlQmuvP5Crr7hYlSgwth3F7/uYZND/bZm3nlrfdjLWXpShK6Bfg4oeRVl7OhDK0CK5swGnUyukMIarXWgAIEGaVu8Onsx02dM6RaFuUb4XOMVfa7+8iWceeGJvPLcYt5btaGsjyEAFWgSqTgb125h0byVe7x4aQ3jTjyGIUcPINuSR1qtU7ksSzJoaF9OPH0MR40cTC6TIwi7Zro6tFLE4nEWzVtB/bYmUpVJIyEBIJBaKR/Ji0C7CAd0tCmsq5PvzZ5dGDhy+qtCSENogVRKE41FWDxvFRvXbqdXbQW+1/VLG0vfr6kxQ9+BvfnoNeeaOo7weaU0STvOC7Pf4OffvrM8Wm1PklBCwJrVm7j4iqmcd8Fksn6+vOEWGDmyYt6lpdEImXf1a12CxuwfXnpmIbRfjzRCSKWCRk8kFwIwc2a7juFdO2Oah9s6yjps3Ny6uYFF81aSSMbKXdDdAZYl8VyPpoYMTY1ZmhuzNDVkKOSKrHj7Pf7jS79h47ptodDjnn2mEIKGbc384Ibfs2DBctyCR1N9xnx2Y5bG+oyR/upGKqMlnm3b3MSi11YSDaNL5kkCKW2EELO2Lh2Vo67OZoervTOhZ88OAHJJ92kV+FuFlFbpTRqNbds8+feXyGeLXT58tyOEEGXJAStU90+m4yx4eTlN9S2kKxJ7dZNrrUkkYxTyLq89v5hEKoqQOxyjm11jFTYoz35sHls3NZS1UNpAA/fB9zrUcujIQmvq6uyG+bOagGeFtASaoHSweCLCovkreXfVRqLxaLey0rtCtjkfTqXd+2tRijNnWvIH4cw6H6QQ+F7AnMdfx7JkW/OrhZSWCrxmy2IWUDa+7d7f4aeGjrbW8jatlI8INWN1qOSTd3nk3jlEIla3r9vVGiqqU4aY+2BNhTQ3QmV16iCcXeeCUopEOsa8uUtZuuBt49aWNoOaQEhLaC3uXbPokQZmzCh7Dm3RMaGNoy02LHv4aaX9d4SwJSYCQhAoEqk4Tz/4CqvfWk88Ee22pJZSkM8VmHjaKPoOrKGlyYyFa+syvO+fbZHLFKisTnLqWePJ591yqrt7wmwA779jVhhFanMthBZaKwLBH97vE3a1KdTU1VmAEFr8j3E7Wllr2ybpcO/vH8eyZLd1O4QQ+J5PTZ8qbvzpp+g3sIaWcMO4Z38ZKqpTfO0/r2bQ0L64Bbfb+cwlqECRTMWY88TrvP7iUqP22iq+HQjpWDrwX9w8Y+I8QO4Y3Sjh/a6eAPSgQTPiuiK3TAhxhNYBRpStNGI4y0/+8GUmn3O8GZLeTctLlVIkknEa61tY+OoKctmSqtGubnSB1opoLMLYicPp06+abCbfbYf/lLrpVaC59qLvs2VjPZFo2+ygDoR0rEAXz9+45IknYIYFM3fyn2F3waAZMyxmzgwGHXvB9SISuUV5hQAhLAhjpAWXo449gp/c/mViiehBKafsLFBKYds28UQUU6j4/q8XwrymkCvieX63JTMYNzZVkeC2n93P3373GOl2gpQ6kFbECnzv5Q3LHj0F41XsUq1yd+wTgOx73Dkx6TvPW8Iap7VPyUpbtkX91iYu+OhpfPuX19K4vblbz8vTYePsnjpgpeRJdzUCYOTNKqtTzHliPt/6zC1UVqfaurAaUAjLk1qfs3bpw3NhhtyVdYbdy+lqmMHmhU9lLc0NQkqJFq2OjR/Qq08lTzzwIvfe9jg1NVV4nr//37KTQgjRTl53d3+lSbXdFYGvSKXjvLdqA//1jT+Tqki0X9m0sc5aeX9Zu/ThF8y+btdkhj3Sh54ZUFdnr1v26PPKd++UTsRGU2atChTxZJQ/3/IQ815aSlVNRTiosgc92DVUoIjEHAoFl19+925amjLYdpswsNZKSMtWytvkCPkdqLOZ/dxuibVnjtvs2QE33SRUYH1VBe5iYVk2ZodY7qQoFly+dd0tvPnKW1RVp3pI3YNdQimFE3UI/IDvXHcr8+cu3VHIXSOE1uBpgmvfW/roJqjVHTXF7og93Yloli4VG1c8vC3w1KcAFyEV4TZeKU0kGsEtuHzr2ltY8OoKqnql8b0eUvegPYJA4URCMn/2Vl57YQlVvdIEfrv5eL60IpYO/P/esOTxh0zNxvu7GiXsnQNXV2cze7bf/9hpn3Eisd8HXsFDCKf0tLQkbsElEotw8+++yIRTRlJf3/w+nbs96E4IwgFIhYLHd677H+aFZG63mmvtSTvqqMB9ev3SR89mwgSH+fN99rDka+9iRbNn+8yYYW1c/tjtflC8TdpRB41Xetr4RRGKeZfvfv5WnnroZdIVCSzLahsk70E3g9YapRQV1WnWvbuZb1/7a+a9sITKnckcSMtxlPJWBZpPA4L58wP2QhFmX8ymgJsEfE8NGDX9NsuKXKN810PQaqml6ZrONOe4/HPT+cT1HyIaj5BrySOtPR971oPOD+Ni2MRiEZ5/8g1+/q07aW7MkkrH2w8/MmS2lA5WabwzNyx5cm3YL7hXlnBfqSVK8cCBo6bfJg2pfURrw0AphNWwtYnjTzmWr/7oKgYfPYBCroDnBWHB+j4evQeHPcyQUkEyFSOfLXL3bx7hrlsfJlWRwLatncgsLMfSKnhbUTxz49JZa94vG/h+2B9KtSH1tNulFf10aKnttp9r2Rb5bAHbsfjwJ87i8s9OJ12VJJvJ43tGd6K71i90NRjXQiOFIJGOIRDMeWI+v//P+1i/ZiupdBwj3Nq2KFR7wnIcrYLViuLU/SEz7H8fhGDGDMnMmcGAUdNvs+3oNYFfVKXRN6UXSSkJgoBcpsDgo/px8RVTOeeSk6mqqcAtehQLbvlC9JC7c6FEYgE4UZtYPIrv+cyfu4z77niK1+cuQ1rSdJ60n6+o0do3G0Bvvy1zCQeCPW196puFEDcKpKVV0M4FQbRVwnEZOmIAE6aMZtpHJnPk0QOIJiK4BQ/P9fD9klJR+FbREyU5HGBS0rokj4G0JLZjE4tH0EqzbXMDzz02n+efmM/SN1aXoxoaMyqvFVqBENJyhAqCJxSFazcunbWmVDu0P+d4oFhSttT9R067xJLWL4S0hirf8xFatrXWQgikFBQKLsW8SyqdYPjowZx4xlhOPH0M/Y/oTboyCRoCFVCSEjCiK3vYfdqDAwxTPRyNR7Ck6W+0LYtctkD9tmYWvbaCl55ZyKJ5K9m6qQHLkiRSMRCiQ6sspO2A9rVWv1i/9NEbzVN7vwHs+EwPJEzM0Ksdc2ZfRyXukpZ1jlYBpusFq+3xSsQOAkUhX8RzfSqqUvQdVMMxY46k/xG9GX3C0Xiux4jRQ4gmIuhAd5tm0cMKYafS28vWUii4bN3YwPI332Hde5t55631NGxrRqOJxaM4ERtC1af2n6EDhLCkFUHrYA2+d8O65Y//PXQxTBHSAcBBoEerD9R/1PQvSsFXpXQGq8ArfSm543FLiRffV/ieT7HgmoZU2wyYHDi4D067+tgefNCQQrBx7TbyeSMw5Ps+TsQhErGxI8az1Ep38BvpwNwQjqWU8oTgTzLwblqz/ImNJQN4IM/zYNm7sl/df8SFvS2HH6H1FcKyE63ERrR1RcpvDC132NQIgFv0yqOJe3BooLUmEnXKddumnlvvHLUIX47WCoGQ0pHhA89qrb6/fskjz5mX7N/mb1c4uAwJU+UAA8dfMFx4fFXDJ6S0Y1oFaB1otAhCP1vs6nx6iHx4YDcrpDbqAFogpSWFjUaB0s8qwX9vWPLwQ0CJE3uV/dsbfBBMKW8YAQYce8kIYavzhQo+hxDHCmlhyK0wZalhh3n7yew9jD58UK7vNLqHQiOwEEJIaXRfVBA0APcqIf+ycclDc8P3lVftg3lyHyBRbpJGKTJcZiZMcAa5A09BBRdrLaYh9DAp7ahZrUCrNjdxm/rrHhwamFEOWoKUoBHSKnuNWvlorbaDeEZrfZ8U/qx1S5+sD9/azqAdbBwCy3eTpO45WXJFAJhwrTMov3GIQk1G63MQcgCoU4TR3rOl1TNJ9XCA1gE68D2EFBq9TGg2IO3HpApeFzaLw+kPIWaEvXgfDJFLOJRLuUmd120R7cgdYuDR5w/S0agQ+L2EkKejPPa2OLAHBwpaIyNC+95qHPWmiqTlxvmj1u3kPsyYYbFliziYPnJngTCWu842ijg39TC3U2CGZYrvZ7TLMRxKHBYnsQuEpL4J6p7rIfjhgNpabQb03EQ4BqJbW+Ee9KAHPejB3uD/AzBq1IDfvzBAAAAAAElFTkSuQmCC">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  :root{
+    --cream:#FFF7E6; --navy:#17365D; --teal:#0E9594; --teal-light:#D0EEEB;
+    --yellow:#F8C942; --orange:#FF8A3D; --pink:#FCE5D8; --red:#E5484D; --white:#FFFFFF;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic UI","Yu Gothic","Noto Sans JP",sans-serif;
+    background:var(--cream); color:var(--navy);
+    display:flex; flex-direction:column; height:100dvh; overflow:hidden;
+    user-select:none; -webkit-user-select:none;
+  }
+  button{ font-family:inherit; cursor:pointer; color:var(--navy); }
+  button:focus-visible{ outline:3px solid var(--orange); outline-offset:2px; }
+  button:disabled{ cursor:not-allowed; }
+
+  /* ---------- header ---------- */
+  header{
+    flex:0 0 auto; display:flex; align-items:center; gap:12px; padding:6px 16px;
+    background:var(--cream); border-bottom:3px solid var(--navy); min-height:58px;
+  }
+  .title-icon{ flex:0 0 auto; display:flex; }
+  h1{ font-size:26px; font-weight:800; letter-spacing:.02em; white-space:nowrap; }
+  h1 .accent{ color:var(--teal); }
+  .grade-badge{
+    background:var(--yellow); border:3px solid var(--navy); border-radius:999px;
+    font-size:14px; font-weight:800; padding:3px 13px; white-space:nowrap;
+  }
+  .mode-switch{ margin-left:0; display:flex; background:var(--white); border:3px solid var(--navy); border-radius:999px; padding:3px; gap:3px; flex:0 0 auto; }
+  .mode-switch button{
+    border:none; background:transparent; border-radius:999px; font-size:16px; font-weight:800;
+    padding:7px 18px; white-space:nowrap;
+  }
+  .mode-switch button.active{ background:var(--teal); color:var(--white); }
+  .mode-switch button.active.challenge{ background:var(--orange); }
+  #undo-btn{
+    margin-left:auto; flex:0 0 auto; border:3px solid var(--navy); border-radius:999px;
+    background:var(--white); font-size:15.5px; font-weight:800; padding:7px 16px; white-space:nowrap;
+  }
+  #undo-btn:not(:disabled):active{ transform:translateY(2px); }
+  #undo-btn:disabled{ opacity:.38; }
+
+  /* ---------- layout ---------- */
+  main{ flex:1; min-height:0; display:flex; gap:12px; padding:12px; }
+  .board-wrap{ flex:1; min-width:0; min-height:0; display:flex; flex-direction:column; gap:8px; }
+  #board{
+    position:relative; flex:1; min-height:0; overflow:hidden;
+    background:
+      radial-gradient(circle, #F3E3BC 2.2px, transparent 2.6px) 0 0/34px 34px,
+      var(--white);
+    border:3px solid var(--navy); border-radius:20px;
+    touch-action:none;
+  }
+  #wires{ position:absolute; inset:0; width:100%; height:100%; }
+  .wire-hit{ stroke:transparent; stroke-width:32; fill:none; cursor:pointer; pointer-events:stroke; }
+  .wire-line{ stroke:var(--navy); stroke-width:6; fill:none; stroke-linecap:round; pointer-events:none; }
+  .wire-line.selected{ stroke:var(--red); stroke-width:8; }
+  .wire-temp{ stroke:var(--orange); stroke-width:5; fill:none; stroke-linecap:round; stroke-dasharray:10 9; pointer-events:none; }
+  .current-dot{ fill:var(--yellow); stroke:var(--navy); stroke-width:2; pointer-events:none; }
+  .branch-dot{ fill:var(--orange); stroke:var(--navy); stroke-width:2.5; pointer-events:none; }
+  .branch-ring{ fill:none; stroke:var(--orange); stroke-width:3; opacity:0; pointer-events:none; }
+  .branch-dot-inner{ fill:var(--white); pointer-events:none; }
+  .branch-hit{ fill:transparent; cursor:grab; pointer-events:all; touch-action:none; }
+  .branch-hit:active{ cursor:grabbing; }
+  .branch-pending{ fill:var(--red); }
+
+  /* parts bar */
+  .parts-bar{ flex:0 0 54px; display:flex; gap:8px; }
+  .part-btn{
+    flex:1 1 0; min-width:0; border:3px solid var(--navy); border-radius:14px; background:var(--white);
+    font-size:16px; font-weight:800; padding:3px 2px; line-height:1.15; white-space:nowrap; overflow:hidden;
+  }
+  .part-btn small{ display:block; font-size:11.5px; font-weight:700; color:#5A6E86; }
+  .part-btn:disabled{ opacity:.38; }
+  .part-btn:not(:disabled):active{ transform:translateY(2px); }
+  .bar-action{
+    flex:1.15 1 0; min-width:0; border:3px solid var(--navy); border-radius:14px;
+    font-size:15.5px; font-weight:800; padding:3px 2px; white-space:nowrap; overflow:hidden;
+  }
+  .bar-action:disabled{ opacity:.38; }
+  #example-btn{ background:var(--yellow); }
+  #clear-btn{ background:var(--pink); }
+
+  /* status + meter */
+  .status-bar{ flex:0 0 52px; display:flex; gap:8px; min-width:0; }
+  #status{
+    flex:1; min-width:0; display:flex; align-items:center; justify-content:center; text-align:center;
+    background:var(--teal-light); border:3px solid var(--navy); border-radius:16px;
+    font-size:18px; font-weight:800; padding:3px 14px; line-height:1.25; overflow:hidden;
+  }
+  #status.warn{ background:#FDE3E3; border-color:var(--red); color:#A11C20; }
+  #status.good{ background:#FFF0C2; }
+  .meter-box{
+    flex:0 0 228px; background:var(--white); border:3px solid var(--navy); border-radius:16px;
+    display:flex; align-items:center; gap:9px; padding:4px 12px;
+  }
+  .meter-main{ flex:1; min-width:0; }
+  .meter-label{ font-size:12px; font-weight:800; line-height:1.1; }
+  .meter-track{
+    position:relative; height:15px; margin-top:4px; border:2.5px solid var(--navy); border-radius:999px;
+    background:linear-gradient(90deg,#E8EDF2 0%,#FFE9A8 45%,#F8C942 68%,#FF8A3D 100%);
+  }
+  #meter-marker{
+    position:absolute; top:50%; left:4%; width:21px; height:21px; border-radius:50%;
+    background:var(--white); border:3.5px solid var(--navy); transform:translate(-50%,-50%);
+  }
+  #meter-text{ flex:0 0 auto; font-size:16px; font-weight:900; white-space:nowrap; }
+
+  /* ---------- components ---------- */
+  .comp{ position:absolute; z-index:10; cursor:grab; touch-action:none; }
+  .comp:active{ cursor:grabbing; }
+  .comp svg{ display:block; width:100%; height:100%; overflow:visible; pointer-events:none; }
+  .comp-name{
+    position:absolute; top:0; left:50%; transform:translateX(-50%); z-index:15;
+    font-size:14px; font-weight:800; line-height:1.2; white-space:nowrap; pointer-events:none;
+    text-shadow:2px 0 0 var(--white),-2px 0 0 var(--white),0 2px 0 var(--white),0 -2px 0 var(--white);
+  }
+  .comp.selected::after{
+    content:""; position:absolute; inset:-8px; border:3px dashed var(--orange); border-radius:18px; pointer-events:none;
+  }
+  .comp .del-btn{
+    display:none; position:absolute; top:-20px; right:-20px; z-index:40;
+    width:38px; height:38px; border-radius:50%; border:3px solid var(--navy);
+    background:var(--red); color:var(--white); font-size:20px; font-weight:800; line-height:1;
+  }
+  .comp.selected .del-btn{ display:block; }
+  .comp .glow{
+    position:absolute; border-radius:50%; pointer-events:none; z-index:-1;
+    background:radial-gradient(circle, rgba(248,201,66,.95) 0%, rgba(248,201,66,.55) 42%, rgba(248,201,66,0) 70%);
+    opacity:0; transition:opacity .18s;
+  }
+  .comp.shorting{ animation:shake .35s infinite; }
+  @keyframes shake{ 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px)} 75%{transform:translateX(3px)} }
+  .terminal{
+    position:absolute; z-index:20; width:34px; height:34px; border-radius:50%;
+    background:var(--white); border:4px solid var(--navy); transform:translate(-50%,-50%);
+    cursor:pointer; padding:0;
+  }
+  .terminal::after{ content:""; position:absolute; inset:6px; border-radius:50%; background:var(--yellow); }
+  .terminal.pending{ background:var(--orange); animation:pulse .7s infinite alternate; }
+  @keyframes pulse{ from{ box-shadow:0 0 0 0 rgba(255,138,61,0);} to{ box-shadow:0 0 0 11px rgba(255,138,61,.45);} }
+  #wire-del{
+    display:none; position:absolute; z-index:35; transform:translate(-50%,-140%);
+    border:3px solid var(--navy); background:var(--red); color:var(--white);
+    border-radius:999px; font-size:15px; font-weight:800; padding:5px 15px; white-space:nowrap;
+  }
+
+  /* ---------- sidebar cards ---------- */
+  aside{ flex:0 0 332px; min-height:0; display:flex; }
+  .card{
+    flex:1; min-height:0; min-width:0; background:var(--white); border:3px solid var(--navy);
+    border-radius:18px; padding:12px 14px; display:flex; flex-direction:column; gap:9px; overflow:hidden;
+  }
+  .card h2{ font-size:18px; font-weight:800; }
+  .guide-steps{ display:flex; flex-direction:column; gap:8px; font-size:15.5px; font-weight:700; line-height:1.45; }
+  .guide-steps .step{ display:flex; gap:9px; align-items:flex-start; background:var(--cream); border:2.5px solid #E3D3AC; border-radius:13px; padding:8px 10px; }
+  .guide-steps .num{
+    flex:0 0 26px; width:26px; height:26px; border-radius:50%; background:var(--teal); color:var(--white);
+    display:flex; align-items:center; justify-content:center; font-size:15px; font-weight:900; margin-top:1px;
+  }
+  .guide-steps .branch-note{ background:#FFF0C2; border-color:var(--orange); }
+  .guide-grades{ margin-top:auto; display:flex; flex-direction:column; gap:8px; }
+  .guide-grades p{ font-size:15px; font-weight:800; text-align:center; }
+  .guide-grades .row{ display:flex; gap:8px; }
+  .guide-grades button{
+    flex:1; border:3px solid var(--navy); border-radius:14px; background:var(--teal-light);
+    font-size:16px; font-weight:800; padding:10px 2px;
+  }
+
+  /* question card */
+  .grade-tabs{ display:flex; gap:7px; flex:0 0 auto; }
+  .grade-tabs button{
+    flex:1; border:3px solid var(--navy); border-radius:999px; background:var(--cream);
+    font-size:16px; font-weight:800; padding:7px 2px; white-space:nowrap;
+  }
+  .grade-tabs button.active{ background:var(--orange); color:var(--white); }
+  .q-meta{ flex:0 0 auto; display:flex; align-items:center; gap:8px; font-size:13.5px; font-weight:800; }
+  .q-type{ background:var(--teal); color:var(--white); border-radius:999px; padding:2px 11px; white-space:nowrap; }
+  .q-score{ margin-left:auto; white-space:nowrap; }
+  .progress-track{ flex:0 0 10px; border:2.5px solid var(--navy); border-radius:999px; background:#E8EDF2; overflow:hidden; }
+  #progress-fill{ height:100%; width:0%; background:var(--teal); border-radius:999px; transition:width .3s; }
+  #q-text{ flex:0 0 auto; font-size:18px; font-weight:800; line-height:1.45; }
+  #q-choices{ flex:0 0 auto; display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  #q-choices.single-col{ grid-template-columns:1fr; }
+  .choice-btn{
+    border:3px solid var(--navy); background:var(--cream); border-radius:14px;
+    font-size:16px; font-weight:800; padding:10px 8px; line-height:1.3; min-height:52px;
+  }
+  .choice-btn:not(:disabled):active{ transform:translateY(2px); }
+  .choice-btn.correct{ background:#CDEEDD; border-color:#1E9E6A; }
+  .choice-btn.wrong{ background:#FDE3E3; border-color:var(--red); }
+  #check-btn{
+    flex:0 0 auto; display:none; border:3px solid var(--navy); background:var(--orange); color:var(--white);
+    border-radius:16px; font-size:19px; font-weight:900; padding:13px 8px;
+  }
+  #check-btn.show{ display:block; }
+  #q-feedback{
+    flex:1; min-height:0; overflow:hidden; background:var(--cream); border:2.5px solid #E3D3AC;
+    border-radius:14px; padding:9px 12px; font-size:15px; font-weight:700; line-height:1.5;
+  }
+  #q-feedback .verdict{ font-size:17px; font-weight:900; display:block; margin-bottom:2px; }
+  #q-feedback.hint{ background:#FFF6D8; border-color:var(--orange); }
+  #q-feedback .hint-label{ color:#C25E10; }
+  #q-feedback.good{ background:#EAF7EF; border-color:#1E9E6A; }
+  #q-feedback.bad{ background:#FDECEC; border-color:var(--red); }
+  .q-nav{ flex:0 0 auto; display:flex; gap:8px; }
+  .q-nav button{
+    flex:1; border:3px solid var(--navy); border-radius:14px; background:var(--white);
+    font-size:15.5px; font-weight:800; padding:9px 2px; white-space:nowrap;
+  }
+  #q-random{ background:var(--yellow); }
+
+  /* ---------- スマホ縦・タブレット縦 ---------- */
+  @media (max-width: 900px) and (orientation: portrait){
+    header{ flex-wrap:wrap; gap:6px 10px; padding:6px 10px; min-height:0; }
+    .title-icon svg{ width:32px; height:32px; }
+    h1{ font-size:19px; }
+    .grade-badge{ display:none; }
+    .mode-switch button{ font-size:14px; padding:6px 13px; }
+    #undo-btn{ font-size:13.5px; padding:6px 12px; border-width:2.5px; }
+    main{ flex-direction:column; gap:8px; padding:8px; }
+    .board-wrap{ flex:1; }
+    aside{ flex:1.14; min-height:0; }
+    .parts-bar{ flex-basis:48px; gap:6px; }
+    .part-btn{ flex:.92 1 0; font-size:12.5px; border-width:2.5px; border-radius:12px; }
+    .part-btn small{ display:none; }
+    .bar-action{ flex:1.42 1 0; font-size:12px; border-width:2.5px; border-radius:12px; }
+    .status-bar{ flex-basis:46px; gap:6px; }
+    #status{ font-size:14.5px; padding:3px 9px; border-width:2.5px; border-radius:13px; }
+    .meter-box{ flex-basis:118px; padding:3px 9px; border-width:2.5px; border-radius:13px; }
+    .meter-label{ display:none; }
+    .meter-track{ margin-top:0; }
+    #meter-text{ font-size:14px; }
+    .card{ padding:9px 11px; gap:7px; border-width:2.5px; border-radius:15px; }
+    .card h2{ font-size:16px; }
+    .guide-steps{ font-size:13.5px; gap:6px; }
+    .guide-steps .step{ padding:6px 8px; }
+    .guide-grades button{ font-size:14.5px; padding:8px 2px; }
+    .grade-tabs button{ font-size:14.5px; padding:6px 2px; border-width:2.5px; }
+    .q-meta{ font-size:12.5px; }
+    #q-text{ font-size:16px; line-height:1.4; }
+    .choice-btn{ font-size:14.5px; min-height:44px; padding:7px 6px; border-width:2.5px; }
+    #check-btn{ font-size:17px; padding:10px 6px; }
+    #q-feedback{ font-size:13.5px; line-height:1.45; padding:7px 10px; }
+    #q-feedback .verdict{ font-size:15.5px; }
+    .q-nav button{ font-size:14px; padding:8px 2px; border-width:2.5px; }
+    .terminal{ width:32px; height:32px; }
+  }
+
+  /* ---------- スマホ横（高さが低い） ---------- */
+  @media (max-height: 500px) and (orientation: landscape){
+    header{ min-height:44px; padding:3px 12px; gap:9px; }
+    .title-icon svg{ width:30px; height:30px; }
+    h1{ font-size:19px; }
+    .grade-badge{ display:none; }
+    .mode-switch button{ font-size:13.5px; padding:5px 13px; }
+    #undo-btn{ font-size:13px; padding:5px 11px; border-width:2.5px; }
+    main{ gap:8px; padding:8px; }
+    .board-wrap{ gap:6px; }
+    aside{ flex-basis:312px; }
+    .parts-bar{ flex-basis:42px; gap:6px; }
+    .part-btn{ font-size:14px; border-width:2.5px; border-radius:12px; }
+    .part-btn small{ display:none; }
+    .bar-action{ font-size:13.5px; border-width:2.5px; border-radius:12px; }
+    .status-bar{ flex-basis:40px; gap:6px; }
+    #status{ font-size:14.5px; padding:2px 10px; border-width:2.5px; border-radius:13px; }
+    .meter-box{ flex-basis:170px; padding:3px 10px; border-width:2.5px; border-radius:13px; }
+    .meter-label{ display:none; }
+    .meter-track{ margin-top:0; }
+    #meter-text{ font-size:14px; }
+    .card{ padding:7px 11px; gap:5px; border-width:2.5px; border-radius:15px; }
+    .card h2{ font-size:15.5px; }
+    .guide-steps{ font-size:13px; gap:5px; line-height:1.4; }
+    .guide-steps .step{ padding:5px 8px; }
+    .guide-steps .num{ flex-basis:22px; width:22px; height:22px; font-size:13px; }
+    .guide-grades p{ font-size:13.5px; }
+    .guide-grades button{ font-size:14px; padding:7px 2px; }
+    .grade-tabs button{ font-size:14px; padding:4px 2px; border-width:2.5px; }
+    .q-meta{ font-size:12px; }
+    .progress-track{ display:none; }
+    #q-text{ font-size:15px; line-height:1.35; }
+    #q-choices{ gap:6px; }
+    .choice-btn{ font-size:13.5px; min-height:34px; padding:4px 6px; border-width:2.5px; line-height:1.25; }
+    #check-btn{ font-size:16px; padding:9px 6px; }
+    #q-feedback{ font-size:13px; line-height:1.42; padding:6px 10px; }
+    #q-feedback .verdict{ font-size:15px; }
+    .q-nav button{ font-size:13.5px; padding:6px 2px; border-width:2.5px; }
+    .terminal{ width:32px; height:32px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <span class="title-icon" aria-hidden="true">
+    <svg width="42" height="42" viewBox="0 0 64 64"><rect x="3" y="3" width="58" height="58" rx="14" fill="#0E9594" stroke="#17365D" stroke-width="5"/><circle cx="32" cy="27" r="15" fill="#F8C942" stroke="#17365D" stroke-width="4"/><path d="M26 40h12l-2 8h-8z" fill="#FFF7E6" stroke="#17365D" stroke-width="4" stroke-linejoin="round"/><path d="M27 52h10" stroke="#17365D" stroke-width="4" stroke-linecap="round"/></svg>
+  </span>
+  <h1>つなぐと光る？<span class="accent">でんき回路ラボ</span></h1>
+  <span class="grade-badge">小3・4・6年 理科</span>
+  <button id="undo-btn" type="button" disabled>↩ 1つ戻す</button>
+  <div class="mode-switch" role="group" aria-label="モード">
+    <button id="mode-free" class="active" type="button">自由に試す</button>
+    <button id="mode-challenge" class="challenge" type="button">問題チャレンジ</button>
+  </div>
+</header>
+
+<main>
+  <div class="board-wrap">
+    <div id="board">
+      <svg id="wires" aria-hidden="true">
+        <g id="wire-layer"></g>
+        <g id="dot-layer"></g>
+      </svg>
+      <button id="wire-del" type="button">この線をけす</button>
+    </div>
+    <div class="parts-bar">
+      <button class="part-btn" type="button" data-add="battery">乾電池<small></small></button>
+      <button class="part-btn" type="button" data-add="bulb">豆電球<small></small></button>
+      <button class="part-btn" type="button" data-add="motor">モーター<small></small></button>
+      <button class="part-btn" type="button" data-add="switch">スイッチ<small></small></button>
+      <button class="bar-action" id="example-btn" type="button">お手本を見る</button>
+      <button class="bar-action" id="clear-btn" type="button">ぜんぶ消す</button>
+    </div>
+    <div class="status-bar">
+      <div id="status" role="status"></div>
+      <div class="meter-box" aria-label="豆電球の明るさ">
+        <div class="meter-main">
+          <div class="meter-label">豆電球の明るさ</div>
+          <div class="meter-track"><div id="meter-marker"></div></div>
+        </div>
+        <div id="meter-text">まだ</div>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <section class="card" id="guide-card">
+      <h2>使い方</h2>
+      <div class="guide-steps">
+        <div class="step"><span class="num">1</span><span>部品の丸（端子）をタップする</span></div>
+        <div class="step"><span class="num">2</span><span>つなぎたい部品の丸をタップすると、線でつながるよ</span></div>
+        <div class="step branch-note"><span class="num">3</span><span>線の真ん中のオレンジの点からもつなげるよ（並列つなぎ）。点はドラッグで動かせるよ</span></div>
+        <div class="step"><span class="num">4</span><span>部品はドラッグで動かせる。線タップで消せる。スイッチはタップでON・OFF。間違えたら「1つ戻す」</span></div>
+      </div>
+      <div class="guide-grades">
+        <p>学年別の問題に挑戦しよう</p>
+        <div class="row">
+          <button type="button" data-goto-grade="3">3年生</button>
+          <button type="button" data-goto-grade="4">4年生</button>
+          <button type="button" data-goto-grade="6">6年生</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="question-card" style="display:none">
+      <div class="grade-tabs" role="group" aria-label="学年">
+        <button type="button" data-grade="3">3年生</button>
+        <button type="button" data-grade="4">4年生</button>
+        <button type="button" data-grade="6">6年生</button>
+      </div>
+      <div class="q-meta">
+        <span class="q-type" id="q-type">予想問題</span>
+        <span id="q-count">1 / 16問</span>
+        <span class="q-score" id="q-score">正解 0問</span>
+      </div>
+      <div class="progress-track"><div id="progress-fill"></div></div>
+      <div id="q-text"></div>
+      <div id="q-choices"></div>
+      <button id="check-btn" type="button">できたか確かめる</button>
+      <div id="q-feedback"></div>
+      <div class="q-nav">
+        <button id="q-prev" type="button">← 前の問題</button>
+        <button id="q-random" type="button">ランダム</button>
+        <button id="q-next" type="button">次の問題 →</button>
+      </div>
+    </section>
+  </aside>
+</main>
+
+<script>
+"use strict";
+/* ============================================================
+   回路計算（節点解析）
+   部品を抵抗・電圧源としてモデル化し、節点電圧を解く。
+   乾電池: 1.5V + 内部抵抗0.05Ω（ノートン等価）
+   豆電球: 10Ω / モーター: 8Ω / 導線: 0.001Ω / スイッチON: 0.01Ω
+
+   導線の端点（endpoint）は2種類:
+     { comp:部品id, term:0|1 }        … 部品の端子
+     { wire:導線id, t:0〜1, pos?:{x,y} } … 導線の途中の分岐点
+   導線は mid?:{x,y}（真ん中のオレンジの点の位置）を持てる。
+   点をドラッグで動かしても pos / mid が変わるだけで、
+   電気的な接続（endpointKey）や回路計算の結果は変わらない。
+   分岐点は、その導線上の節点として計算に組み込む。
+   分岐のある導線は、分岐点で区切られた区間ごとに抵抗として扱う。
+   ============================================================ */
+const BATTERY_V = 1.5, BATTERY_R = 0.05, BULB_R = 10, MOTOR_R = 8;
+const WIRE_R = 0.001, SWITCH_R = 0.01, GMIN = 1e-9;
+const BULB_P0 = BATTERY_V * BATTERY_V / BULB_R;   // 電池1+電球1 の電力（基準）
+const SHORT_CURRENT = 2.0;                        // これを超えたらショート扱い
+
+function categorize(ratio){
+  if (ratio < 0.02) return "off";
+  if (ratio < 0.55) return "dim";
+  if (ratio < 1.6)  return "normal";
+  return "bright";
+}
+const CATEGORY_LABEL = { off:"つかない", dim:"暗い", normal:"ふつう", bright:"明るい" };
+const endpointKey = ep => ep.comp !== undefined ? "c" + ep.comp + ":" + ep.term
+                                                 : "j" + ep.wire + "@" + ep.t;
+
+/* components: [{id,type,on}]  wires: [{id,a:endpoint,b:endpoint}] */
+function solveCircuit(components, wires){
+  const nodeIndex = new Map();
+  const addNode = key => { if (!nodeIndex.has(key)) nodeIndex.set(key, nodeIndex.size); };
+  components.forEach(c => { addNode("c"+c.id+":0"); addNode("c"+c.id+":1"); });
+  wires.forEach(w => { addNode(endpointKey(w.a)); addNode(endpointKey(w.b)); });
+  const n = nodeIndex.size;
+  const result = { bulbs:{}, motors:{}, batteries:{}, wireCurrents:{}, short:false, anyLit:false, maxRatio:0 };
+  if (n === 0) return result;
+
+  const m = n - 1;
+  const A = Array.from({length:m}, () => new Float64Array(m));
+  const z = new Float64Array(m);
+  const idxOfKey = key => nodeIndex.get(key) - 1; // -1 = 基準節点
+  function stampResistor(key1, key2, r){
+    const g = 1/r, i = idxOfKey(key1), j = idxOfKey(key2);
+    if (i>=0) A[i][i] += g;
+    if (j>=0) A[j][j] += g;
+    if (i>=0 && j>=0){ A[i][j] -= g; A[j][i] -= g; }
+  }
+  function stampCurrentSource(keyFrom, keyTo, amps){
+    const i = idxOfKey(keyFrom), j = idxOfKey(keyTo);
+    if (i>=0) z[i] -= amps;
+    if (j>=0) z[j] += amps;
+  }
+  for (let i=0;i<m;i++) A[i][i] += GMIN;
+
+  components.forEach(c => {
+    const k0 = "c"+c.id+":0", k1 = "c"+c.id+":1";
+    if (c.type === "bulb")  stampResistor(k0,k1,BULB_R);
+    if (c.type === "motor") stampResistor(k0,k1,MOTOR_R);
+    if (c.type === "switch" && c.on) stampResistor(k0,k1,SWITCH_R);
+    if (c.type === "battery"){
+      stampResistor(k0,k1,BATTERY_R);
+      stampCurrentSource(k0,k1,BATTERY_V/BATTERY_R); // − から ＋ へ
+    }
+  });
+
+  /* 各導線の上にある分岐点を集める */
+  const branchesOn = new Map(); // wireId -> [{t,key}]
+  wires.forEach(w => {
+    [w.a, w.b].forEach(ep => {
+      if (ep.wire !== undefined){
+        if (!branchesOn.has(ep.wire)) branchesOn.set(ep.wire, []);
+        const list = branchesOn.get(ep.wire);
+        if (!list.some(p => p.t === ep.t)) list.push({ t:ep.t, key:endpointKey(ep) });
+      }
+    });
+  });
+  /* 導線は分岐点で区切って区間ごとに接続する */
+  const wireSegments = new Map(); // wireId -> [keyA, ..., keyB]
+  wires.forEach(w => {
+    const pts = (branchesOn.get(w.id) || []).slice().sort((p,q) => p.t - q.t);
+    const keys = [endpointKey(w.a), ...pts.map(p => p.key), endpointKey(w.b)];
+    wireSegments.set(w.id, keys);
+    for (let i=0;i<keys.length-1;i++) stampResistor(keys[i], keys[i+1], WIRE_R);
+  });
+
+  /* ガウス消去（部分ピボット） */
+  const x = new Float64Array(m);
+  if (m > 0){
+    const M = A.map((row,i) => [...row, z[i]]);
+    for (let col=0; col<m; col++){
+      let piv = col;
+      for (let r=col+1;r<m;r++) if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+      if (piv !== col){ const tmp=M[col]; M[col]=M[piv]; M[piv]=tmp; }
+      const d = M[col][col] || 1e-12;
+      for (let r=col+1;r<m;r++){
+        const f = M[r][col]/d;
+        if (f === 0) continue;
+        for (let k=col;k<=m;k++) M[r][k] -= f*M[col][k];
+      }
+    }
+    for (let r=m-1;r>=0;r--){
+      let s = M[r][m];
+      for (let k=r+1;k<m;k++) s -= M[r][k]*x[k];
+      x[r] = s/(M[r][r] || 1e-12);
+    }
+  }
+  const voltageOfKey = key => { const i = idxOfKey(key); return (i===undefined || i<0) ? 0 : x[i]; };
+  const voltage = (comp,term) => voltageOfKey("c"+comp+":"+term);
+
+  components.forEach(c => {
+    const v = voltage(c.id,1) - voltage(c.id,0);
+    if (c.type === "bulb"){
+      const power = v*v/BULB_R, ratio = power/BULB_P0;
+      result.bulbs[c.id] = { voltage:v, current:Math.abs(v)/BULB_R, power, ratio, category:categorize(ratio) };
+      if (ratio >= 0.02) result.anyLit = true;
+      if (ratio > result.maxRatio) result.maxRatio = ratio;
+    }
+    if (c.type === "motor"){
+      /* ＋を左端子（term0）につないだ向きを正の回転とする */
+      result.motors[c.id] = { voltage:-v, speed:-v/BATTERY_V };
+    }
+    if (c.type === "battery"){
+      const current = (BATTERY_V - v)/BATTERY_R;
+      result.batteries[c.id] = { terminalVoltage:v, current };
+      if (Math.abs(current) > SHORT_CURRENT) result.short = true;
+    }
+  });
+  wires.forEach(w => {
+    const keys = wireSegments.get(w.id);
+    result.wireCurrents[w.id] = (voltageOfKey(keys[0]) - voltageOfKey(keys[1]))/WIRE_R;
+  });
+  return result;
+}
+
+/* ============================================================
+   問題データ（学年別）
+   setup / solution: { comps:[[type, fx, fy, on?],...], wires:[...] }
+     fx, fy は盤面に対する位置の割合（0〜1）
+     wire の書き方: [部品番号, 端子, 部品番号, 端子]
+                    [部品番号, 端子, "branch", 導線番号, t] … 導線の途中へ分岐
+   type: "predict"（予想）/ "build"（つくってみよう）/ "choice"（選択）
+   ============================================================ */
+const CAT_CHOICES = ["つかない","暗い","ふつう","明るい"];
+const CAT_KEYS = ["off","dim","normal","bright"];
+
+/* よく使う回路の形 */
+const SETUP = {
+  loop:      { comps:[["battery",.06,.40],["bulb",.74,.26]],
+               wires:[[0,1,1,0],[1,1,0,0]] },
+  oneWire:   { comps:[["battery",.06,.40],["bulb",.74,.26]],
+               wires:[[0,1,1,0]] },
+  switchOff: { comps:[["battery",.04,.44],["switch",.40,.48,false],["bulb",.76,.26]],
+               wires:[[0,1,1,0],[1,1,2,0],[2,1,0,0]] },
+  reversed:  { comps:[["battery",.06,.40],["bulb",.74,.26]],
+               wires:[[0,1,1,1],[1,0,0,0]] },
+  noBattery: { comps:[["bulb",.42,.30]],
+               wires:[[0,0,0,1]] },
+  batBulb:   { comps:[["battery",.06,.40],["bulb",.74,.26]], wires:[] },
+  bat2Bulb:  { comps:[["battery",.04,.16],["battery",.04,.62],["bulb",.74,.30]], wires:[] },
+  batBulb2:  { comps:[["battery",.04,.40],["bulb",.44,.24],["bulb",.78,.24]], wires:[] },
+  batMotor:  { comps:[["battery",.06,.40],["motor",.74,.26]], wires:[] },
+  bat2Motor: { comps:[["battery",.04,.16],["battery",.04,.62],["motor",.74,.30]], wires:[] },
+  batBulbMotor:{ comps:[["battery",.04,.40],["bulb",.46,.20],["motor",.78,.24]], wires:[] },
+  batSeries: { comps:[["battery",.04,.16],["battery",.04,.62],["bulb",.74,.30]],
+               wires:[[0,1,1,0],[1,1,2,0],[2,1,0,0]] },
+  batParallel:{ comps:[["battery",.04,.16],["battery",.04,.62],["bulb",.74,.30]],
+               wires:[[0,1,2,0],[2,1,0,0],[1,1,"branch",0,.5],[1,0,"branch",1,.5]] },
+  bulbSeries:{ comps:[["battery",.04,.40],["bulb",.44,.24],["bulb",.78,.24]],
+               wires:[[0,1,1,0],[1,1,2,0],[2,1,0,0]] },
+  bulbParallel:{ comps:[["battery",.03,.42],["bulb",.58,.05],["bulb",.58,.57]],
+               wires:[[0,1,1,0],[1,1,0,0],[2,0,"branch",0,.5],[2,1,"branch",1,.5]] },
+  motorLoop: { comps:[["battery",.06,.40],["motor",.74,.26]],
+               wires:[[0,1,1,0],[1,1,0,0]] },
+  motorSeries:{ comps:[["battery",.04,.16],["battery",.04,.62],["motor",.74,.30]],
+               wires:[[0,1,1,0],[1,1,2,0],[2,1,0,0]] },
+  motorReversed:{ comps:[["battery",.06,.40],["motor",.74,.26]],
+               wires:[[0,1,1,1],[1,0,0,0]] },
+  bulbMotorParallel:{ comps:[["battery",.03,.42],["bulb",.58,.05],["motor",.58,.57]],
+               wires:[[0,1,1,0],[1,1,0,0],[2,0,"branch",0,.5],[2,1,"branch",1,.5]] },
+};
+
+const QUESTIONS = [
+/* ---------------- 3年生「電気の通り道」 ---------------- */
+{ id:"g3-p1", grade:3, type:"predict", setup:SETUP.loop, expectCat:"normal",
+  q:"かんでんちと まめでんきゅうを、線で わの形に つなぎました。まめでんきゅうは どうなるかな？",
+  choices:CAT_CHOICES, answer:2,
+  hint:"電気の通り道が、わの形になっているか見てみよう。",
+  explain:"電気の通り道が わの形（回路）になると、電気が流れて まめでんきゅうが光るよ。" },
+{ id:"g3-p2", grade:3, type:"predict", setup:SETUP.oneWire, expectCat:"off",
+  q:"線を1本だけ つなぎました。まめでんきゅうは どうなるかな？",
+  choices:CAT_CHOICES, answer:0,
+  hint:"線は何本つながっているかな？通り道は最後までつながっているかな？",
+  explain:"通り道が と中で切れていると、電気は流れないよ。わの形に つなごう。" },
+{ id:"g3-p3", grade:3, type:"predict", setup:SETUP.switchOff, expectCat:"off",
+  q:"スイッチが 切れている（OFF）回路です。まめでんきゅうは どうなるかな？",
+  choices:CAT_CHOICES, answer:0,
+  hint:"スイッチが開いていると、電気の通り道はどうなっているかな？",
+  explain:"スイッチが開いていると 通り道が切れるから、電気は流れないよ。スイッチを入れると光るよ。" },
+{ id:"g3-p4", grade:3, type:"predict", setup:SETUP.reversed, expectCat:"normal",
+  q:"かんでんちの＋と−を、さっきと反対に つなぎました。まめでんきゅうは どうなるかな？",
+  choices:CAT_CHOICES, answer:2,
+  hint:"まめでんきゅうは、かんでんちの向きで変わるかな？モーターとはちがうよ。",
+  explain:"まめでんきゅうは、かんでんちの向きを反対にしても光るよ。" },
+{ id:"g3-p5", grade:3, type:"predict", setup:SETUP.noBattery, expectCat:"off",
+  q:"かんでんちが ありません。線だけで まめでんきゅうを つなぎました。どうなるかな？",
+  choices:CAT_CHOICES, answer:0,
+  hint:"電気を出す物は、回路の中にあるかな？",
+  explain:"電気を出す かんでんちが ないと、電気は流れないよ。" },
+{ id:"g3-b1", grade:3, type:"build", setup:SETUP.batBulb, check:"litAny", solution:SETUP.loop,
+  q:"まめでんきゅうを光らせよう。丸と丸をタップして、線で わの形に つないでね。",
+  explain:"わの形（回路）になると電気が流れて光るね。",
+  hint:"かんでんちの＋と まめでんきゅう、まめでんきゅうと かんでんちの−を つないで、わの形にしよう。" },
+{ id:"g3-b2", grade:3, type:"build", setup:SETUP.switchOff, check:"switchControl",
+  solution:{ comps:[["battery",.04,.44],["switch",.40,.48,true],["bulb",.76,.26]],
+             wires:[[0,1,1,0],[1,1,2,0],[2,1,0,0]] },
+  q:"スイッチで つけたり消したりできるようにしよう。スイッチをタップして光らせてから、確かめてね。",
+  explain:"スイッチは電気の通り道を つないだり切ったりする役目だね。",
+  hint:"スイッチをタップするとONになって光るよ。光った状態で確かめてね。" },
+{ id:"g3-b3", grade:3, type:"build", setup:SETUP.batBulb2, check:"twoBulbsLit", solution:SETUP.bulbParallel,
+  q:"まめでんきゅうを2つとも光らせよう。線の真ん中の点から分けると、並列つなぎになるよ。",
+  explain:"2つとも光ったね。線の真ん中から分ける並列つなぎでも、両方に電気が流れるよ。",
+  hint:"まず1つを光らせて、その線の真ん中の点から、もう1つのまめでんきゅうへ分けよう。" },
+{ id:"g3-b4", grade:3, type:"build", setup:SETUP.loop, check:"offWithParts", solution:SETUP.oneWire,
+  q:"光っている まめでんきゅうを消そう。部品は消さないで、線を外してね。",
+  explain:"通り道が1か所でも切れると、電気は流れなくなるね。",
+  hint:"線をタップして「この線をけす」を押そう。" },
+{ id:"g3-b5", grade:3, type:"build", setup:SETUP.bat2Bulb, check:"twoBatteriesLit", solution:SETUP.batSeries,
+  q:"かんでんちを2つ使って、まめでんきゅうを光らせよう。",
+  explain:"かんでんち2つでも光らせられたね。つなぎ方で明るさが変わるのは4年生で学ぶよ。",
+  hint:"2つのかんでんちが両方とも回路に入るように、線でつないでみよう。" },
+{ id:"g3-c1", grade:3, type:"choice",
+  q:"電気を通す物は どれかな？",
+  choices:["木のわりばし","鉄のくぎ","プラスチックの定規","ゴム"], answer:1,
+  hint:"金属でできている物を探してみよう。",
+  explain:"鉄などの金属は電気を通すよ。木・プラスチック・ゴムは通さないよ。" },
+{ id:"g3-c2", grade:3, type:"choice",
+  q:"電気を通さない物は どれかな？",
+  choices:["アルミはく","クリップ","木のぼう","鉄のスプーン"], answer:2,
+  hint:"金属ではない物を探してみよう。",
+  explain:"木は電気を通さないよ。アルミはく・クリップ・鉄のスプーンは金属だから通すよ。" },
+{ id:"g3-c3", grade:3, type:"choice",
+  q:"どう線のまわりが プラスチックで包まれているのは、なぜかな？",
+  choices:["きれいに見えるから","電気が外に流れず、安全だから","重くするため","音を出すため"], answer:1,
+  hint:"プラスチックは電気を通すかな、通さないかな？",
+  explain:"プラスチックは電気を通さないから、電気が外にもれず、さわっても安全だよ。" },
+{ id:"g3-c4", grade:3, type:"choice",
+  q:"まめでんきゅうが光るのは、どんなときかな？",
+  choices:["かんでんちと わの形につながったとき","線が1本だけのとき","かんでんちを置いただけのとき","スイッチが切れているとき"], answer:0,
+  hint:"電気の通り道が、どんな形のときに流れるかな？",
+  explain:"電気の通り道が わの形（回路）になったときに光るよ。" },
+{ id:"g3-c5", grade:3, type:"choice",
+  q:"かんでんちの＋と−を、線だけで直接つなぐと どうなるかな？",
+  choices:["明るく光る","かんでんちが熱くなって危ない","音が出る","何も起きない"], answer:1,
+  hint:"まめでんきゅうを通らないで電気が流れると、どうなるかな？",
+  explain:"ショートといって、かんでんちが熱くなって危ないよ。絶対にしないでね。" },
+{ id:"g3-c6", grade:3, type:"choice",
+  q:"スイッチの役目は どれかな？",
+  choices:["電気をためる","電気の通り道を つないだり切ったりする","かんでんちを増やす","光を強くする"], answer:1,
+  hint:"スイッチを入れると光って、切ると消えるのは、なぜかな？",
+  explain:"スイッチは通り道を つないだり切ったりして、電気を流したり止めたりするよ。" },
+
+/* ---------------- 4年生「電気の働き」 ---------------- */
+{ id:"g4-p1", grade:4, type:"predict", setup:SETUP.batSeries, expectCat:"bright",
+  q:"乾電池2つを直列つなぎにして、豆電球をつなぎました。明るさはどうなるかな？",
+  choices:CAT_CHOICES, answer:3,
+  hint:"直列つなぎでは、2つの乾電池の力は合わさるかな？",
+  explain:"直列つなぎにすると電気の力（電圧）が大きくなって、豆電球は明るく光るよ。" },
+{ id:"g4-p2", grade:4, type:"predict", setup:SETUP.batParallel, expectCat:"normal",
+  q:"乾電池2つを並列つなぎにして、豆電球をつなぎました。明るさはどうなるかな？",
+  choices:CAT_CHOICES, answer:2,
+  hint:"並列つなぎでは、電気の力は合わさるかな？明るさと長持ちは分けて考えよう。",
+  explain:"並列つなぎでは電気の力（電圧）は変わらないから、明るさは乾電池1つのときと同じくらいだよ。" },
+{ id:"g4-p3", grade:4, type:"predict", setup:SETUP.bulbSeries, expectCat:"dim",
+  q:"豆電球2つを直列つなぎにしました。豆電球の明るさはどうなるかな？",
+  choices:CAT_CHOICES, answer:1,
+  hint:"豆電球が2つ並ぶと、電流は流れやすくなるかな、流れにくくなるかな？",
+  explain:"豆電球を直列につなぐと電流が流れにくくなり、どちらも暗く光るよ。" },
+{ id:"g4-p4", grade:4, type:"predict", setup:SETUP.bulbParallel, expectCat:"normal",
+  q:"豆電球2つを並列つなぎにしました。豆電球の明るさはどうなるかな？",
+  choices:CAT_CHOICES, answer:2,
+  hint:"電池1つ分の電気が、それぞれの豆電球に届くかな？",
+  explain:"並列つなぎでは、それぞれの豆電球に乾電池1つ分の電気が流れるから、どちらもふつうの明るさだよ。" },
+{ id:"g4-p5", grade:4, type:"predict", setup:SETUP.motorSeries, expectMotor:"fast",
+  q:"乾電池2つを直列つなぎにして、モーターをつなぎました。モーターはどうなるかな？",
+  choices:["回らない","ふつうの速さで回る","速く回る","反対向きに回る"], answer:2,
+  hint:"直列つなぎで電気の力が大きくなると、モーターはどうなるかな？",
+  explain:"直列つなぎで電気の力が大きくなると、モーターは速く回るよ。" },
+{ id:"g4-p6", grade:4, type:"predict", setup:SETUP.motorReversed, expectMotor:"reverse",
+  q:"乾電池の向きを反対にして、モーターをつなぎました。モーターはどうなるかな？",
+  choices:["回らない","同じ向きに回る","速く回る","反対向きに回る"], answer:3,
+  hint:"乾電池の向きが反対になると、電流の向きはどうなるかな？",
+  explain:"乾電池の向きを反対にすると電流の向きが変わって、モーターは反対向きに回るよ。" },
+{ id:"g4-b1", grade:4, type:"build", setup:SETUP.bat2Bulb, check:"litBright", solution:SETUP.batSeries,
+  q:"豆電球をもっと明るく光らせよう。乾電池2つのつなぎ方がポイントだよ。",
+  explain:"乾電池の直列つなぎで明るくなったね。",
+  hint:"乾電池の＋と、もう1つの乾電池の−をつなぐ直列つなぎにしよう。" },
+{ id:"g4-b2", grade:4, type:"build", setup:SETUP.batBulb2, check:"litDim", solution:SETUP.bulbSeries,
+  q:"豆電球を暗く光らせよう。豆電球を2つ使ってもいいよ。",
+  explain:"豆電球の直列つなぎで暗くなったね。",
+  hint:"乾電池→豆電球→豆電球→乾電池と、1つの通り道に並べてみよう。" },
+{ id:"g4-b3", grade:4, type:"build", setup:SETUP.batBulb2, check:"twinNormal", solution:SETUP.bulbParallel,
+  q:"豆電球2つを、どちらもふつうの明るさで光らせよう。線の真ん中の点から分けて並列にしよう。",
+  explain:"並列つなぎなら、どちらもふつうの明るさで光るね。",
+  hint:"まず1つを光らせて、その線の真ん中の点から、もう1つへ分けよう。" },
+{ id:"g4-b4", grade:4, type:"build", setup:SETUP.bat2Motor, check:"motorFast", solution:SETUP.motorSeries,
+  q:"モーターを速く回そう。",
+  explain:"乾電池の直列つなぎで、モーターが速く回ったね。",
+  hint:"乾電池2つを直列つなぎにしてモーターにつなごう。" },
+{ id:"g4-b5", grade:4, type:"build", setup:SETUP.motorLoop, check:"motorReverse", solution:SETUP.motorReversed,
+  q:"回っているモーターを、反対向きに回そう。",
+  explain:"乾電池の向きを反対にすると、モーターの回る向きも反対になるね。",
+  hint:"線を外して、乾電池の＋と−を反対につなぎ直そう。" },
+{ id:"g4-c1", grade:4, type:"choice",
+  q:"電流は、乾電池のどちらからどちらへ流れるかな？",
+  choices:["−から＋へ","＋から−へ","両方から真ん中へ","流れる向きはない"], answer:1,
+  hint:"電流の向きは、乾電池の＋と−のどちらから出るかな？",
+  explain:"電流は乾電池の＋から出て、−へ流れるよ。" },
+{ id:"g4-c2", grade:4, type:"choice",
+  q:"光電池に当てる光を強くすると、モーターはどうなるかな？",
+  choices:["止まる","ゆっくり回る","速く回る","反対向きに回る"], answer:2,
+  hint:"光電池は、光の強さで作る電気の量がどう変わるかな？",
+  explain:"光電池は、光が強いほど大きな電気を作るから、モーターは速く回るよ。" },
+{ id:"g4-c3", grade:4, type:"choice",
+  q:"乾電池を直列つなぎにすると豆電球が明るくなるのは、なぜかな？",
+  choices:["電気の力（電圧）が大きくなるから","線が短くなるから","豆電球が増えるから","スイッチがあるから"], answer:0,
+  hint:"直列つなぎで、電気の力（電圧）はどうなるかな？",
+  explain:"直列つなぎでは電圧が大きくなって、流れる電流も大きくなるよ。" },
+{ id:"g4-c4", grade:4, type:"choice",
+  q:"乾電池を並列つなぎにしたとき、正しいのはどれかな？",
+  choices:["豆電球は明るくなる","明るさは同じくらいで、電池が長く使える","豆電球は暗くなる","豆電球は光らない"], answer:1,
+  hint:"並列つなぎでは、明るさと電池の持ちはそれぞれどうなるかな？",
+  explain:"並列つなぎでは明るさは変わらないけれど、1つ1つの電池の負担が減って長く使えるよ。" },
+{ id:"g4-c5", grade:4, type:"choice",
+  q:"モーターの回る向きを変えるには、どうすればいいかな？",
+  choices:["乾電池の向きを反対にする","線を長くする","スイッチをつける","豆電球をつなぐ"], answer:0,
+  hint:"モーターの向きは、電流の向きと関係があるよ。",
+  explain:"乾電池の向きを反対にすると電流の向きが変わり、モーターの回る向きも変わるよ。" },
+{ id:"g4-c6", grade:4, type:"choice",
+  q:"豆電球2つを直列つなぎにすると暗くなるのは、なぜかな？",
+  choices:["乾電池が弱くなるから","電流が流れにくくなるから","線が長いから","スイッチがないから"], answer:1,
+  hint:"豆電球が2つ並ぶと、電流の流れやすさはどうなるかな？",
+  explain:"豆電球が2つ並ぶと電流が流れにくくなって、どちらも暗く光るよ。" },
+
+/* ---------------- 6年生「電気の利用」 ---------------- */
+{ id:"g6-p1", grade:6, type:"predict", setup:SETUP.batSeries, expectCat:"bright",
+  q:"乾電池2つを直列につないで豆電球をつなぐと、明るさはどうなるかな？",
+  choices:CAT_CHOICES, answer:3,
+  hint:"直列つなぎで電圧が大きくなると、光に変わる電気の量はどうなるかな？",
+  explain:"直列つなぎでは電圧が大きくなり、豆電球は明るく光る。電気の量が増えた分、光に変わる量も増えるよ。" },
+{ id:"g6-p2", grade:6, type:"predict", setup:SETUP.bulbParallel, expectCat:"normal",
+  q:"豆電球2つを並列につなぐと、それぞれの明るさはどうなるかな？",
+  choices:CAT_CHOICES, answer:2,
+  hint:"それぞれの豆電球にかかる電圧は、乾電池何個分かな？",
+  explain:"並列つなぎでは、それぞれに乾電池1つ分の電圧がかかるから、どちらもふつうの明るさだよ。" },
+{ id:"g6-p3", grade:6, type:"predict", setup:SETUP.bulbMotorParallel, expectCat:"normal",
+  q:"豆電球とモーターを並列につなぎました。豆電球の明るさはどうなるかな？",
+  choices:CAT_CHOICES, answer:2,
+  hint:"豆電球とモーターの両方に、乾電池1つ分の電圧がかかるかな？",
+  explain:"並列つなぎでは豆電球にもモーターにも乾電池1つ分の電圧がかかるから、豆電球はふつうの明るさで光り、モーターも回るよ。" },
+{ id:"g6-p4", grade:6, type:"predict", setup:SETUP.switchOff, expectCat:"off",
+  q:"センサーが「人がいない」と判断してスイッチを切った状態です。豆電球はどうなるかな？",
+  choices:CAT_CHOICES, answer:0,
+  hint:"スイッチが切れると、回路は開いているかな、閉じているかな？",
+  explain:"スイッチが切れると回路が開いて電気が流れなくなる。センサーとプログラムで電気をむだなく使えるよ。" },
+{ id:"g6-b1", grade:6, type:"build", setup:SETUP.batBulb2, check:"twinNormal", solution:SETUP.bulbParallel,
+  q:"豆電球2つを、どちらもふつうの明るさで光らせよう。線の真ん中の点から分けて並列にしよう。",
+  explain:"並列つなぎなら、2つの豆電球を同じ明るさで光らせられるね。家の電気も並列につながっているよ。",
+  hint:"まず1つを光らせて、その線の真ん中の点から、もう1つへ分けよう。" },
+{ id:"g6-b2", grade:6, type:"build", setup:SETUP.batBulbMotor, check:"bulbAndMotor", solution:SETUP.bulbMotorParallel,
+  q:"豆電球を光らせながら、モーターもしっかり回そう。並列つなぎがヒントだよ。",
+  explain:"電気が光と運動の両方に変わったね。並列つなぎなら、どちらにもしっかり電気が流れるよ。",
+  hint:"豆電球の回路を作って、線の真ん中の点からモーターへ分けよう。" },
+{ id:"g6-b3", grade:6, type:"build", setup:SETUP.switchOff, check:"switchControl",
+  solution:{ comps:[["battery",.04,.44],["switch",.40,.48,true],["bulb",.76,.26]],
+             wires:[[0,1,1,0],[1,1,2,0],[2,1,0,0]] },
+  q:"センサーのように、スイッチで電気をつけたり消したりできる回路にしよう。スイッチを入れて光らせてから確かめてね。",
+  explain:"スイッチで電気をコントロールできたね。センサーとプログラムを使えば、自動でつけ消しできるよ。",
+  hint:"スイッチをタップしてONにし、光った状態で確かめてね。" },
+{ id:"g6-b4", grade:6, type:"build", setup:SETUP.bat2Bulb, check:"litBright", solution:SETUP.batSeries,
+  q:"電気の量を増やして、豆電球をもっと明るく光らせよう。",
+  explain:"乾電池の直列つなぎで電圧が大きくなり、明るくなったね。",
+  hint:"乾電池の＋と、もう1つの乾電池の−をつなぐ直列つなぎにしよう。" },
+{ id:"g6-c1", grade:6, type:"choice",
+  q:"LEDは、電気を何に変えているかな？",
+  choices:["音","光","熱","運動"], answer:1,
+  hint:"LEDは、電気を何に変えて明かりをつけているかな？",
+  explain:"LEDは電気を光に変えるよ。豆電球より少ない電気で光るのが特ちょうだよ。" },
+{ id:"g6-c2", grade:6, type:"choice",
+  q:"ブザーは、電気を何に変えているかな？",
+  choices:["光","熱","音","運動"], answer:2,
+  hint:"ブザーが出しているものを考えてみよう。",
+  explain:"ブザーは電気を音に変えるよ。" },
+{ id:"g6-c3", grade:6, type:"choice",
+  q:"電熱線は、電気を何に変えているかな？",
+  choices:["熱","光","音","運動"], answer:0,
+  hint:"電熱線は、電気ストーブやトースターのどこに使われているかな？",
+  explain:"電熱線は電気を熱に変えるよ。電気ストーブやトースターに使われているよ。" },
+{ id:"g6-c4", grade:6, type:"choice",
+  q:"モーターは、電気を何に変えているかな？",
+  choices:["光","音","熱","運動"], answer:3,
+  hint:"モーターは、せん風機の中で何をしているかな？",
+  explain:"モーターは電気を運動（動き）に変えるよ。せん風機や電気自動車に使われているよ。" },
+{ id:"g6-c5", grade:6, type:"choice",
+  q:"LEDが豆電球より省エネなのは、なぜかな？",
+  choices:["少ない電気で光るから","電気をためられるから","熱をたくさん出すから","大きくて重いから"], answer:0,
+  hint:"同じ明るさで光らせるのに、必要な電気の量を比べてみよう。",
+  explain:"LEDは少ない電気で明るく光るから、電気をむだなく使えるよ。" },
+{ id:"g6-c6", grade:6, type:"choice",
+  q:"コンデンサーの役目はどれかな？",
+  choices:["電気を音に変える","電気をためて、後で使う","電気を熱に変える","光を電気に変える"], answer:1,
+  hint:"コンデンサーは、電気をどうしておく物かな？",
+  explain:"コンデンサーは電気をためておいて、必要なときに使うことができるよ。" },
+{ id:"g6-c7", grade:6, type:"choice",
+  q:"手回し発電機は、何を電気に変えているかな？",
+  choices:["光","熱","運動","音"], answer:2,
+  hint:"手回し発電機は、手で何をしているかな？",
+  explain:"手回し発電機は、回す運動を電気に変えているよ。" },
+{ id:"g6-c8", grade:6, type:"choice",
+  q:"センサーとプログラムを使うと、電気をどう使えるかな？",
+  choices:["たくさん使う","むだなく、効率よく使える","使えなくなる","熱に変えられる"], answer:1,
+  hint:"人がいない教室の明かりは、どうするのがむだがないかな？",
+  explain:"人がいないときに消すなど、必要なときだけ電気を使って、むだを減らせるよ。" },
+{ id:"g6-c9", grade:6, type:"choice",
+  q:"太陽光発電は、何を電気に変えているかな？",
+  choices:["風の力","水の力","太陽の光","熱"], answer:2,
+  hint:"太陽光発電のパネルは、何を受けて電気を作るかな？",
+  explain:"太陽光発電は、太陽の光を電気に変えるよ。" },
+];
+
+/* つくってみよう問題の判定（回路計算の結果で判定する） */
+function checkBuild(q, components, wires){
+  const r = solveCircuit(components, wires);
+  if (r.short) return false;
+  const bulbs = Object.values(r.bulbs);
+  const motors = Object.values(r.motors);
+  switch (q.check){
+    case "litAny":        return bulbs.some(b => b.ratio >= 0.02);
+    case "litBright":     return bulbs.some(b => b.category === "bright");
+    case "litDim":        return bulbs.some(b => b.category === "dim");
+    case "twoBulbsLit":   return bulbs.filter(b => b.ratio >= 0.02).length >= 2;
+    case "twinNormal":    return bulbs.filter(b => b.category === "normal").length >= 2;
+    case "motorFast":     return motors.some(mo => mo.speed > 1.4);
+    case "motorReverse":  return motors.some(mo => mo.speed < -0.5);
+    case "bulbAndMotor":  return bulbs.some(b => b.category === "normal") &&
+                                 motors.some(mo => Math.abs(mo.speed) > 0.5);
+    case "twoBatteriesLit": {
+      const bats = Object.values(r.batteries);
+      return bats.length >= 2 && bats.every(b => Math.abs(b.current) > 0.01) && r.anyLit;
+    }
+    case "offWithParts":
+      return components.some(c => c.type === "bulb") &&
+             components.some(c => c.type === "battery") && !r.anyLit;
+    case "switchControl": {
+      const sw = components.find(c => c.type === "switch");
+      if (!sw || !sw.on || !r.anyLit) return false;
+      const toggled = components.map(c => c.id === sw.id ? { ...c, on:false } : c);
+      return !solveCircuit(toggled, wires).anyLit;
+    }
+    default: return false;
+  }
+}
+
+/* setup形式 → solveCircuitに渡せる形（テスト用） */
+function setupToCircuit(setup){
+  const components = setup.comps.map((c, i) => ({ id:i+1, type:c[0], on:c[3] !== false }));
+  const wires = setup.wires.map((w, i) => {
+    let A, B;
+    if (w[2] === "branch"){ A = { comp:w[0]+1, term:w[1] }; B = { wire:w[3]+1, t:w[4] }; }
+    else { A = { comp:w[0]+1, term:w[1] }; B = { comp:w[2]+1, term:w[3] }; }
+    return { id:i+1, a:A, b:B };
+  });
+  return { components, wires };
+}
+
+if (typeof module !== "undefined" && module.exports){
+  module.exports = { solveCircuit, categorize, CATEGORY_LABEL, QUESTIONS, checkBuild, setupToCircuit, CAT_KEYS };
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   UI
+   ============================================================ */
+const NAVY = "#17365D";
+const DEFS = {
+  battery:{ label:"乾電池", max:2, w:148, h:104, terms:[[8,64],[140,64]] },
+  bulb:   { label:"豆電球", max:2, w:112, h:140, terms:[[16,118],[96,118]] },
+  motor:  { label:"モーター", max:1, w:120, h:140, terms:[[14,120],[106,120]] },
+  switch: { label:"スイッチ", max:1, w:136, h:104, terms:[[12,76],[124,76]] },
+};
+const TYPE_LABEL = { predict:"予想問題", build:"つくってみよう", choice:"選択問題" };
+
+let components = [], wires = [], nextId = 1;
+let mode = "free";                    // "free" | "challenge"
+let grade = 4;
+let qIndexByGrade = { 3:0, 4:0, 6:0 };
+let qState = { answered:false, correct:false, chosen:null };
+let pendingEndpoint = null;           // {comp,term} | {wire,t}
+let selectedComp = null, selectedWire = null;
+let lastResult = solveCircuit([], []);
+let undoStack = [];
+const snapshotCircuit = () => JSON.parse(JSON.stringify({ components, wires, nextId }));
+function updateUndoBtn(){
+  document.getElementById("undo-btn").disabled = boardLocked() || undoStack.length === 0;
+}
+function pushUndoSnapshot(snap){
+  undoStack.push(snap);
+  if (undoStack.length > 50) undoStack.shift();
+  updateUndoBtn();
+}
+function pushUndo(){ pushUndoSnapshot(snapshotCircuit()); }
+function clearUndo(){ undoStack = []; updateUndoBtn(); }
+function undoLast(){
+  if (boardLocked() || undoStack.length === 0) return;
+  const snap = undoStack.pop();
+  components = snap.components; wires = snap.wires; nextId = snap.nextId;
+  selectedComp = null; selectedWire = null; pendingEndpoint = null;
+  refresh(true);
+  updateUndoBtn();
+  if (!(resultVisible() && lastResult.short)) setStatus("1つ戻したよ");
+}
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem("denki-kairo-lab-v2-progress") || "{}"); } catch(e){}
+
+const board = document.getElementById("board");
+const wiresSvg = document.getElementById("wires");
+const wireLayer = document.getElementById("wire-layer");
+const dotLayer = document.getElementById("dot-layer");
+const statusEl = document.getElementById("status");
+const wireDelBtn = document.getElementById("wire-del");
+const compEls = new Map(), wireEls = new Map();
+let tempLineEl = null, pointerPos = null;
+const branchDotEls = new Map();   // "mid:導線id@0.5" / "junction:導線id@t" -> {dot,inner,ring}
+let draggingBranch = null;        // オレンジの点をドラッグ中 {kind,wireId,t,moved,...}
+function setBranchDotBig(key, big){
+  const els = branchDotEls.get(key);
+  if (!els) return;
+  const dragging = !!draggingBranch &&
+    (draggingBranch.kind + ":" + draggingBranch.wireId + "@" + draggingBranch.t) === key;
+  els.dot.setAttribute("r", dragging ? "13" : big ? "11" : "6.5");
+  els.inner.setAttribute("r", big || dragging ? "4.5" : "2.5");
+  els.ring.setAttribute("r", dragging ? "20" : "17");
+  els.ring.setAttribute("opacity", big || dragging ? "0.45" : "0");
+}
+const branchIsBig = w => !!pendingEndpoint || selectedWire === w.id;
+const branchDotKey = d => d.kind + ":" + d.wireId + "@" + d.t;
+function branchDotIsBig(d){
+  if (draggingBranch && draggingBranch.kind === d.kind &&
+      draggingBranch.wireId === d.wireId && draggingBranch.t === d.t) return true;
+  if (pendingEndpoint && pendingEndpoint.wire === d.wireId && pendingEndpoint.t === d.t) return true;
+  const host = wireById(d.wireId);
+  return !!host && branchIsBig(host);
+}
+let uiScale = 1;
+
+document.getElementById("undo-btn").addEventListener("click", undoLast);
+const compById = id => components.find(c => c.id === id);
+const wireById = id => wires.find(w => w.id === id);
+const gradeQuestions = g => QUESTIONS.filter(q => q.grade === g);
+const currentQ = () => gradeQuestions(grade)[qIndexByGrade[grade]];
+const boardLocked = () => mode === "challenge" && currentQ() && currentQ().type !== "build";
+const resultVisible = () => mode === "free" || !currentQ() || currentQ().type !== "predict" || qState.answered;
+
+function updateScale(){
+  const r = board.getBoundingClientRect();
+  uiScale = Math.max(0.55, Math.min(1, Math.min(r.width/880, r.height/540)));
+  components.forEach(c => {
+    const d = DEFS[c.type];
+    c.x = Math.max(2, Math.min(Math.max(2, r.width - d.w*uiScale - 2), c.x));
+    c.y = Math.max(2, Math.min(Math.max(2, r.height - d.h*uiScale - 2), c.y));
+  });
+  /* ドラッグで動かしたオレンジの点も盤面の外へ出ないようにする */
+  const clampStored = pos => {
+    if (!pos) return;
+    pos.x = Math.max(14, Math.min(Math.max(14, r.width - 14), pos.x));
+    pos.y = Math.max(14, Math.min(Math.max(14, r.height - 14), pos.y));
+  };
+  wires.forEach(w => {
+    clampStored(w.mid);
+    clampStored(w.a.pos); clampStored(w.b.pos);
+  });
+}
+const termPos = (c, term) => ({
+  x: c.x + DEFS[c.type].terms[term][0]*uiScale,
+  y: c.y + DEFS[c.type].terms[term][1]*uiScale,
+});
+const clampBoardPos = pos => {
+  const r = board.getBoundingClientRect();
+  return {
+    x: Math.max(14, Math.min(Math.max(14, r.width - 14), pos.x)),
+    y: Math.max(14, Math.min(Math.max(14, r.height - 14), pos.y)),
+  };
+};
+/* 線の真ん中のオレンジの点の位置（ドラッグで動かしたらその位置） */
+function wireMidPos(w, depth){
+  if (w.mid) return clampBoardPos(w.mid);
+  return quadPoint(wireCurve(w, depth), 0.5);
+}
+function endpointPos(ep, depth){
+  depth = depth || 0;
+  if (ep.comp !== undefined){
+    const c = compById(ep.comp);
+    return c ? termPos(c, ep.term) : { x:0, y:0 };
+  }
+  if (ep.pos) return clampBoardPos(ep.pos);
+  const w = wireById(ep.wire);
+  if (!w || depth > 12) return { x:0, y:0 };
+  if (ep.t === 0.5) return wireMidPos(w, depth+1);
+  /* 同じ分岐点に集まる他の線が位置を持っていれば、それに合わせる */
+  for (const other of wires){
+    for (const e2 of [other.a, other.b]){
+      if (e2.wire === ep.wire && e2.t === ep.t && e2.pos) return clampBoardPos(e2.pos);
+    }
+  }
+  return quadPoint(wireCurve(w, depth+1), ep.t);
+}
+function wireCurve(w, depth){
+  const p = endpointPos(w.a, depth), q = endpointPos(w.b, depth);
+  const rect = board.getBoundingClientRect();
+  const sag = Math.min(96, Math.hypot(q.x-p.x, q.y-p.y) * 0.22 + 12);
+  return { p, q, cx:(p.x+q.x)/2, cy:Math.min(rect.height-8, Math.max(p.y,q.y) + sag) };
+}
+function quadPoint(curve, t){
+  const u = 1-t;
+  return {
+    x: u*u*curve.p.x + 2*u*t*curve.cx + t*t*curve.q.x,
+    y: u*u*curve.p.y + 2*u*t*curve.cy + t*t*curve.q.y,
+  };
+}
+/* 導線が通る点: 両端＋真ん中のオレンジの点＋分岐点（t順）。
+   点をドラッグで動かすと、線はその点を通る形に変わる。 */
+function wireViaPoints(w, depth){
+  const via = [{ t:0.5, pos:wireMidPos(w, depth) }];
+  const seen = new Set();
+  wires.forEach(other => {
+    [other.a, other.b].forEach(ep => {
+      if (ep.wire === w.id && ep.t !== 0.5 && !seen.has(ep.t)){
+        seen.add(ep.t);
+        via.push({ t:ep.t, pos:endpointPos(ep, (depth || 0) + 1) });
+      }
+    });
+  });
+  return via.sort((p, q) => p.t - q.t);
+}
+function wirePathPoints(w, depth){
+  return [endpointPos(w.a, depth), ...wireViaPoints(w, depth).map(v => v.pos),
+          endpointPos(w.b, depth)];
+}
+/* 点を通るなめらかな曲線（Catmull-Rom → ベジェ） */
+function wirePathD(w){
+  const pts = wirePathPoints(w);
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i=0;i<pts.length-1;i++){
+    const p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || p2;
+    const c1 = { x:p1.x + (p2.x - p0.x)/6, y:p1.y + (p2.y - p0.y)/6 };
+    const c2 = { x:p2.x - (p3.x - p1.x)/6, y:p2.y - (p3.y - p1.y)/6 };
+    d += ` C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
+  }
+  return d;
+}
+/* 線の途中をタップしたとき: いちばん近い場所（tと、線上の位置）を返す */
+function nearestOnWire(w, pos){
+  const g = wireEls.get(w.id);
+  const line = g && g.children[1];
+  let bestT = 0.5, bestPos = wireMidPos(w), bestD = Infinity;
+  let len = 0;
+  try { len = line ? line.getTotalLength() : 0; } catch(e){}
+  if (len > 0){
+    for (let i=0;i<=80;i++){
+      const f = i/80, pt = line.getPointAtLength(f * len);
+      const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+      if (d < bestD){ bestD = d; bestT = f; bestPos = { x:pt.x, y:pt.y }; }
+    }
+  } else {
+    const curve = wireCurve(w);
+    for (let i=0;i<=40;i++){
+      const t = i/40, pt = quadPoint(curve, t);
+      const d = Math.hypot(pt.x - pos.x, pt.y - pos.y);
+      if (d < bestD){ bestD = d; bestT = t; bestPos = pt; }
+    }
+  }
+  return { t: Math.round(Math.max(0.12, Math.min(0.88, bestT)) * 20) / 20,
+           pos: clampBoardPos(bestPos) };
+}
+
+function setStatus(text, kind){
+  statusEl.textContent = text;
+  statusEl.className = kind || "";
+  statusEl.id = "status";
+}
+function guideStatus(){
+  if (pendingEndpoint){
+    setStatus("② つなぎたい部品の丸か、線のオレンジの点をタップしてね（同じ所をもう一度タップでやめる）");
+    return;
+  }
+  if (mode === "challenge"){
+    const q = currentQ();
+    if (!q) return;
+    if (q.type === "predict" && !qState.answered){ setStatus("盤面の回路を見て、答えを予想しよう"); return; }
+    if (q.type === "choice" && !qState.answered){ setStatus("答えを選ぼう"); return; }
+    if (q.type === "build" && !qState.correct){ setStatus("回路を作ったら「できたか確かめる」を押そう"); return; }
+    if (lastResult.short) return;
+    setStatus("次の問題に進もう。自由に試すモードでも遊べるよ", "good");
+    return;
+  }
+  if (lastResult.short) return;
+  if (lastResult.anyLit){
+    setStatus("豆電球は「" + CATEGORY_LABEL[categorize(lastResult.maxRatio)] + "」明るさで光っているよ。オレンジの点はドラッグで動かせるよ", "good");
+  } else if (Object.values(lastResult.motors).some(mo => Math.abs(mo.speed) > 0.15)){
+    setStatus("モーターが回っているよ", "good");
+  } else if (components.length === 0){
+    setStatus("下のボタンで部品を出して、丸と丸をタップでつないでみよう");
+  } else {
+    setStatus("① 部品の丸をタップ　② つなぎたい丸か、線のオレンジの点をタップするとつながるよ");
+  }
+}
+
+/* ---------- 部品の絵 ---------- */
+function compSvg(c){
+  if (c.type === "battery") return `
+    <svg viewBox="0 0 148 104">
+      <rect x="134" y="52" width="10" height="24" rx="3" fill="#B9C4D0" stroke="${NAVY}" stroke-width="4"/>
+      <rect x="12" y="38" width="124" height="52" rx="12" fill="#FF8A3D" stroke="${NAVY}" stroke-width="4.5"/>
+      <rect x="12" y="38" width="46" height="52" rx="12" fill="#17365D"/>
+      <text x="41" y="79" font-size="36" font-weight="900" fill="#FFF7E6" text-anchor="middle">−</text>
+      <text x="101" y="81" font-size="36" font-weight="900" fill="#17365D" text-anchor="middle">＋</text>
+    </svg>`;
+  if (c.type === "bulb") return `
+    <svg viewBox="0 0 112 140">
+      <text x="56" y="15" font-size="15" font-weight="800" fill="${NAVY}" text-anchor="middle">豆電球</text>
+      <g transform="translate(0,18)">
+      <circle class="glass" cx="56" cy="42" r="36" fill="#FFFFFF" fill-opacity="0.55" stroke="${NAVY}" stroke-width="4.5"/>
+      <path class="filament" d="M42 78 L48 52 L56 64 L64 52 L70 78" fill="none" stroke="#8A97A5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M42 78 h28 l-3 16 h-22 z" fill="#B9C4D0" stroke="${NAVY}" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M16 100 h28 M68 100 h28" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  if (c.type === "motor") return `
+    <svg viewBox="0 0 120 140">
+      <text x="60" y="15" font-size="15" font-weight="800" fill="${NAVY}" text-anchor="middle">モーター</text>
+      <g transform="translate(0,18)">
+      <circle cx="60" cy="46" r="38" fill="#D0EEEB" stroke="${NAVY}" stroke-width="4.5"/>
+      <g class="blades">
+        <path d="M60 46 L60 14 a10 10 0 0 1 12 12 z" fill="#0E9594" stroke="${NAVY}" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M60 46 L88 62 a10 10 0 0 1 -14 8 z" fill="#F8C942" stroke="${NAVY}" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M60 46 L32 62 a10 10 0 0 1 2 -16 z" fill="#FF8A3D" stroke="${NAVY}" stroke-width="3.5" stroke-linejoin="round"/>
+      </g>
+      <circle cx="60" cy="46" r="8" fill="#FFF7E6" stroke="${NAVY}" stroke-width="3.5"/>
+      <path d="M14 102 h30 M76 102 h30" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/>
+      </g>
+    </svg>`;
+  const lever = c.on
+    ? `<path d="M24 58 L112 58" stroke="${NAVY}" stroke-width="8" stroke-linecap="round"/><circle cx="24" cy="58" r="8" fill="#FF8A3D" stroke="${NAVY}" stroke-width="3.5"/>`
+    : `<path d="M24 58 L104 22" stroke="${NAVY}" stroke-width="8" stroke-linecap="round"/><circle cx="24" cy="58" r="8" fill="#FF8A3D" stroke="${NAVY}" stroke-width="3.5"/>`;
+  return `
+    <svg viewBox="0 0 136 104">
+      <text x="68" y="15" font-size="15" font-weight="800" fill="${NAVY}" text-anchor="middle">スイッチ（タップで${c.on ? "OFF" : "ON"}）</text>
+      <g transform="translate(0,16)">
+      <rect x="10" y="52" width="116" height="18" rx="9" fill="#B9C4D0" stroke="${NAVY}" stroke-width="4"/>
+      <circle cx="112" cy="58" r="7" fill="#FFF7E6" stroke="${NAVY}" stroke-width="3.5"/>
+      ${lever}
+      </g>
+    </svg>`;
+}
+
+function renderComponents(){
+  const seen = new Set();
+  components.forEach(c => {
+    seen.add(c.id);
+    let el = compEls.get(c.id);
+    if (!el){
+      el = document.createElement("div");
+      el.className = "comp";
+      el.dataset.id = c.id;
+      board.appendChild(el);
+      compEls.set(c.id, el);
+      attachDrag(el, c);
+    }
+    const def = DEFS[c.type];
+    el.style.left = c.x + "px"; el.style.top = c.y + "px";
+    el.style.width = (def.w*uiScale) + "px"; el.style.height = (def.h*uiScale) + "px";
+    el.classList.toggle("selected", selectedComp === c.id);
+    const svgKey = c.type + (c.type === "switch" ? (c.on ? ":on" : ":off") : "");
+    if (el.dataset.svgKey !== svgKey){
+      el.dataset.svgKey = svgKey;
+      el.innerHTML = compSvg(c) +
+        (c.type === "battery" ? `<div class="comp-name">乾電池</div>` : "") +
+        (c.type === "bulb" ? `<div class="glow"></div>` : "") +
+        `<button class="del-btn" type="button" aria-label="この部品をけす">×</button>` +
+        def.terms.map((t,i) =>
+          `<button class="terminal" type="button" data-term="${i}" aria-label="端子"></button>`).join("");
+      el.querySelector(".del-btn").addEventListener("pointerdown", ev => {
+        ev.stopPropagation(); if (!boardLocked()) deleteComponent(c.id);
+      });
+      el.querySelectorAll(".terminal").forEach(tEl => {
+        tEl.addEventListener("pointerdown", ev => {
+          ev.stopPropagation();
+          onEndpointTap({ comp:c.id, term:Number(tEl.dataset.term) });
+        });
+      });
+    }
+    el.querySelectorAll(".terminal").forEach(tEl => {
+      const term = Number(tEl.dataset.term);
+      tEl.style.left = (def.terms[term][0]*uiScale) + "px";
+      tEl.style.top = (def.terms[term][1]*uiScale) + "px";
+      tEl.classList.toggle("pending", !!pendingEndpoint &&
+        pendingEndpoint.comp === c.id && pendingEndpoint.term === term);
+    });
+  });
+  [...compEls.keys()].forEach(id => {
+    if (!seen.has(id)){ compEls.get(id).remove(); compEls.delete(id); }
+  });
+  document.querySelectorAll("[data-add]").forEach(btn => {
+    const type = btn.dataset.add, def = DEFS[type];
+    const count = components.filter(c => c.type === type).length;
+    btn.disabled = boardLocked() || count >= def.max;
+    btn.querySelector("small").textContent = count >= def.max ? "これ以上出せないよ" : `あと${def.max - count}こ出せる`;
+  });
+  document.getElementById("clear-btn").disabled = boardLocked();
+  updateUndoBtn();
+}
+
+/* ---------- オレンジの点のドラッグ移動 ----------
+   タップ（しきい値以内で離す）＝今まで通りその点から配線開始／配線中なら接続。
+   ドラッグ＝点を自由に移動。つながる線はすべて点についてくる。
+   位置（wire.mid / endpoint.pos）だけが変わるので、回路計算の結果は変わらない。
+   移動は「1つ戻す」で戻せる（ドラッグ開始前の状態を履歴に積む）。 */
+function branchDragTarget(pos){
+  let target = clampBoardPos(pos);
+  /* 部品の端子に重なりすぎないように、少しだけ離す（自由度優先で最小限） */
+  components.forEach(c => {
+    [0,1].forEach(term => {
+      const tp = termPos(c, term);
+      const dx = target.x - tp.x, dy = target.y - tp.y;
+      const d = Math.hypot(dx, dy);
+      if (d < 20){
+        const ux = d > 0.01 ? dx/d : 0, uy = d > 0.01 ? dy/d : -1;
+        target = clampBoardPos({ x: tp.x + ux*20, y: tp.y + uy*20 });
+      }
+    });
+  });
+  return target;
+}
+function applyBranchDragPos(desc, target){
+  if (desc.kind === "mid"){
+    const w = wireById(desc.wireId);
+    if (w) w.mid = { x:target.x, y:target.y };
+  } else {
+    wires.forEach(other => {
+      [other.a, other.b].forEach(ep => {
+        if (ep.wire === desc.wireId && ep.t === desc.t) ep.pos = { x:target.x, y:target.y };
+      });
+    });
+    if (pendingEndpoint && pendingEndpoint.wire === desc.wireId && pendingEndpoint.t === desc.t)
+      pendingEndpoint.pos = { x:target.x, y:target.y };
+  }
+}
+/* いま盤面にあるオレンジの点の一覧（真ん中の点＋分岐点） */
+function currentDotDescriptors(){
+  const list = wires.map(w => ({ kind:"mid", wireId:w.id, t:0.5, pos:wireMidPos(w) }));
+  const seen = new Set();
+  wires.forEach(other => {
+    [other.a, other.b].forEach(ep => {
+      if (ep.wire !== undefined && ep.t !== 0.5){
+        const key = ep.wire + "@" + ep.t;
+        if (!seen.has(key) && wireById(ep.wire)){
+          seen.add(key);
+          list.push({ kind:"junction", wireId:ep.wire, t:ep.t, pos:endpointPos(ep) });
+        }
+      }
+    });
+  });
+  return list;
+}
+function attachBranchDrag(hit, desc){
+  hit.addEventListener("pointerdown", ev => {
+    ev.stopPropagation();
+    ev.preventDefault();
+    if (draggingBranch) return;
+    if (boardLocked()){
+      onEndpointTap({ wire:desc.wireId, t:desc.t });
+      return;
+    }
+    const rect = board.getBoundingClientRect();
+    const startPos = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    /* 点が集まって当たり判定が重なるときは、いちばん近い中心の点をつかむ */
+    let nearest = null, nearestD = Infinity;
+    currentDotDescriptors().forEach(d => {
+      const dist = Math.hypot(d.pos.x - startPos.x, d.pos.y - startPos.y);
+      if (dist < nearestD){ nearestD = dist; nearest = d; }
+    });
+    if (nearest && nearestD <= 30) desc = nearest;
+    draggingBranch = {
+      kind: desc.kind, wireId: desc.wireId, t: desc.t,
+      pointerId: ev.pointerId, moved: false,
+      startX: ev.clientX, startY: ev.clientY,
+      offsetX: startPos.x - desc.pos.x, offsetY: startPos.y - desc.pos.y,
+      beforeSnap: snapshotCircuit(),
+    };
+    const onMove = e2 => {
+      if (!draggingBranch || e2.pointerId !== draggingBranch.pointerId) return;
+      const dx = e2.clientX - draggingBranch.startX;
+      const dy = e2.clientY - draggingBranch.startY;
+      if (!draggingBranch.moved && Math.hypot(dx, dy) <= 7) return;
+      if (!draggingBranch.moved){
+        draggingBranch.moved = true;
+        selectedComp = null; selectedWire = null;
+        setStatus("オレンジの点を動かしているよ。見やすい場所ではなしてね");
+      }
+      const r2 = board.getBoundingClientRect();
+      const target = branchDragTarget({
+        x: e2.clientX - r2.left - draggingBranch.offsetX,
+        y: e2.clientY - r2.top - draggingBranch.offsetY,
+      });
+      pointerPos = { x: e2.clientX - r2.left, y: e2.clientY - r2.top };
+      applyBranchDragPos(draggingBranch, target);
+      renderWires();
+    };
+    const onUp = e2 => {
+      if (!draggingBranch || e2.pointerId !== draggingBranch.pointerId) return;
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
+      const wasMoved = draggingBranch.moved;
+      const beforeSnap = draggingBranch.beforeSnap;
+      draggingBranch = null;
+      if (wasMoved){
+        pushUndoSnapshot(beforeSnap);
+        refresh(true);
+        if (!(resultVisible() && lastResult.short))
+          setStatus("オレンジの点を動かしたよ。間違えたら「1つ戻す」で戻せるよ", "good");
+      } else if (e2.type !== "pointercancel"){
+        onEndpointTap({ wire:desc.wireId, t:desc.t });
+      } else {
+        renderWires();
+      }
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  });
+}
+
+function renderWires(){
+  const NS = "http://www.w3.org/2000/svg";
+  const seen = new Set();
+  wires.forEach(w => {
+    seen.add(w.id);
+    let g = wireEls.get(w.id);
+    if (!g){
+      g = document.createElementNS(NS, "g");
+      const hit = document.createElementNS(NS, "path"); hit.setAttribute("class","wire-hit");
+      const line = document.createElementNS(NS, "path"); line.setAttribute("class","wire-line");
+      g.appendChild(hit); g.appendChild(line);
+      hit.addEventListener("pointerenter", () => setBranchDotBig("mid:" + w.id + "@0.5", true));
+      hit.addEventListener("pointerleave", () =>
+        setBranchDotBig("mid:" + w.id + "@0.5", branchDotIsBig({ kind:"mid", wireId:w.id, t:0.5 })));
+      hit.addEventListener("pointerdown", ev => {
+        ev.stopPropagation();
+        if (boardLocked()){ setStatus("この問題では回路は動かせないよ。答えを選ぼう"); return; }
+        const rect = board.getBoundingClientRect();
+        const pos = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+        if (pendingEndpoint){
+          const near = nearestOnWire(w, pos);
+          onEndpointTap({ wire:w.id, t:near.t, pos:near.pos });
+        } else {
+          selectWire(w.id);
+        }
+      });
+      wireLayer.appendChild(g);
+      wireEls.set(w.id, g);
+    }
+    const d = wirePathD(w);
+    g.children[0].setAttribute("d", d);
+    g.children[1].setAttribute("d", d);
+    g.children[1].classList.toggle("selected", selectedWire === w.id);
+    const mid = wireMidPos(w);
+    g.dataset.midX = mid.x; g.dataset.midY = mid.y;
+    while (g.children.length < 5){
+      const dot = document.createElementNS(NS, "circle");
+      dot.setAttribute("class","current-dot"); dot.setAttribute("r","6");
+      g.appendChild(dot);
+    }
+  });
+  [...wireEls.keys()].forEach(id => {
+    if (!seen.has(id)){ wireEls.get(id).remove(); wireEls.delete(id); }
+  });
+
+  /* オレンジの点: 各導線の真ん中の点＋分岐点（線の途中で分かれた場所）。
+     通常は小さく、配線中・選択中・近づいたとき・ドラッグ中は大きく。
+     当たり判定（r=24）は見た目の大きさによらず維持する。
+     タップ＝その点から配線、ドラッグ＝点を自由に移動（attachBranchDrag）。 */
+  dotLayer.innerHTML = "";
+  branchDotEls.clear();
+  const dotDescriptors = currentDotDescriptors();
+  dotDescriptors.forEach(desc => {
+    const isPending = !!pendingEndpoint &&
+      pendingEndpoint.wire === desc.wireId && pendingEndpoint.t === desc.t;
+    const isDragging = !!draggingBranch && draggingBranch.kind === desc.kind &&
+      draggingBranch.wireId === desc.wireId && draggingBranch.t === desc.t;
+    const big = branchDotIsBig(desc);
+    const hit = document.createElementNS(NS, "circle");
+    hit.setAttribute("class","branch-hit");
+    hit.setAttribute("cx", desc.pos.x); hit.setAttribute("cy", desc.pos.y); hit.setAttribute("r","24");
+    hit.dataset.kind = desc.kind;
+    hit.dataset.wireId = desc.wireId;
+    hit.dataset.t = desc.t;
+    hit.addEventListener("pointerenter", () => setBranchDotBig(branchDotKey(desc), true));
+    hit.addEventListener("pointerleave", () => setBranchDotBig(branchDotKey(desc), branchDotIsBig(desc)));
+    attachBranchDrag(hit, desc);
+    const ring = document.createElementNS(NS, "circle");
+    ring.setAttribute("class","branch-ring");
+    ring.setAttribute("cx", desc.pos.x); ring.setAttribute("cy", desc.pos.y);
+    ring.setAttribute("r", isDragging ? "20" : "17");
+    ring.setAttribute("opacity", big ? "0.45" : "0");
+    const dot = document.createElementNS(NS, "circle");
+    dot.setAttribute("class","branch-dot" + (isPending ? " branch-pending" : ""));
+    dot.setAttribute("cx", desc.pos.x); dot.setAttribute("cy", desc.pos.y);
+    dot.setAttribute("r", isDragging ? "13" : big ? "11" : "6.5");
+    const inner = document.createElementNS(NS, "circle");
+    inner.setAttribute("class","branch-dot-inner");
+    inner.setAttribute("cx", desc.pos.x); inner.setAttribute("cy", desc.pos.y);
+    inner.setAttribute("r", big ? "4.5" : "2.5");
+    dotLayer.appendChild(hit); dotLayer.appendChild(ring);
+    dotLayer.appendChild(dot); dotLayer.appendChild(inner);
+    branchDotEls.set(branchDotKey(desc), { dot, inner, ring });
+  });
+
+  if (tempLineEl){ tempLineEl.remove(); tempLineEl = null; }
+  if (pendingEndpoint && pointerPos){
+    const p = endpointPos(pendingEndpoint);
+    tempLineEl = document.createElementNS(NS, "path");
+    tempLineEl.setAttribute("class","wire-temp");
+    tempLineEl.setAttribute("d", `M ${p.x} ${p.y} L ${pointerPos.x} ${pointerPos.y}`);
+    wiresSvg.appendChild(tempLineEl);
+  }
+  if (selectedWire !== null && wireEls.has(selectedWire) && !boardLocked()){
+    const g = wireEls.get(selectedWire);
+    wireDelBtn.style.display = "block";
+    wireDelBtn.style.left = g.dataset.midX + "px";
+    wireDelBtn.style.top = g.dataset.midY + "px";
+  } else {
+    wireDelBtn.style.display = "none";
+  }
+}
+
+/* ---------- 結果の反映 ---------- */
+function applyResult(){
+  lastResult = solveCircuit(components, wires);
+  const show = resultVisible();
+  components.forEach(c => {
+    const el = compEls.get(c.id); if (!el) return;
+    if (c.type === "bulb"){
+      const r = lastResult.bulbs[c.id];
+      const ratio = show && !lastResult.short ? r.ratio : 0;
+      const glow = el.querySelector(".glow");
+      if (glow){
+        glow.style.opacity = Math.min(1, ratio / 1.5).toFixed(2);
+        const s = (150 + Math.min(1.6, ratio) * 55) * uiScale;
+        glow.style.width = s + "px"; glow.style.height = s + "px";
+        glow.style.left = (56*uiScale - s/2) + "px"; glow.style.top = (60*uiScale - s/2) + "px";
+      }
+      const fil = el.querySelector(".filament");
+      if (fil) fil.setAttribute("stroke", ratio < 0.02 ? "#8A97A5" : ratio < 0.55 ? "#E08A3C" : ratio < 1.6 ? "#FF8A3D" : "#FFB300");
+      const glass = el.querySelector(".glass");
+      if (glass) glass.setAttribute("fill", ratio < 0.02 ? "#FFFFFF" : "#FFE9A8");
+    }
+    if (c.type === "battery"){
+      el.classList.toggle("shorting", show && lastResult.short &&
+        Math.abs(lastResult.batteries[c.id].current) > SHORT_CURRENT);
+    }
+  });
+  const marker = document.getElementById("meter-marker");
+  const meterText = document.getElementById("meter-text");
+  if (!show){
+    marker.style.left = "4%";
+    meterText.textContent = "？？？";
+  } else if (lastResult.short){
+    marker.style.left = "4%";
+    meterText.textContent = "ショート！";
+  } else if (!components.some(c => c.type === "bulb")){
+    marker.style.left = "4%";
+    meterText.textContent = "まだ";
+  } else {
+    const ratio = lastResult.maxRatio;
+    marker.style.left = (5 + Math.min(1, Math.sqrt(ratio)/2) * 90).toFixed(1) + "%";
+    meterText.textContent = CATEGORY_LABEL[categorize(ratio)];
+  }
+  if (show && lastResult.short){
+    setStatus("あぶない！電池が熱くなるよ。＋と−を直接つながないで、すぐ線を外そう", "warn");
+  }
+}
+
+function refresh(keepStatus){
+  updateScale();
+  renderComponents();
+  renderWires();
+  applyResult();
+  if (!keepStatus && !(resultVisible() && lastResult.short)) guideStatus();
+}
+function circuitChanged(){
+  refresh();
+}
+</script>
+
+<script>
+"use strict";
+/* ---------- 配線・分岐 ---------- */
+function sameEndpoint(a, b){
+  if (a.comp !== undefined && b.comp !== undefined) return a.comp === b.comp && a.term === b.term;
+  if (a.wire !== undefined && b.wire !== undefined) return a.wire === b.wire && a.t === b.t;
+  return false;
+}
+function connectEndpoints(a, b){
+  if (sameEndpoint(a, b)) return "同じ所どうしはつなげないよ";
+  if (a.wire !== undefined && b.wire !== undefined && a.wire === b.wire)
+    return "同じ線の途中どうしはつなげないよ";
+  /* 分岐先の線の端の部品とはつなげない（意味のない短い輪になるため） */
+  const branchVsHostEnd = (br, other) => {
+    if (br.wire === undefined || other.comp === undefined) return false;
+    const host = wireById(br.wire);
+    return host && (sameEndpoint(host.a, other) || sameEndpoint(host.b, other));
+  };
+  if (branchVsHostEnd(a, b) || branchVsHostEnd(b, a))
+    return "その線の端の部品とは、真ん中からはつなげないよ";
+  const dup = wires.some(w =>
+    (sameEndpoint(w.a, a) && sameEndpoint(w.b, b)) ||
+    (sameEndpoint(w.a, b) && sameEndpoint(w.b, a)));
+  if (dup) return "もうつながっているよ";
+  wires.push({ id: nextId++, a, b });
+  return null;
+}
+function onEndpointTap(ep){
+  if (boardLocked()){ setStatus("この問題では回路は動かせないよ。答えを選ぼう"); return; }
+  selectedComp = null; selectedWire = null;
+  if (!pendingEndpoint){
+    pendingEndpoint = ep;
+    refresh();
+    return;
+  }
+  if (sameEndpoint(pendingEndpoint, ep)){
+    pendingEndpoint = null;
+    refresh();
+    return;
+  }
+  const beforeConnect = snapshotCircuit();
+  const err = connectEndpoints(pendingEndpoint, ep);
+  if (!err) pushUndoSnapshot(beforeConnect);
+  pendingEndpoint = null;
+  refresh(true);
+  if (err) setStatus(err);
+  else if (!(resultVisible() && lastResult.short)) guideStatus();
+}
+
+function removeWiresCascade(initialIds){
+  const remove = new Set(initialIds);
+  let grew = true;
+  while (grew){
+    grew = false;
+    wires.forEach(w => {
+      if (remove.has(w.id)) return;
+      if ((w.a.wire !== undefined && remove.has(w.a.wire)) ||
+          (w.b.wire !== undefined && remove.has(w.b.wire))){
+        remove.add(w.id); grew = true;
+      }
+    });
+  }
+  wires = wires.filter(w => !remove.has(w.id));
+  return remove.size;
+}
+function selectWire(id){
+  selectedWire = (selectedWire === id) ? null : id;
+  selectedComp = null; pendingEndpoint = null;
+  refresh(true);
+  if (selectedWire !== null)
+    setStatus("線をえらんだよ。「この線をけす」で外せるよ。オレンジの点はドラッグで動かせるよ");
+}
+wireDelBtn.addEventListener("pointerdown", ev => {
+  ev.stopPropagation();
+  if (boardLocked()) return;
+  pushUndo();
+  const n = removeWiresCascade([selectedWire]);
+  selectedWire = null;
+  refresh(true);
+  if (!(resultVisible() && lastResult.short))
+    setStatus(n > 1 ? "線と、そこから分かれていた線も外したよ" : "線を外したよ");
+});
+function deleteComponent(id){
+  pushUndo();
+  const touching = wires.filter(w =>
+    (w.a.comp === id) || (w.b.comp === id)).map(w => w.id);
+  removeWiresCascade(touching);
+  components = components.filter(c => c.id !== id);
+  if (selectedComp === id) selectedComp = null;
+  if (pendingEndpoint && pendingEndpoint.comp === id) pendingEndpoint = null;
+  circuitChanged();
+}
+
+function attachDrag(el, c){
+  el.addEventListener("pointerdown", ev => {
+    if (ev.target.closest(".terminal") || ev.target.closest(".del-btn")) return;
+    ev.preventDefault();
+    if (boardLocked()){ setStatus("この問題では回路は動かせないよ。答えを選ぼう"); return; }
+    const rect = board.getBoundingClientRect();
+    const startX = ev.clientX, startY = ev.clientY, origX = c.x, origY = c.y;
+    const beforeDrag = snapshotCircuit();
+    let moved = false;
+    try { el.setPointerCapture(ev.pointerId); } catch(e){}
+    const onMove = e2 => {
+      const dx = e2.clientX - startX, dy = e2.clientY - startY;
+      if (Math.hypot(dx, dy) > 6) moved = true;
+      if (!moved) return;
+      const def = DEFS[c.type];
+      c.x = Math.max(2, Math.min(rect.width - def.w*uiScale - 2, origX + dx));
+      c.y = Math.max(2, Math.min(rect.height - def.h*uiScale - 2, origY + dy));
+      el.style.left = c.x + "px"; el.style.top = c.y + "px";
+      renderWires();
+    };
+    const onUp = () => {
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onUp);
+      if (moved) pushUndoSnapshot(beforeDrag);
+      if (!moved){
+        if (c.type === "switch") toggleSwitch(c);
+        else {
+          selectedComp = (selectedComp === c.id) ? null : c.id;
+          selectedWire = null; refresh(true);
+          if (selectedComp) setStatus(DEFS[c.type].label + "をえらんだよ。×で消せるよ。ドラッグで動かせるよ");
+          else guideStatus();
+        }
+      }
+    };
+    el.addEventListener("pointermove", onMove);
+    el.addEventListener("pointerup", onUp);
+    el.addEventListener("pointercancel", onUp);
+  });
+}
+function toggleSwitch(c){
+  pushUndo();
+  c.on = !c.on;
+  refresh(true);
+  if (!(resultVisible() && lastResult.short)) guideStatus();
+}
+board.addEventListener("pointermove", ev => {
+  const rect = board.getBoundingClientRect();
+  pointerPos = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+  if (pendingEndpoint && !draggingBranch) renderWires();
+});
+board.addEventListener("pointerdown", ev => {
+  if (ev.target === board || ev.target === wiresSvg){
+    selectedComp = null; selectedWire = null; pendingEndpoint = null;
+    refresh();
+  }
+});
+
+function freeSpot(type){
+  const def = DEFS[type], rect = board.getBoundingClientRect();
+  const w = def.w*uiScale, h = def.h*uiScale;
+  for (let y = 16; y < rect.height - h - 8; y += 42){
+    for (let x = 16; x < rect.width - w - 8; x += 50){
+      const clash = components.some(c => {
+        const d2 = DEFS[c.type];
+        return x < c.x + d2.w*uiScale + 14 && x + w + 14 > c.x &&
+               y < c.y + d2.h*uiScale + 14 && y + h + 14 > c.y;
+      });
+      if (!clash) return { x, y };
+    }
+  }
+  return { x: 24 + Math.random()*60, y: 24 + Math.random()*50 };
+}
+document.querySelectorAll("[data-add]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const type = btn.dataset.add;
+    if (boardLocked() || components.filter(c => c.type === type).length >= DEFS[type].max) return;
+    pushUndo();
+    const pos = freeSpot(type);
+    components.push({ id: nextId++, type, x: pos.x, y: pos.y, on: true });
+    circuitChanged();
+  });
+});
+
+/* ---------- 回路の読み込み ---------- */
+function loadSetup(setup, keepHistory){
+  if (!keepHistory) clearUndo();
+  components = []; wires = [];
+  selectedComp = null; selectedWire = null; pendingEndpoint = null;
+  if (!setup){ refresh(); return; }
+  updateScale();
+  const rect = board.getBoundingClientRect();
+  const ids = setup.comps.map(c => {
+    const def = DEFS[c[0]];
+    const comp = {
+      id: nextId++, type: c[0], on: c[3] !== false,
+      x: Math.max(2, Math.min(rect.width - def.w*uiScale - 2, c[1] * (rect.width - def.w*uiScale))),
+      y: Math.max(2, Math.min(rect.height - def.h*uiScale - 2, c[2] * (rect.height - def.h*uiScale))),
+    };
+    components.push(comp);
+    return comp.id;
+  });
+  const wireIds = setup.wires.map(() => nextId++);
+  wires = setup.wires.map((w, i) => {
+    let a, b;
+    if (w[2] === "branch"){ a = { comp: ids[w[0]], term: w[1] }; b = { wire: wireIds[w[3]], t: w[4] }; }
+    else { a = { comp: ids[w[0]], term: w[1] }; b = { comp: ids[w[2]], term: w[3] }; }
+    return { id: wireIds[i], a, b };
+  });
+  refresh();
+}
+const EXAMPLE_SETUP = {
+  comps:[["battery",.04,.44],["switch",.40,.48,true],["bulb",.76,.26]],
+  wires:[[0,1,1,0],[1,1,2,0],[2,1,0,0]],
+};
+document.getElementById("example-btn").addEventListener("click", () => {
+  if (mode === "free"){
+    pushUndo();
+    loadSetup(EXAMPLE_SETUP, true);
+    refresh(true);
+    setStatus("お手本だよ。線のオレンジの点から分けたり、点をドラッグして動かしたりしてみよう", "good");
+  } else {
+    loadQuestion();
+  }
+});
+document.getElementById("clear-btn").addEventListener("click", () => {
+  if (boardLocked()) return;
+  pushUndo();
+  components = []; wires = [];
+  selectedComp = null; selectedWire = null; pendingEndpoint = null;
+  refresh();
+});
+
+/* ---------- モード・問題 ---------- */
+const modeFreeBtn = document.getElementById("mode-free");
+const modeChallengeBtn = document.getElementById("mode-challenge");
+const guideCard = document.getElementById("guide-card");
+const questionCard = document.getElementById("question-card");
+const exampleBtn = document.getElementById("example-btn");
+
+function setMode(m){
+  mode = m;
+  modeFreeBtn.classList.toggle("active", m === "free");
+  modeChallengeBtn.classList.toggle("active", m === "challenge");
+  guideCard.style.display = m === "free" ? "flex" : "none";
+  questionCard.style.display = m === "challenge" ? "flex" : "none";
+  exampleBtn.textContent = m === "free" ? "お手本を見る" : "最初にもどす";
+  if (m === "challenge") loadQuestion();
+  else refresh();
+}
+modeFreeBtn.addEventListener("click", () => setMode("free"));
+modeChallengeBtn.addEventListener("click", () => setMode("challenge"));
+document.querySelectorAll("[data-goto-grade]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    grade = Number(btn.dataset.gotoGrade);
+    setMode("challenge");
+  });
+});
+document.querySelectorAll("[data-grade]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    grade = Number(btn.dataset.grade);
+    loadQuestion();
+  });
+});
+
+function saveProgress(){
+  try { localStorage.setItem("denki-kairo-lab-v2-progress", JSON.stringify(progress)); } catch(e){}
+}
+function setFeedback(html, kind){
+  const el = document.getElementById("q-feedback");
+  el.innerHTML = html;
+  el.className = kind || "";
+  el.id = "q-feedback";
+}
+function updateQuestionMeta(){
+  const list = gradeQuestions(grade);
+  const q = currentQ();
+  document.querySelectorAll("[data-grade]").forEach(btn =>
+    btn.classList.toggle("active", Number(btn.dataset.grade) === grade));
+  document.getElementById("q-type").textContent = TYPE_LABEL[q.type];
+  document.getElementById("q-count").textContent = (qIndexByGrade[grade]+1) + " / " + list.length + "問";
+  const correct = list.filter(x => progress[x.id] === true).length;
+  const answered = list.filter(x => progress[x.id] !== undefined).length;
+  document.getElementById("q-score").textContent = "正解 " + correct + " / " + list.length + "問";
+  document.getElementById("progress-fill").style.width = (answered / list.length * 100) + "%";
+}
+function loadQuestion(){
+  const q = currentQ();
+  if (!q) return;
+  qState = { answered:false, correct:false, chosen:null };
+  if (progress[q.id] !== undefined){
+    qState.answered = true;
+    qState.correct = progress[q.id] === true;
+  }
+  document.getElementById("q-text").textContent = q.q;
+  const choicesEl = document.getElementById("q-choices");
+  const checkBtn = document.getElementById("check-btn");
+  choicesEl.innerHTML = "";
+  if (q.type === "build"){
+    choicesEl.style.display = "none";
+    checkBtn.classList.add("show");
+  } else {
+    choicesEl.style.display = "grid";
+    checkBtn.classList.remove("show");
+    q.choices.forEach((label, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice-btn";
+      btn.textContent = label;
+      if (label.length > 12) btn.style.fontSize = "12.5px";
+      btn.addEventListener("click", () => answerChoice(i));
+      choicesEl.appendChild(btn);
+    });
+  }
+  loadSetup(q.setup || null);
+  updateQuestionMeta();
+  if (qState.answered){
+    markChoices();
+    setFeedback(`<span class="verdict">${qState.correct ? "正解！" : "おしい！"}</span>${q.explain}`,
+                qState.correct ? "good" : "bad");
+  } else if (q.type === "predict"){
+    setFeedback(`<span class="verdict hint-label">考えるヒント</span>${q.hint || "盤面の回路を見て、どうなるか予想して選ぼう。"}`, "hint");
+  } else if (q.type === "build"){
+    setFeedback(`<span class="verdict hint-label">ヒント</span>${q.hint || "回路を作って「できたか確かめる」を押そう。"}`, "hint");
+  } else {
+    setFeedback(`<span class="verdict hint-label">考えるヒント</span>${q.hint || "答えを選ぼう。"}`, "hint");
+  }
+  refresh(true);
+  guideStatus();
+}
+function markChoices(){
+  const q = currentQ();
+  document.querySelectorAll(".choice-btn").forEach((btn, i) => {
+    btn.disabled = true;
+    btn.classList.toggle("correct", i === q.answer);
+    btn.classList.toggle("wrong", qState.chosen === i && i !== q.answer);
+  });
+}
+function answerChoice(i){
+  const q = currentQ();
+  if (!q || qState.answered) return;
+  qState.answered = true;
+  qState.chosen = i;
+  qState.correct = i === q.answer;
+  progress[q.id] = qState.correct;
+  saveProgress();
+  markChoices();
+  updateQuestionMeta();
+  setFeedback(`<span class="verdict">${qState.correct ? "正解！" : "おしい！"}</span>${q.explain}`,
+              qState.correct ? "good" : "bad");
+  refresh(true);
+  if (!(resultVisible() && lastResult.short))
+    setStatus(qState.correct ? "正解！次の問題に進もう" : "解説を読んでみよう。次の問題にも進めるよ",
+              qState.correct ? "good" : "");
+}
+document.getElementById("check-btn").addEventListener("click", () => {
+  const q = currentQ();
+  if (!q || q.type !== "build") return;
+  if (checkBuild(q, components, wires)){
+    qState.answered = true;
+    qState.correct = true;
+    progress[q.id] = true;
+    saveProgress();
+    updateQuestionMeta();
+    setFeedback(`<span class="verdict">できた！正解！</span>${q.explain}`, "good");
+    setStatus("できたね！次の問題に進もう", "good");
+  } else {
+    setFeedback(`<span class="verdict">まだみたい</span>${q.hint || "もう一度試してみよう。"}`, "bad");
+    if (lastResult.short) applyResult();
+    else setStatus("まだみたい。ヒントを読んで直してみよう");
+  }
+});
+function gotoQuestion(index){
+  const list = gradeQuestions(grade);
+  qIndexByGrade[grade] = ((index % list.length) + list.length) % list.length;
+  loadQuestion();
+}
+document.getElementById("q-prev").addEventListener("click", () => gotoQuestion(qIndexByGrade[grade]-1));
+document.getElementById("q-next").addEventListener("click", () => gotoQuestion(qIndexByGrade[grade]+1));
+document.getElementById("q-random").addEventListener("click", () => {
+  const list = gradeQuestions(grade);
+  const unanswered = list.map((q,i) => i).filter(i => progress[list[i].id] === undefined && i !== qIndexByGrade[grade]);
+  const pool = unanswered.length ? unanswered : list.map((q,i) => i).filter(i => i !== qIndexByGrade[grade]);
+  gotoQuestion(pool[Math.floor(Math.random()*pool.length)]);
+});
+
+/* ---------- 初期化 ---------- */
+function init(){
+  const params = new URLSearchParams(location.search);
+  const demo = params.get("demo");
+  if (demo === "parallel"){
+    loadSetup(SETUP.bulbParallel);
+    refresh(true);
+    setStatus("線の真ん中の点から分けた並列つなぎだよ。オレンジの点はドラッグで動かせるよ", "good");
+  } else if (demo === "question"){
+    grade = 4;
+    qIndexByGrade[4] = gradeQuestions(4).findIndex(q => q.id === "g4-p4");
+    setMode("challenge");
+  } else if (demo === "choice"){
+    grade = 3;
+    qIndexByGrade[3] = gradeQuestions(3).findIndex(q => q.id === "g3-c4");
+    setMode("challenge");
+  } else if (demo === "build"){
+    grade = 4;
+    qIndexByGrade[4] = gradeQuestions(4).findIndex(q => q.id === "g4-b3");
+    setMode("challenge");
+  } else {
+    loadSetup(SETUP.batBulb);
+  }
+  if (params.get("metrics") === "1"){
+    setTimeout(() => {
+      const b = board.getBoundingClientRect();
+      const a = document.querySelector("aside").getBoundingClientRect();
+      const div = document.createElement("div");
+      div.id = "metrics";
+      div.textContent = JSON.stringify({
+        innerW: window.innerWidth, innerH: window.innerHeight,
+        docScrollW: document.documentElement.scrollWidth,
+        docScrollH: document.documentElement.scrollHeight,
+        bodyScrollW: document.body.scrollWidth,
+        bodyScrollH: document.body.scrollHeight,
+        boardW: Math.round(b.width), boardH: Math.round(b.height),
+        asideBottom: Math.round(a.bottom), uiScale: Number(uiScale.toFixed(3)),
+      });
+      document.body.appendChild(div);
+    }, 300);
+  }
+}
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => refresh(true), 80);
+});
+init();
+
+/* ---------- アニメーション（電流の粒・モーター） ---------- */
+let motorAngle = {}, lastT = performance.now(), dotPhase = 0;
+function animate(now){
+  const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+  const show = resultVisible() && !lastResult.short;
+  dotPhase = (dotPhase + dt * 0.55) % 1;
+  wires.forEach(w => {
+    const g = wireEls.get(w.id); if (!g) return;
+    const line = g.children[1];
+    const current = lastResult.wireCurrents[w.id] || 0;
+    const flowing = show && Math.abs(current) > 0.02;
+    let len = 0;
+    try { len = line.getTotalLength(); } catch(e){}
+    for (let i=0;i<3;i++){
+      const dot = g.children[2+i]; if (!dot) continue;
+      if (!flowing || !len){ dot.setAttribute("opacity","0"); continue; }
+      let f = (dotPhase + i/3) % 1;
+      if (current < 0) f = 1 - f;
+      const p = line.getPointAtLength(f * len);
+      dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y);
+      dot.setAttribute("opacity","1");
+    }
+  });
+  components.forEach(c => {
+    if (c.type !== "motor") return;
+    const el = compEls.get(c.id); if (!el) return;
+    const blades = el.querySelector(".blades"); if (!blades) return;
+    const speed = show ? (lastResult.motors[c.id]?.speed || 0) : 0;
+    motorAngle[c.id] = ((motorAngle[c.id] || 0) + speed * 540 * dt) % 360;
+    blades.setAttribute("transform", `rotate(${motorAngle[c.id].toFixed(1)} 60 46)`);
+  });
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
